@@ -122,7 +122,40 @@ impl Component for ChooseDevice {
         });
         let bluetooth = status.read().bluetooth.clone();
         let add_more = controller.clone();
+        let send = controller.clone();
         let cancel = controller;
+        let enabled = draft.count() > 0 && draft.preparing == 0;
+
+        // Arrow keys move between the cards, Enter sends to the selected one.
+        let mut selected = use_state(|| 0_usize);
+        let count = devices.len();
+        let current = (*selected.read()).min(count.saturating_sub(1));
+        let targets = devices.clone();
+        let on_key = move |event: Event<KeyboardEventData>| {
+            // The request sheet takes Enter while it is open.
+            if count == 0 || send.station().peek().pending_request().is_some() {
+                return;
+            }
+            let step = |delta: isize| {
+                let last = count.cast_signed() - 1;
+                (current.cast_signed() + delta)
+                    .clamp(0, last)
+                    .cast_unsigned()
+            };
+            let row = CARDS_PER_ROW.cast_signed();
+            match event.key {
+                Key::Named(NamedKey::ArrowRight) => selected.set(step(1)),
+                Key::Named(NamedKey::ArrowLeft) => selected.set(step(-1)),
+                Key::Named(NamedKey::ArrowDown) => selected.set(step(row)),
+                Key::Named(NamedKey::ArrowUp) => selected.set(step(-row)),
+                Key::Named(NamedKey::Enter) if enabled => {
+                    if let Some(device) = targets.get(current) {
+                        send.send_to(device.clone());
+                    }
+                }
+                _ => {}
+            }
+        };
 
         let header = rect()
             .width(Size::fill())
@@ -170,19 +203,21 @@ impl Component for ChooseDevice {
                         .chunks(CARDS_PER_ROW)
                         .enumerate()
                         .map(|(row, chunk)| {
+                            let first = row * CARDS_PER_ROW;
                             rect()
                                 .key(row)
                                 .width(Size::fill())
                                 .horizontal()
                                 .content(Content::flex())
                                 .spacing(space::S3)
-                                .children(chunk.iter().map(|device| {
+                                .children(chunk.iter().enumerate().map(|(column, device)| {
                                     rect()
                                         .key(device.id.clone())
                                         .width(Size::flex(1.))
                                         .child(DeviceCard {
                                             device: device.clone(),
-                                            enabled: draft.count() > 0 && draft.preparing == 0,
+                                            enabled,
+                                            selected: first + column == current,
                                         })
                                         .into_element()
                                 }))
@@ -269,6 +304,7 @@ impl Component for ChooseDevice {
                 Btn::new("Cancel").on_press(move |()| cancel.discard_draft()),
             ),
         )
+        .on_global_key_down(on_key)
     }
 }
 
@@ -350,6 +386,8 @@ impl Component for Chips {
 struct DeviceCard {
     device: Device,
     enabled: bool,
+    /// Chosen with the arrow keys.
+    selected: bool,
 }
 
 impl Component for DeviceCard {
@@ -358,7 +396,7 @@ impl Component for DeviceCard {
         let controller = use_consume::<Controller>();
         let mut hovered = use_state(|| false);
         let reachable = self.device.is_reachable();
-        let active = *hovered.read() && reachable && self.enabled;
+        let active = (*hovered.read() || self.selected) && reachable && self.enabled;
         let device = self.device.clone();
         let enabled = self.enabled;
         let detail = if reachable {
