@@ -20,6 +20,11 @@ use crate::state::{Action, AppState, Channel, Draft, Outgoing, Phase};
 /// After this long with no device, the list explains what to check.
 const EMPTY_HINT_AFTER: Duration = Duration::from_secs(10);
 const CARDS_PER_ROW: usize = 3;
+/// About three rows of item chips; more scroll.
+const CHIPS_MAX_HEIGHT: f32 = 136.;
+/// Chips share one width so rows wrap evenly; long names end in an
+/// ellipsis.
+const CHIP_WIDTH: f32 = 200.;
 
 pub(crate) fn device_glyph(kind: DeviceType) -> Glyph {
     match kind {
@@ -61,13 +66,14 @@ impl Component for Send {
 fn page(header: impl IntoElement, content: impl IntoElement, footer: impl IntoElement) -> Rect {
     rect()
         .expanded()
+        .content(Content::flex())
         .padding(space::S8)
         .spacing(space::S6)
         .child(header)
         .child(
             rect()
                 .width(Size::fill())
-                .height(Size::fill())
+                .height(Size::flex(1.))
                 .child(content),
         )
         .child(footer)
@@ -77,9 +83,10 @@ fn footer(hint: impl Into<String>, palette: &Palette, action: impl IntoElement) 
     rect()
         .width(Size::fill())
         .horizontal()
+        .content(Content::flex())
         .cross_align(Alignment::Center)
         .spacing(space::S4)
-        .child(rect().width(Size::fill()).child(caption(hint, palette)))
+        .child(rect().width(Size::flex(1.)).child(caption(hint, palette)))
         .child(action)
 }
 
@@ -120,9 +127,10 @@ impl Component for ChooseDevice {
         let header = rect()
             .width(Size::fill())
             .horizontal()
+            .content(Content::flex())
             .child(
                 rect()
-                    .width(Size::fill())
+                    .width(Size::flex(1.))
                     .spacing(space::S1)
                     .child(title(
                         format!("Send {}", format::items(draft.count())),
@@ -166,6 +174,7 @@ impl Component for ChooseDevice {
                                 .key(row)
                                 .width(Size::fill())
                                 .horizontal()
+                                .content(Content::flex())
                                 .spacing(space::S3)
                                 .children(chunk.iter().map(|device| {
                                     rect()
@@ -200,39 +209,56 @@ impl Component for ChooseDevice {
             )
         });
 
-        let content = ScrollView::new().height(Size::fill()).child(
-            rect()
-                .width(Size::fill())
-                .spacing(space::S6)
-                .child(Chips { draft })
-                .child(
+        // The items scroll on their own, capped, so the devices stay in view
+        // however many files were picked.
+        let content = rect()
+            .expanded()
+            .content(Content::flex())
+            .spacing(space::S4)
+            .child(
+                ScrollView::new()
+                    .height(Size::auto())
+                    .max_height(Size::px(CHIPS_MAX_HEIGHT))
+                    .child(
+                        rect()
+                            .width(Size::fill())
+                            // Room for the scroll bar, which floats over the content.
+                            .padding((0., space::S4, 0., 0.))
+                            .child(Chips { draft }),
+                    ),
+            )
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .horizontal()
+                    .content(Content::flex())
+                    .cross_align(Alignment::Center)
+                    .child(
+                        rect().width(Size::flex(1.)).child(
+                            text("Choose a device", font::size::MD - 1., palette.text)
+                                .font_weight(FontWeight::SEMI_BOLD),
+                        ),
+                    )
+                    .child(
+                        rect()
+                            .horizontal()
+                            .content(Content::flex())
+                            .spacing(space::S2)
+                            .cross_align(Alignment::Center)
+                            .child(spinner(14.))
+                            .child(caption("Looking for devices nearby", &palette)),
+                    ),
+            )
+            .child(
+                ScrollView::new().height(Size::flex(1.)).child(
                     rect()
                         .width(Size::fill())
-                        .spacing(space::S3)
-                        .child(
-                            rect()
-                                .width(Size::fill())
-                                .horizontal()
-                                .cross_align(Alignment::Center)
-                                .child(
-                                    rect().width(Size::fill()).child(
-                                        text("Choose a device", font::size::MD - 1., palette.text)
-                                            .font_weight(FontWeight::SEMI_BOLD),
-                                    ),
-                                )
-                                .child(
-                                    rect()
-                                        .horizontal()
-                                        .spacing(space::S2)
-                                        .cross_align(Alignment::Center)
-                                        .child(spinner(14.))
-                                        .child(caption("Looking for devices nearby", &palette)),
-                                ),
-                        )
-                        .child(list),
-                )
-                .maybe_child(bluetooth_notice),
-        );
+                        .padding((0., space::S4, 0., 0.))
+                        .spacing(space::S4)
+                        .child(list)
+                        .maybe_child(bluetooth_notice),
+                ),
+            );
 
         page(
             header,
@@ -260,7 +286,9 @@ impl Component for Chips {
             let remove_it = controller.clone();
             rect()
                 .key(key)
+                .width(Size::px(CHIP_WIDTH))
                 .horizontal()
+                .content(Content::flex())
                 .cross_align(Alignment::Center)
                 .spacing(space::S2)
                 .padding((space::S1, space::S1, space::S1, space::S3))
@@ -268,15 +296,18 @@ impl Component for Chips {
                 .background(palette.surface)
                 .child(glyph.view(15., palette.text))
                 .child(
-                    text(label, font::size::SM, palette.text)
-                        .max_lines(1)
-                        .text_overflow(TextOverflow::Ellipsis),
+                    rect().width(Size::flex(1.)).child(
+                        text(label, font::size::SM, palette.text)
+                            .width(Size::fill())
+                            .max_lines(1)
+                            .text_overflow(TextOverflow::Ellipsis),
+                    ),
                 )
-                .maybe_child(size.map(|size| caption(format::bytes(size), &palette)))
+                .maybe_child(size.map(|size| caption(format::bytes(size), &palette).max_lines(1)))
                 .child(IconBtn::new(Glyph::x(), "Remove", move |()| {
                     remove_it.dispatch(remove.clone());
                 }))
-                .into()
+                .into_element()
         };
         let items = self.draft.items.iter().enumerate().map(|(index, item)| {
             let label = match (&item.error, item.kind) {
@@ -305,28 +336,12 @@ impl Component for Chips {
                 format!("text-{index}"),
             )
         });
-        let chips: Vec<Element> = items.chain(texts).collect();
-        // Rows of chips; Freya lays children out on one axis.
-        let mut rows: Vec<Vec<Element>> = Vec::new();
-        for (index, chip) in chips.into_iter().enumerate() {
-            if index % 3 == 0 {
-                rows.push(Vec::new());
-            }
-            if let Some(row) = rows.last_mut() {
-                row.push(chip);
-            }
-        }
         rect()
             .width(Size::fill())
+            .horizontal()
+            .content(Content::wrap_spacing(space::S2))
             .spacing(space::S2)
-            .children(rows.into_iter().enumerate().map(|(index, row)| {
-                rect()
-                    .key(index)
-                    .horizontal()
-                    .spacing(space::S2)
-                    .children(row)
-                    .into_element()
-            }))
+            .children(items.chain(texts))
             .maybe_child((self.draft.preparing > 0).then(|| spinner(16.)))
     }
 }
@@ -402,7 +417,11 @@ impl Component for DeviceCard {
                     .text_overflow(TextOverflow::Ellipsis),
             )
             .child(caption(detail, &palette))
-            .maybe_child((!reachable).then(|| spinner(14.)))
+            .maybe_child((!reachable).then(|| {
+                rect()
+                    .position(Position::new_absolute().top(space::S3).right(space::S3))
+                    .child(spinner(14.))
+            }))
     }
 }
 
@@ -510,11 +529,12 @@ pub(crate) fn progress_rows(
                         rect()
                             .width(Size::px(140.))
                             .horizontal()
+                            .content(Content::flex())
                             .cross_align(Alignment::Center)
                             .spacing(space::S2)
                             .child(
                                 rect()
-                                    .width(Size::fill())
+                                    .width(Size::flex(1.))
                                     .child(progress_bar(fraction, 6., palette)),
                             )
                             .child(caption(format!("{:.0}%", fraction * 100.), palette))
@@ -524,12 +544,13 @@ pub(crate) fn progress_rows(
                         .key(index)
                         .width(Size::fill())
                         .horizontal()
+                        .content(Content::flex())
                         .cross_align(Alignment::Center)
                         .spacing(space::S4)
                         .child(plain_tile(glyph, palette))
                         .child(
                             rect()
-                                .width(Size::fill())
+                                .width(Size::flex(1.))
                                 .spacing(2.)
                                 .child(
                                     body(name, palette)
@@ -574,8 +595,9 @@ pub(crate) fn progress_summary(
             rect()
                 .width(Size::fill())
                 .horizontal()
+                .content(Content::flex())
                 .child(
-                    rect().width(Size::fill()).child(
+                    rect().width(Size::flex(1.)).child(
                         text(
                             format!("{} of {}", format::bytes(transferred), format::bytes(total)),
                             font::size::SM,
@@ -597,6 +619,7 @@ pub(crate) fn transfer_header(
 ) -> Rect {
     rect()
         .horizontal()
+        .content(Content::flex())
         .cross_align(Alignment::Center)
         .spacing(space::S4)
         .child(tile(glyph, palette.accent, palette, 48.))
@@ -781,11 +804,12 @@ impl Component for Finished {
                         rect()
                             .width(Size::fill())
                             .horizontal()
+                            .content(Content::flex())
                             .spacing(space::S4)
                             .child(tile(glyph, tone, &palette, 40.))
                             .child(
                                 rect()
-                                    .width(Size::fill())
+                                    .width(Size::flex(1.))
                                     .spacing(space::S1)
                                     .child(
                                         text(heading, font::size::MD, palette.text)
@@ -798,6 +822,7 @@ impl Component for Finished {
                         rect()
                             .width(Size::fill())
                             .horizontal()
+                            .content(Content::flex())
                             .main_align(Alignment::End)
                             .spacing(space::S2)
                             .child(
