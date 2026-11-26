@@ -1,0 +1,121 @@
+[workspace]
+# The app is the root package; the protocol lives under `crates/`, the
+# development tools under `tools/`.
+members  = ["crates/*", "tools/*"]
+resolver = "3"
+
+[workspace.package]
+version      = "0.1.0"
+edition      = "2024"
+# aes 0.9 and wincode (the istmo wire codec) need 1.89.
+rust-version = "1.89"
+license      = "MIT OR Apache-2.0"
+authors      = ["Sergio Ribera <contact@sergioribera.rs>"]
+repository   = "https://github.com/SergioRibera/sendling"
+
+[workspace.dependencies]
+sendling-proto       = { path = "crates/sendling-proto" }
+sendling-ukey2       = { path = "crates/sendling-ukey2" }
+sendling-connections = { path = "crates/sendling-connections" }
+sendling-share       = { path = "crates/sendling-share" }
+
+aes                = "0.9"
+base64             = "0.23"
+cbc                = { version = "0.2", features = ["alloc"] }
+clap               = { version = "4.6", features = ["derive", "env"] }
+hkdf               = "0.13"
+hmac               = "0.13"
+mdns-sd            = "0.22"
+p256               = { version = "0.14", features = ["ecdh"] }
+prost              = "0.14"
+prost-build        = "0.14"
+prost-types        = "0.14"
+# Pure-Rust protobuf compiler: no `protoc` on the build machine, which
+# keeps the Windows cross build and macOS builds free of a C++ toolchain.
+protox             = "0.10"
+rand               = "0.10"
+sha2               = "0.11"
+subtle             = "2.6"
+thiserror          = "2.0"
+# Listed per crate: only the features each one needs.
+tokio              = { version = "1.54", default-features = false }
+tracing            = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+unreachable_pub               = "warn"
+unsafe_code                   = "forbid"
+
+[workspace.lints.clippy]
+pedantic                        = { level = "warn", priority = -1 }
+nursery                         = { level = "warn", priority = -1 }
+module_name_repetitions         = "allow"
+allow_attributes_without_reason = "deny"
+dbg_macro                       = "deny"
+todo                            = "deny"
+unwrap_used                     = "deny"
+# Conflicts with rustc's `unreachable_pub`, which the workspace keeps on.
+redundant_pub_crate = "allow"
+
+[package]
+name                       = "sendling"
+version.workspace          = true
+edition.workspace          = true
+rust-version.workspace     = true
+license.workspace          = true
+authors.workspace          = true
+repository.workspace       = true
+description                = "Cross-platform Quick Share compatible file sharing"
+publish                    = false
+
+[lib]
+# cdylib: Android `.so`; staticlib: iOS `.a`; rlib: the desktop binary.
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "sendling"
+path = "src/main.rs"
+
+[dependencies]
+# `game-activity`: the Android host is `IstmoGameActivity`, a
+# `ComponentActivity`, so plugins whose backend needs the activity
+# (sign-in, share, file picker, …) work out of the box.
+istmo = { version = "0.1.1-alpha.7", default-features = false, features = ["game-activity"] }
+log   = "0.4"
+
+# Plugin crates. Their build scripts hand their manifest to `build.rs`,
+# so `istmo::runtime!()` wires the clients and the native projects get
+# the backends without further setup.
+istmo-data-store  = "0.1.1-alpha.7"
+istmo-file-picker = "0.1.1-alpha.7"
+istmo-opener      = "0.1.1-alpha.7"
+
+[build-dependencies]
+# `istmo_build::emit()` reads `istmo.toml`, collects every plugin's
+# manifest and contract, and generates the Kotlin / Swift glue.
+istmo-build = "0.1.1-alpha.7"
+
+# The app keeps its own table: `#[istmo::mobile_app]` needs `unsafe_code`,
+# which the workspace forbids for every protocol crate.
+[lints.rust]
+# Toolchains older than clippy 1.100 do not know `unused_async_trait_impl`.
+unknown_lints                 = { level = "allow", priority = -2 }
+missing_debug_implementations = "warn"
+unreachable_pub               = "warn"
+# `#[istmo::mobile_app]` exports `#[unsafe(no_mangle)]` entry points.
+unsafe_code = "allow"
+
+[lints.clippy]
+pedantic                = { level = "warn", priority = -1 }
+nursery                 = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc      = "allow"
+missing_panics_doc      = "allow"
+# Plugin traits are async; sync backends implement them with `async fn`
+# rather than hand-built `std::future::ready` futures.
+unused_async_trait_impl = "allow"
+
+# Thin LTO keeps most of fat LTO's gains while the link stays parallel.
+[profile.release]
+lto = "thin"

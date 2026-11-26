@@ -1,0 +1,5 @@
+# Protocol names, not code.
+doc-valid-idents = ["SecureMessage", "UKEY2", "QuickShare", "OfflineFrame", "WifiLan", ".."]
+# Tests may panic on a broken invariant: that is the failure report.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
