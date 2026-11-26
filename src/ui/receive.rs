@@ -1,5 +1,7 @@
 //! Receiving: the request sheet, the progress view and the results.
 
+use std::path::{Path, PathBuf};
+
 use freya::prelude::*;
 use freya::radio::use_radio;
 use sendling_share::Decline;
@@ -521,11 +523,12 @@ fn received_view(
                             )),
                     ),
             )
+            .maybe_child(thumbnails(files, palette))
             .child(
                 rect()
                     .width(Size::fill())
                     .spacing(space::S2)
-                    .children(files.iter().take(6).enumerate().map(|(index, path)| {
+                    .children(others(files).take(6).enumerate().map(|(index, path)| {
                         let name = path
                             .file_name()
                             .map(|n| n.to_string_lossy().into_owned())
@@ -540,10 +543,10 @@ fn received_view(
                             .child(body(name, palette))
                             .into_element()
                     }))
-                    .maybe_child(
-                        (files.len() > 6)
-                            .then(|| caption(format!("and {} more", files.len() - 6), palette)),
-                    ),
+                    .maybe_child({
+                        let rest = others(files).count().saturating_sub(6);
+                        (rest > 0).then(|| caption(format!("and {rest} more"), palette))
+                    }),
             )
             .child(
                 rect()
@@ -660,4 +663,71 @@ fn received_view(
                 .child(Btn::new("Done").on_press(move |()| close.dispatch(Action::Dismiss(id)))),
         )
         .into_element()
+}
+
+/// Thumbnails shown for received pictures.
+const THUMBNAILS: usize = 5;
+const THUMBNAIL_SIZE: f32 = 96.;
+
+/// Whether a received file is a picture Freya can decode.
+fn is_picture(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            matches!(
+                ext.to_ascii_lowercase().as_str(),
+                "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp"
+            )
+        })
+}
+
+/// Received files that are not pictures; pictures get thumbnails.
+fn others(files: &[PathBuf]) -> impl Iterator<Item = &PathBuf> {
+    files.iter().filter(|path| !is_picture(path))
+}
+
+/// A row of picture thumbnails, the last one counting the rest.
+fn thumbnails(files: &[PathBuf], palette: &Palette) -> Option<Rect> {
+    let pictures: Vec<&PathBuf> = files.iter().filter(|path| is_picture(path)).collect();
+    if pictures.is_empty() {
+        return None;
+    }
+    let rest = pictures.len().saturating_sub(THUMBNAILS);
+    Some(
+        rect()
+            .horizontal()
+            .spacing(space::S3)
+            .children(
+                pictures
+                    .into_iter()
+                    .take(THUMBNAILS)
+                    .enumerate()
+                    .map(|(index, path)| {
+                        rect()
+                            .key(index)
+                            .width(Size::px(THUMBNAIL_SIZE))
+                            .height(Size::px(THUMBNAIL_SIZE))
+                            .corner_radius(radius::LG - 4.)
+                            .overflow(Overflow::Clip)
+                            .background(palette.surface)
+                            .child(
+                                ImageViewer::new(path.clone())
+                                    .width(Size::fill())
+                                    .height(Size::fill())
+                                    .aspect_ratio(AspectRatio::Max)
+                                    .image_cover(ImageCover::Center),
+                            )
+                            .into_element()
+                    }),
+            )
+            .maybe_child((rest > 0).then(|| {
+                rect()
+                    .width(Size::px(THUMBNAIL_SIZE))
+                    .height(Size::px(THUMBNAIL_SIZE))
+                    .center()
+                    .corner_radius(radius::LG - 4.)
+                    .background(palette.surface)
+                    .child(text(format!("+{rest}"), font::size::LG, palette.muted))
+            })),
+    )
 }
