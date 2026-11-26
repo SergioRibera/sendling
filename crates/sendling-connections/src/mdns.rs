@@ -2,7 +2,7 @@
 
 use std::net::{SocketAddr, SocketAddrV6};
 
-use mdns_sd::{ScopedIp, ServiceDaemon, ServiceEvent, ServiceInfo};
+use mdns_sd::{IfKind, IfPredicate, ScopedIp, ServiceDaemon, ServiceEvent, ServiceInfo};
 
 use crate::service_info::TXT_ENDPOINT_INFO;
 use crate::{ServiceId, WifiLanServiceInfo};
@@ -34,7 +34,7 @@ impl Advertiser {
         info: &WifiLanServiceInfo,
         port: u16,
     ) -> Result<Self, MdnsError> {
-        let daemon = ServiceDaemon::new().map_err(MdnsError::Daemon)?;
+        let daemon = lan_daemon()?;
         let host = format!("sendling-{}.local.", info.endpoint_id);
         let record = ServiceInfo::new(
             &service.mdns_service_type(),
@@ -93,7 +93,7 @@ impl Discovery {
     /// # Errors
     /// The mDNS daemon cannot start or browse.
     pub fn start(service: ServiceId) -> Result<Self, MdnsError> {
-        let daemon = ServiceDaemon::new().map_err(MdnsError::Daemon)?;
+        let daemon = lan_daemon()?;
         let service_type = service.mdns_service_type();
         let events = daemon.browse(&service_type).map_err(MdnsError::Browse)?;
         Ok(Self {
@@ -186,4 +186,43 @@ const fn socket_address(ip: &ScopedIp, port: u16) -> SocketAddr {
         }
         other => SocketAddr::new(other.to_ip_addr(), port),
     }
+}
+
+/// Interface name prefixes of virtual networks a nearby device cannot reach:
+/// container bridges, VMs, VPNs and Apple's peer-to-peer links. Advertising
+/// their addresses lets a peer pick one and fail to connect.
+const VIRTUAL_INTERFACE_PREFIXES: &[&str] = &[
+    "docker",
+    "br-",
+    "veth",
+    "virbr",
+    "vmnet",
+    "vboxnet",
+    "tailscale",
+    "zt",
+    "wg",
+    "tun",
+    "tap",
+    "utun",
+    "awdl",
+    "llw",
+    "bridge",
+    "vEthernet",
+];
+
+/// A daemon that only speaks on interfaces that can reach the LAN.
+fn lan_daemon() -> Result<ServiceDaemon, MdnsError> {
+    let daemon = ServiceDaemon::new().map_err(MdnsError::Daemon)?;
+    daemon
+        .disable_interface(vec![
+            IfKind::LoopbackV4,
+            IfKind::LoopbackV6,
+            IfKind::Predicate(IfPredicate::new(|interface| {
+                VIRTUAL_INTERFACE_PREFIXES
+                    .iter()
+                    .any(|prefix| interface.name.starts_with(prefix))
+            })),
+        ])
+        .map_err(MdnsError::Daemon)?;
+    Ok(daemon)
 }
