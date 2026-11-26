@@ -209,10 +209,13 @@ async fn discover(duration: Duration) -> Result<(), CliError> {
     let mut discovery = Discovery::start(ServiceId::NEARBY_SHARING)?;
     let deadline = tokio::time::sleep(duration);
     tokio::pin!(deadline);
+    // A record resolves again for every interface it arrives on.
+    let mut seen = std::collections::HashSet::new();
     loop {
         tokio::select! {
             () = &mut deadline => return Ok(()),
             event = discovery.next() => match event {
+                Some(DiscoveryEvent::Found(found)) if !seen.insert(found.fullname.clone()) => {}
                 Some(DiscoveryEvent::Found(found)) => {
                     let ad = Advertisement::parse(&found.info.endpoint_info).ok();
                     println!(
@@ -220,7 +223,7 @@ async fn discover(duration: Duration) -> Result<(), CliError> {
                         ad.as_ref().and_then(|a| a.name.as_deref()).unwrap_or("(hidden)"),
                         format!("{:?}", ad.as_ref().map_or(DeviceType::Unknown, |a| a.device_type)),
                         found.info.endpoint_id,
-                        found.addresses,
+                        found.addresses.iter().filter(|a| a.is_ipv4()).collect::<Vec<_>>(),
                     );
                 }
                 Some(DiscoveryEvent::Lost { fullname }) => tracing::debug!(%fullname, "lost"),
