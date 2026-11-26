@@ -1,0 +1,26 @@
+[package]
+name                   = "sendling-cli"
+description            = "Development CLI for the Sendling protocol stack"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors.workspace      = true
+repository.workspace   = true
+publish                = false
+
+[[bin]]
+name = "sendling-cli"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace                 = true
+sendling-connections.workspace = true
+sendling-share.workspace       = true
+thiserror.workspace            = true
+tokio                          = { workspace = true, features = ["io-std", "io-util", "macros", "net", "rt-multi-thread", "signal", "time"] }
+tracing.workspace              = true
+tracing-subscriber.workspace   = true
+
+[lints]
+workspace = true
