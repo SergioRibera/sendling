@@ -69,10 +69,27 @@
           packages = [
             toolchain
             pkgs.just
+            # bluer (BlueZ over D-Bus) links libdbus.
+            pkgs.pkg-config
+            pkgs.dbus
             pkgs.crate2nix
             # Inspect what Sendling and other devices advertise.
             pkgs.avahi
             pkgs.android-tools
+          ];
+        };
+
+        # `cargo clippy --target …` for the other desktop OSes from Linux: the
+        # code of every platform backend type-checks without their SDKs.
+        devShells.targets = pkgs.mkShell {
+          packages = [
+            (pkgs.rust-bin.stable.${(lib.importTOML ./rust-toolchain.toml).toolchain.channel}.default.override {
+              extensions = [ "clippy" ];
+              targets = [
+                "x86_64-pc-windows-msvc"
+                "aarch64-apple-darwin"
+              ];
+            })
           ];
         };
 

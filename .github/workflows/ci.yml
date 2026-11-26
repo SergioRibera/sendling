@@ -38,6 +38,13 @@ jobs:
       - run: nix develop -c cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: nix develop -c cargo test --workspace --locked
 
+      # Every platform backend (WinRT, CoreBluetooth, …) type-checks from Linux.
+      - name: clippy for Windows and macOS
+        run: |
+          for target in x86_64-pc-windows-msvc aarch64-apple-darwin; do
+            nix develop .#targets -c cargo clippy --workspace --exclude sendling --locked --target "$target" -- -D warnings
+          done
+
   # The same per-crate derivations a release builds. `watch-store` uploads
   # each crate as it lands, so a job that fails halfway still caches what it
   # finished; the final push covers the build closure too.
