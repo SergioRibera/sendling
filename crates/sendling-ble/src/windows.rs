@@ -1,13 +1,14 @@
-//! WinRT backend.
+//! `WinRT` backend.
 //!
 //! Scanning uses `BluetoothLEAdvertisementWatcher`. Advertising first tries
 //! `BluetoothLEAdvertisementPublisher` with a raw Service Data section;
 //! Microsoft documents that section
 //! type as reserved for the publisher, so when it is refused the beacon is
-//! published through a `GattServiceProvider` for `0xFE2C` instead, which
-//! does carry service data (Windows 10 1903 and later).
+//! published through a `GattServiceProvider` for the same UUID instead,
+//! which does carry service data (Windows 10 1903 and later). Service data
+//! larger than a legacy advertisement uses extended advertising
+//! (Windows 10 2004 and later).
 
-use tokio::sync::mpsc;
 use windows::Devices::Bluetooth::Advertisement::{
     BluetoothLEAdvertisementDataSection, BluetoothLEAdvertisementPublisher,
     BluetoothLEAdvertisementPublisherStatus, BluetoothLEAdvertisementReceivedEventArgs,
@@ -20,10 +21,12 @@ use windows::Foundation::TypedEventHandler;
 use windows::Storage::Streams::{DataReader, DataWriter, IBuffer};
 use windows::core::GUID;
 
-use crate::{BleError, SERVICE_UUID, SERVICE_UUID16, Sighting, deliver};
+use crate::{BleError, Reporter, WATCHED, uuid16};
 
 /// Advertising data type "Service Data - 16-bit UUID".
 const SERVICE_DATA_16: u8 = 0x16;
+/// Service data larger than this needs extended advertising.
+const LEGACY_SERVICE_DATA: usize = 31 - 4;
 
 #[derive(Debug)]
 pub(crate) struct Scan {
@@ -54,7 +57,7 @@ impl Drop for Advertisement {
 }
 
 #[expect(clippy::unused_async, reason = "same signature as the other platforms")]
-pub(crate) async fn scan(tx: mpsc::Sender<Sighting>) -> Result<Scan, BleError> {
+pub(crate) async fn scan(reporter: Reporter) -> Result<Scan, BleError> {
     let watcher = BluetoothLEAdvertisementWatcher::new()
         .map_err(BleError::platform("creating the watcher"))?;
     watcher
@@ -65,7 +68,7 @@ pub(crate) async fn scan(tx: mpsc::Sender<Sighting>) -> Result<Scan, BleError> {
         BluetoothLEAdvertisementReceivedEventArgs,
     >::new(move |_, args| {
         if let Ok(args) = args.ok() {
-            on_advertisement(args, &tx);
+            on_advertisement(args, &reporter);
         }
         Ok(())
     });
@@ -78,7 +81,10 @@ pub(crate) async fn scan(tx: mpsc::Sender<Sighting>) -> Result<Scan, BleError> {
     Ok(Scan { watcher, token })
 }
 
-fn on_advertisement(args: &BluetoothLEAdvertisementReceivedEventArgs, tx: &mpsc::Sender<Sighting>) {
+fn on_advertisement(args: &BluetoothLEAdvertisementReceivedEventArgs, reporter: &Reporter) {
+    if reporter.is_closed() {
+        return;
+    }
     let Ok(sections) = args.Advertisement().and_then(|a| a.DataSections()) else {
         return;
     };
@@ -90,34 +96,42 @@ fn on_advertisement(args: &BluetoothLEAdvertisementReceivedEventArgs, tx: &mpsc:
             continue;
         };
         // The section starts with the 16-bit UUID, little-endian.
-        if let Some((uuid, payload)) = data.split_first_chunk::<2>()
-            && u16::from_le_bytes(*uuid) == SERVICE_UUID16
-        {
+        let Some((uuid, payload)) = data.split_first_chunk::<2>() else {
+            continue;
+        };
+        let uuid = uuid16(u16::from_le_bytes(*uuid));
+        if WATCHED.contains(&uuid) {
             let address = args
                 .BluetoothAddress()
                 .map(|a| format!("{a:012X}"))
                 .unwrap_or_default();
-            deliver(tx, address, args.RawSignalStrengthInDBm().ok(), payload);
+            reporter.service_data(address, args.RawSignalStrengthInDBm().ok(), uuid, payload);
         }
     }
 }
 
-pub(crate) async fn advertise(service_data: Vec<u8>) -> Result<Advertisement, BleError> {
-    match publish(&service_data) {
+pub(crate) async fn advertise(uuid: u16, service_data: Vec<u8>) -> Result<Advertisement, BleError> {
+    match publish(uuid, &service_data) {
         Ok(publisher) => Ok(Advertisement::Publisher(publisher)),
         Err(err) => {
             tracing::debug!("publisher refused the service data ({err}); using a GATT service");
-            gatt(&service_data).await.map(Advertisement::Gatt)
+            gatt(uuid, &service_data).await.map(Advertisement::Gatt)
         }
     }
 }
 
-fn publish(service_data: &[u8]) -> windows::core::Result<BluetoothLEAdvertisementPublisher> {
-    let mut section_data = SERVICE_UUID16.to_le_bytes().to_vec();
+fn publish(
+    uuid: u16,
+    service_data: &[u8],
+) -> windows::core::Result<BluetoothLEAdvertisementPublisher> {
+    let mut section_data = uuid.to_le_bytes().to_vec();
     section_data.extend_from_slice(service_data);
     let section =
         BluetoothLEAdvertisementDataSection::Create(SERVICE_DATA_16, &buffer(&section_data)?)?;
     let publisher = BluetoothLEAdvertisementPublisher::new()?;
+    if service_data.len() > LEGACY_SERVICE_DATA {
+        publisher.SetUseExtendedAdvertisement(true)?;
+    }
     publisher
         .Advertisement()?
         .DataSections()?
@@ -131,8 +145,8 @@ fn publish(service_data: &[u8]) -> windows::core::Result<BluetoothLEAdvertisemen
     Ok(publisher)
 }
 
-async fn gatt(service_data: &[u8]) -> Result<GattServiceProvider, BleError> {
-    let uuid = GUID::from_u128(SERVICE_UUID.as_u128());
+async fn gatt(uuid: u16, service_data: &[u8]) -> Result<GattServiceProvider, BleError> {
+    let uuid = GUID::from_u128(uuid16(uuid).as_u128());
     let result = GattServiceProvider::CreateAsync(uuid)
         .map_err(BleError::platform("creating the GATT service"))?
         .await
