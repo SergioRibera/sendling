@@ -35,6 +35,12 @@ impl Advertiser {
         port: u16,
     ) -> Result<Self, MdnsError> {
         let daemon = lan_daemon()?;
+        // Android pings an address before dialing and gives up when the one it
+        // holds is an IPv6 link-local that does not answer yet; Quick Share for
+        // Windows publishes IPv4 only, and so do we.
+        daemon
+            .disable_interface(IfKind::IPv6)
+            .map_err(MdnsError::Daemon)?;
         let host = format!("sendling-{}.local.", info.endpoint_id);
         let record = ServiceInfo::new(
             &service.mdns_service_type(),
