@@ -166,6 +166,10 @@ pub(crate) enum NetworkStatus {
     Error(String),
 }
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent UI flags: a banner, a dialog, a hover, a dismissal"
+)]
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct AppState {
     pub(crate) settings: Settings,
@@ -201,6 +205,8 @@ pub(crate) struct AppState {
     pub(crate) dragging: bool,
     /// The message at the bottom of the window, with what Undo restores.
     pub(crate) toast: Option<Toast>,
+    /// The Bluetooth warning was closed for this run.
+    pub(crate) bluetooth_dismissed: bool,
 }
 
 /// A short message with an optional Undo.
@@ -241,6 +247,7 @@ impl AppState {
             devices_rev: 0,
             dragging: false,
             toast: None,
+            bluetooth_dismissed: false,
         }
     }
 
@@ -306,6 +313,7 @@ pub(crate) enum Action {
     /// Put Recent back as it was before the last Clear or Remove.
     Undo,
     DismissToast(u64),
+    DismissBluetooth,
     /// Re-render the visibility countdown.
     Tick,
 }
@@ -433,6 +441,10 @@ impl DataReducer for AppState {
                     self.toast = None;
                 }
                 Channel::Toast
+            }
+            Action::DismissBluetooth => {
+                self.bluetooth_dismissed = true;
+                Channel::Status
             }
             Action::Dragging(dragging) => {
                 if self.dragging == dragging {

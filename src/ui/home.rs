@@ -7,6 +7,7 @@ use super::format;
 use super::theme::{Palette, font, radius, space, use_palette};
 use super::widgets::{Btn, Glyph, IconBtn, caption, plain_tile, text, tile};
 use crate::controller::Controller;
+use crate::service::Radio;
 use crate::state::{Action, AppState, Channel, RecentEntry, RecentKind};
 
 #[derive(PartialEq)]
@@ -89,10 +90,83 @@ impl Component for Home {
         rect()
             .expanded()
             .padding(space::S8)
-            .spacing(space::S8)
+            .spacing(space::S6)
+            .child(BluetoothNotice)
             .child(drop_zone)
             .child(Recent)
     }
+}
+
+/// Bluetooth off or not allowed: a warning, Wi-Fi transfers still work.
+#[derive(PartialEq)]
+struct BluetoothNotice;
+
+impl Component for BluetoothNotice {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let status = use_radio::<AppState, Channel>(Channel::Status);
+        let state = status.read();
+        if state.bluetooth_dismissed {
+            return rect().into_element();
+        }
+        let (heading, detail) = match &state.bluetooth {
+            Radio::Off => (
+                "Bluetooth is off",
+                "Wi-Fi transfers still work. Phones with Quick Share closed cannot be woken up.",
+            ),
+            Radio::Unavailable(reason) if is_permission(reason) => (
+                "Sendling cannot use Bluetooth",
+                if cfg!(target_os = "macos") {
+                    "Allow it in System Settings, Privacy & Security, Bluetooth. Wi-Fi transfers still work."
+                } else {
+                    "Allow Bluetooth for Sendling in the system privacy settings. Wi-Fi transfers still work."
+                },
+            ),
+            Radio::Unknown | Radio::On | Radio::Unavailable(_) => return rect().into_element(),
+        };
+        rect()
+            .width(Size::fill())
+            .horizontal()
+            .content(Content::flex())
+            .cross_align(Alignment::Center)
+            .spacing(space::S4)
+            .padding((space::S3, space::S4))
+            .corner_radius(radius::MD)
+            .background(palette.soft(palette.warning))
+            .child(Glyph::bluetooth_off().view(18., palette.warning))
+            .child(
+                rect()
+                    .width(Size::flex(1.))
+                    .spacing(2.)
+                    .child(
+                        text(heading, font::size::SM, palette.text)
+                            .font_weight(FontWeight::SEMI_BOLD),
+                    )
+                    .child(caption(detail, &palette)),
+            )
+            .child(
+                Btn::new("Dismiss")
+                    .ghost()
+                    .on_press(move |()| controller.dispatch(Action::DismissBluetooth)),
+            )
+            .into_element()
+    }
+}
+
+/// Whether a Bluetooth error means the OS denied access (macOS TCC, the
+/// Windows privacy toggle, `BlueZ` policy).
+fn is_permission(reason: &str) -> bool {
+    let reason = reason.to_lowercase();
+    [
+        "permission",
+        "denied",
+        "not authorized",
+        "unauthorized",
+        "notpermitted",
+    ]
+    .iter()
+    .any(|word| reason.contains(word))
 }
 
 #[derive(PartialEq)]
