@@ -1,73 +1,158 @@
-# sendling
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="design/logo/kit/lockup-horizontal-reversed.svg">
+    <img alt="Sendling" src="design/logo/kit/lockup-horizontal-color.svg" width="360">
+  </picture>
+</p>
 
-Cross-platform Quick Share compatible file sharing
+<p align="center">
+  <b>Quick Share compatible file sharing for Windows, Linux and macOS.</b><br>
+  Send files, folders and links to and from Android phones nearby — no cable, no cloud, no account.
+</p>
 
-Multi-platform application built on [istmo](https://crates.io/crates/istmo):
-one Rust crate drives desktop.
+<p align="center">
+  <a href="https://github.com/SergioRibera/sendling/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SergioRibera/sendling/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue">
+  <img alt="Status: alpha" src="https://img.shields.io/badge/status-alpha-F2552C">
+</p>
 
-Author: Sergio Ribera <contact@sergioribera.rs>
-License: MIT OR Apache-2.0
+---
 
-## Selected features
+Sendling speaks the same protocol as Quick Share (formerly Nearby Share),
+so an Android phone sees your computer in its share sheet and your computer
+can send to the phone, with the same 4-digit PIN on both screens. It is
+written in Rust and checked against real devices.
 
-- Archetype: `app`
-- Platforms: desktop
-- CI: github-actions 
-- Plugins: istmo-data-store istmo-file-picker istmo-opener 
-- UI framework: `none` (see `src/app.rs`)
-- Desktop packaging: nix-bundle-app (`nix build .#bundles`, every format of `nix/targets.nix` for the host)
-- Publish targets: github-release 
+> **Status: alpha.** The protocol works end to end against Android today
+> through a development CLI. The desktop app (Freya UI, tray, notifications)
+> is the next milestone. Expect rough edges.
 
-Requires Rust 1.89 or newer.
+## What works
 
-## Quickstart
+Verified against Android 16 (Google Play services 26.45) on a phone and a
+tablet:
+
+| | Android → computer | Computer → Android |
+|---|---|---|
+| Files (tested up to 600 MB / 1.2 GB) | ✅ | ✅ |
+| Several files at once | ✅ | ✅ |
+| Folders (layout kept) | not tested yet | ✅ |
+| Texts and links | ✅ | ✅ |
+| Cancel from either side, partial files removed | ✅ | ✅ |
+| Declines for "not enough space" | ✅ (loopback test) | ✅ |
+| Same PIN on both screens | ✅ | ✅ |
+
+- **Discovery** over the local network (mDNS) and over **Bluetooth LE**:
+  Sendling announces itself the way Quick Share does, hears
+  devices nearby, notices when a phone opens its share sheet, and wakes
+  nearby Android receivers before sending.
+- **Encryption** as in Quick Share: UKEY2 key agreement, AES-256-CBC +
+  HMAC-SHA256 for every frame.
+- Typical speed on 5 GHz Wi-Fi: 50–65 MiB/s to a tablet, 20–35 MiB/s from it.
+
+Not yet: contacts / "your devices" visibility (needs a Google account),
+transfers without a shared network (Wi-Fi Direct, hotspot, Bluetooth
+classic), receiving Wi-Fi credentials.
+
+## Platforms
+
+| | Linux | Windows | macOS |
+|---|---|---|---|
+| Transfers (Wi-Fi LAN) | ✅ tested | builds, untested | builds, untested |
+| BLE discovery | ✅ tested (BlueZ) | builds (WinRT), untested | builds (CoreBluetooth), untested |
+| Waking phones over BLE | ✅ tested | builds, untested | not possible¹ |
+
+¹ macOS does not let apps advertise Bluetooth service data.
+
+## Try it
+
+Sendling is not packaged yet. Build the development CLI:
 
 ```sh
-cargo build         # also runs build.rs: Kotlin / Swift glue, istmo doctor
-git add Cargo.lock   # Nix builds and releases read the locked versions
-just run            # desktop shell
-just bundle-desktop # deb/rpm/appimage/dmg/msi via nix-bundle-app
+# with Nix (crates come from the binary cache when CI built them)
+nix build .#sendling-cli
+./result/bin/sendling-cli --help
+
+# or with cargo (Linux needs pkg-config and libdbus for BlueZ)
+cargo build --release -p sendling-cli
 ```
 
-## How it fits together
+Receive from any phone on the same network (the phone must be visible to
+"Everyone" or have its share sheet open):
 
-- `istmo.toml` is the single source of truth for the app id, name,
-  version, icon and minimum OS versions.
-- `build.rs` (`istmo_build::emit()`) runs on every cargo build. It reads
-  `istmo.toml` and the manifest of every istmo plugin crate the app
-  depends on, and generates the native glue: dispatchers, codecs and an
-  `IstmoPluginRegistry` that registers every plugin backend. Warnings
-  prefixed `istmo doctor:` point at setup mistakes.
-- `src/lib.rs` declares the runtime (`istmo::runtime!`) and the
-  `#[istmo::mobile_app]` entry point. Plugin crates are wired
-  automatically; built-in `istmo::plugins` clients are listed there.
-- `src/app.rs` holds the shared app state and UI.
-- `src/main.rs` + `src/desktop.rs` run the same app on an in-process runtime;
-  plugins with a desktop backend run in-process, calls to the others fail
-  with a log line until you emulate them.
+```sh
+sendling-cli --name "My laptop" receive --out ~/Downloads
+```
 
-Adding a plugin crate is a `cargo add istmo-<plugin>`: the next build
-wires its client in Rust and registers its native backend.
+Send files, folders or links to a phone in receive mode:
 
-## Releases
+```sh
+sendling-cli discover
+sendling-cli send --to "Pixel" photo.jpg holidays/
+sendling-cli send --to "Pixel" --text https://example.com
+```
 
-`nix/targets.nix` lists what gets built: desktop systems and their
-formats. `nix run .#matrix` turns it into the
-matrix `.github/workflows/release.yml` fans out over, so shipping a new
-format is a change to that file only.
+`sendling-cli ble-scan` lists Quick Share devices and share sheets nearby
+over Bluetooth. Add `RUST_LOG=sendling=debug` to see every protocol step.
 
-Pushing a `v*` tag (its version must match `Cargo.toml`):
+**Firewall:** allow mDNS (UDP 5353) and the receive port. Use
+`receive --port 42000` to pin it.
 
-- builds every desktop format with Nix and nix-bundle-app on each system
-  (Windows is cross-built from Linux with the MSVC SDK, `nix/windows.nix`);
-- publishes the GitHub release with `SHA256SUMS`, notes from git-cliff
-  (`cliff.toml`; a hand-written `release-notes/<tag>.md` wins) and
-  `latest.json`: every file with platform, arch, kind, size and sha256,
-  ready for an in-app update check. Tags with a `-` are pre-releases.
+## How it works
 
-## Continuous integration
+```
+  phone                                            computer
+    │  mDNS _FC9F5ED42C8A._tcp / BLE 0xFEF3 advert  │   discovery
+    │◄──────────────────────────────────────────────┤
+    │  TCP: ConnectionRequest → UKEY2 handshake      │   Nearby Connections
+    ├──────────────────────────────────────────────►│
+    │  paired key → Introduction → Response (PIN)    │   Sharing
+    │◄─────────────────────────────────────────────►│
+    │  encrypted payloads: files, texts              │
+    ├──────────────────────────────────────────────►│
+```
 
-`.github/workflows/ci.yml` runs `cargo fmt --check`, `cargo clippy` and
-`cargo test --all-targets`, plus an MSRV check. Release
-workflows fire on `v*` tags.
+The wire schemas live in `crates/sendling-proto/proto/`.
 
+## Repository
+
+```
+crates/
+  sendling-proto        wire schemas (prost, no protoc needed)
+  sendling-ukey2        UKEY2 handshake + encrypted D2D channel
+  sendling-connections  Nearby Connections over Wi-Fi LAN, mDNS
+  sendling-share        Quick Share sessions: PIN, offers, transfers
+  sendling-ble          Fast Initiation and endpoint advertisements over BLE
+  sendling-tokens       design tokens (generated from tokens.json)
+tools/sendling-cli      development CLI
+src/                    desktop app shell (istmo; UI to come)
+design/logo/            logo kit, icons and usage guide
+```
+
+Decisions and their reasons live in [`AGENTS.md`](AGENTS.md).
+
+## Development
+
+```sh
+nix develop                     # toolchain, just, crate2nix, dbus, avahi, adb
+just lint                       # fmt + clippy
+just test
+nix develop .#targets -c cargo clippy --target x86_64-pc-windows-msvc
+nix build .#sendling-cli-windows   # Windows exe, cross-built from Linux
+just cargo-nix                  # after changing Cargo.lock
+```
+
+Builds are split per crate and cached on `cache.sergioribera.rs` (attic);
+the flake config adds the substituter.
+
+## Disclaimer
+
+Sendling is an independent project, not affiliated with or endorsed by
+Google. Quick Share and Android are trademarks of Google LLC. Sendling
+implements the protocol for interoperability and ships none of Google's
+code, fonts or artwork.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
