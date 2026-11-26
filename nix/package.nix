@@ -17,6 +17,8 @@ let
       ../build.rs
       ../istmo.toml
       ../src
+      # `[app.icon]` in istmo.toml: build.rs embeds the window icon.
+      ../design/logo/kit/export/app-icon.png
     ];
   };
 

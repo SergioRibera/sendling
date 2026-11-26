@@ -15,6 +15,10 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    nix-bundle-app = {
+      url = "github:SergioRibera/nix-bundle-app";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -22,6 +26,7 @@
       nixpkgs,
       flake-utils,
       rust-overlay,
+      nix-bundle-app,
       ...
     }:
     flake-utils.lib.eachDefaultSystem (
@@ -29,7 +34,10 @@
       let
         pkgs = import nixpkgs {
           inherit system;
-          overlays = [ (import rust-overlay) ];
+          overlays = [
+            (import rust-overlay)
+            nix-bundle-app.overlays.default
+          ];
         };
         lib = pkgs.lib;
 
@@ -49,6 +57,69 @@
           }
         );
 
+        # The app identity lives in istmo.toml, like on Android and iOS; the
+        # icon is the logo kit's app icon (design/logo).
+        manifest = (fromTOML (builtins.readFile ./istmo.toml)).app;
+        info = {
+          name = "sendling";
+          displayName = manifest.name;
+          inherit (sendling) version;
+          icon = ./. + "/${manifest.icon.desktop}";
+          license = "MIT OR Apache-2.0";
+          maintainer = "Sergio Ribera <contact@sergioribera.rs>";
+          description = "Quick Share compatible file sharing for Windows, Linux and macOS";
+          # One line for package managers (RPM `Summary`, deb short description).
+          summary = "Send files to and from Android phones nearby, Quick Share compatible";
+          homepage = "https://github.com/SergioRibera/sendling";
+          bundleId = manifest.id;
+          downloadUrl = "https://github.com/SergioRibera/sendling/releases/download/v${sendling.version}";
+          desktopEntries = [
+            {
+              name = manifest.name;
+              # Named after the bundle id: Wayland matches the window's app id
+              # against it.
+              fileName = manifest.id;
+              exec = "/opt/sendling/bin/sendling %F";
+              categories = [
+                "Network"
+                "FileTransfer"
+              ];
+            }
+          ];
+        };
+
+        # Bundle formats per host; `tar.gz` → `tar_gz` keeps attr names
+        # CLI-friendly (`.#bundle-tar_gz`).
+        formats =
+          if pkgs.stdenv.hostPlatform.isDarwin then
+            [
+              "app"
+              "dmg"
+              "tar.gz"
+            ]
+          else
+            [
+              "appimage"
+              "deb"
+              "rpm"
+              "tar.gz"
+            ];
+        attrOf = format: lib.replaceStrings [ "." ] [ "_" ] format;
+        built = lib.genAttrs formats (
+          format:
+          pkgs.nixBundleApp.bundle {
+            drv = sendling.app;
+            inherit format info;
+          }
+        );
+        bundles =
+          lib.mapAttrs' (format: value: lib.nameValuePair "bundle-${attrOf format}" value) built
+          // {
+            bundles = pkgs.linkFarm "sendling-${sendling.version}-${system}-bundles" (
+              lib.mapAttrsToList (name: path: { inherit name path; }) built
+            );
+          };
+
         # The toolchain `rust-toolchain.toml` pins, for cargo in the shell
         # and the CI gates.
         toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
@@ -59,6 +130,7 @@
           sendling-cli = sendling.cli;
           sendling = sendling.app;
         }
+        // bundles
         // windows;
 
         checks = {

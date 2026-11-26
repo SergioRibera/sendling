@@ -16,10 +16,10 @@ name = "Sendling"         # launcher label / CFBundleDisplayName
 # ios_app_dir     = "SendlingApp"   # default: the single ios/* app dir
 # auto_register   = true          # false → empty IstmoPluginRegistry
 
-# Launcher icons. Every key is optional.
-# [app.icon]
-# image   = "assets/icon.png"           # iOS app icon + legacy Android mipmaps
-# desktop = "assets/icon-tile.png"      # window / .exe icon (default: image)
+# Launcher icons, from the logo kit (design/logo; regenerate with build.py).
+[app.icon]
+image   = "design/logo/kit/export/app-icon.png"  # 1024 px: Ember + white on an Ink tile
+desktop = "design/logo/kit/export/app-icon.png"  # window / .exe icon
 #
 # [app.icon.android]                    # adaptive icon (API 26+)
 # foreground = "assets/icon-foreground.xml"
