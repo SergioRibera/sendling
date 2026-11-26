@@ -222,6 +222,8 @@ impl Component for VisibilityPicker {
         let controller = use_consume::<Controller>();
         let settings = use_radio::<AppState, Channel>(Channel::Settings);
         let mut open = use_state(|| false);
+        // The option the arrow keys point at while the list is open.
+        let mut cursor = use_state(|| 0_usize);
         let visibility = settings.read().settings.visibility;
         let visible_until = settings.read().visible_until;
         let (glyph, label) = match visibility {
@@ -251,6 +253,27 @@ impl Component for VisibilityPicker {
             palette.muted
         };
 
+        let keys = controller.clone();
+        let on_key = move |event: Event<KeyboardEventData>| {
+            if !*open.peek() {
+                return;
+            }
+            let last = VISIBILITIES.len() - 1;
+            let at = *cursor.peek();
+            match event.key {
+                Key::Named(NamedKey::ArrowDown) => cursor.set((at + 1).min(last)),
+                Key::Named(NamedKey::ArrowUp) => cursor.set(at.saturating_sub(1)),
+                Key::Named(NamedKey::Enter) => {
+                    if let Some((option, ..)) = VISIBILITIES.get(at) {
+                        keys.set_visibility(*option);
+                    }
+                    open.set(false);
+                }
+                Key::Named(NamedKey::Escape) => open.set(false),
+                _ => {}
+            }
+        };
+
         let menu = open.read().then(|| {
             rect()
                 .position(Position::new_absolute().top(44.).left(0.))
@@ -261,32 +284,37 @@ impl Component for VisibilityPicker {
                 .background(palette.bg)
                 .border(Border::new().fill(palette.border).width(1.))
                 .shadow((0., 8., 24., 0., (0, 0, 0, 40)))
-                .children(VISIBILITIES.iter().map(|(option, name, description)| {
-                    let option = *option;
-                    let pick = controller.clone();
-                    let selected = option == visibility;
-                    rect()
-                        .key(*name)
-                        .width(Size::fill())
-                        .padding((space::S2, space::S3))
-                        .spacing(2.)
-                        .corner_radius(radius::SM)
-                        .maybe(selected, |r| r.background(palette.soft(palette.accent)))
-                        .a11y_role(AccessibilityRole::MenuItem)
-                        .a11y_focusable(true)
-                        .on_press(move |_| {
-                            pick.set_visibility(option);
-                            open.set(false);
-                        })
-                        .child(text(*name, font::size::SM, palette.text))
-                        .child(caption(*description, &palette))
-                        .into_element()
-                }))
+                .children(VISIBILITIES.iter().enumerate().map(
+                    |(index, (option, name, description))| {
+                        let option = *option;
+                        let pick = controller.clone();
+                        let selected = option == visibility;
+                        let pointed = index == *cursor.read();
+                        rect()
+                            .key(*name)
+                            .width(Size::fill())
+                            .padding((space::S2, space::S3))
+                            .spacing(2.)
+                            .corner_radius(radius::SM)
+                            .maybe(selected, |r| r.background(palette.soft(palette.accent)))
+                            .maybe(pointed && !selected, |r| r.background(palette.hover()))
+                            .a11y_role(AccessibilityRole::MenuItem)
+                            .a11y_focusable(true)
+                            .on_press(move |_| {
+                                pick.set_visibility(option);
+                                open.set(false);
+                            })
+                            .child(text(*name, font::size::SM, palette.text))
+                            .child(caption(*description, &palette))
+                            .into_element()
+                    },
+                ))
         });
 
         rect()
             .width(Size::fill())
             .spacing(space::S1 + 2.)
+            .on_global_key_down(on_key)
             .child(caption("Visible to", &palette))
             .child(
                 rect()
@@ -310,6 +338,14 @@ impl Component for VisibilityPicker {
                             .a11y_focusable(true)
                             .on_press(move |_| {
                                 let now = *open.read();
+                                if !now {
+                                    cursor.set(
+                                        VISIBILITIES
+                                            .iter()
+                                            .position(|(option, ..)| *option == visibility)
+                                            .unwrap_or(0),
+                                    );
+                                }
                                 open.set(!now);
                             })
                             .child(glyph.view(18., tone))
