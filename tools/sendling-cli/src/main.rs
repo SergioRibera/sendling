@@ -67,8 +67,8 @@ enum Command {
         #[arg(long, default_value_t = 10)]
         seconds: u64,
     },
-    /// Listen for Fast Initiation beacons: devices nearby opening their
-    /// share sheet.
+    /// Listen over Bluetooth: Quick Share devices announcing themselves and
+    /// devices nearby opening their share sheet.
     BleScan {
         #[arg(long, default_value_t = 30)]
         seconds: u64,
@@ -157,7 +157,7 @@ async fn main() -> std::process::ExitCode {
             let _fast_init = if no_fast_init || to.is_none() {
                 None
             } else {
-                ble::announce().await
+                ble::announce_sharing().await
             };
             send_share(&cli.name, to, addr, texts, paths).await
         }
@@ -207,6 +207,7 @@ async fn receive_loop(name: &str, port: u16, options: &ReceiveOptions) -> Result
     let info = WifiLanServiceInfo::new(ServiceId::NEARBY_SHARING, local.id, local.info.clone())?;
     let _advertiser = Advertiser::start(ServiceId::NEARBY_SHARING, &info, port)?;
     let _nearby = ble::watch_nearby().await;
+    let _ble_endpoint = ble::announce_endpoint(local.id, &local.info).await;
     println!(
         "Visible as {name:?} (endpoint {}), port {port}. Ctrl-C to stop.",
         local.id
