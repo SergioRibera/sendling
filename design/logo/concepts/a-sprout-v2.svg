@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Sprout: stem, small back leaf, large forward leaf with a negative-space
+       midrib pointing up-right (growth = sending). -->
+  <path d="M116 120 h24 v96 a12 12 0 0 1 -24 0 z"/>
+  <path fill-rule="evenodd" d="M128 136 A92 92 0 0 1 220 44 A92 92 0 0 1 128 136 Z
+    M140 132 L206 66 L200 60 L134 126 Z"/>
+  <path d="M120 152 A62 62 0 0 0 58 90 A62 62 0 0 0 120 152 Z"/>
+</svg>

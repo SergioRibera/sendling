@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Fledgling: round body, beak forward, eye, wing raised back ready to fly. -->
+  <path fill-rule="evenodd" d="M116 72 A78 78 0 1 1 116 228 A78 78 0 1 1 116 72 Z
+    M156 110 a10 10 0 1 0 0.01 0 Z
+    M140 176 Q90 170 52 118 Q104 140 140 176 Z"/>
+  <path d="M190 118 L236 134 L190 150 Z"/>
+</svg>

@@ -10,3 +10,7 @@ result-*
 # JetBrains / VS Code
 .idea/
 .vscode/
+# Working renders of the logo scripts
+design/logo/renders/
+design/logo/concepts/renders/
+__pycache__/

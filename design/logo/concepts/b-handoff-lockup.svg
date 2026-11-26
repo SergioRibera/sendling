@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256">
+  <!-- Exploration lockup: live text, to be outlined in the final kit. -->
+  <g>  <!-- Handoff s: two hooks; the upper hands over to the lower across a gap. -->
+  <g fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M142.6 69 A40 40 0 1 0 106 128"/>
+    <path d="M150 128 A40 40 0 1 1 113.4 187"/>
+  </g></g>
+  <text x="268" y="168" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="128" letter-spacing="-3">sendling</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Handoff s: two hooks; the upper hands over to the lower across a gap. -->
+  <g fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M142.6 69 A40 40 0 1 0 106 128"/>
+    <path d="M150 128 A40 40 0 1 1 113.4 187"/>
+  </g>
+</svg>

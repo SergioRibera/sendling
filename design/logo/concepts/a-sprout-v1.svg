@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Sprout: stem + a small back leaf + a large leaf pointing forward (45°). -->
+  <path d="M116 132 h24 v84 a12 12 0 0 1 -24 0 z"/>
+  <path d="M128 140 A88 88 0 0 1 212 56 A88 88 0 0 1 128 140 Z"/>
+  <path d="M120 156 A60 60 0 0 0 60 100 A60 60 0 0 0 120 156 Z"/>
+</svg>

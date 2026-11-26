@@ -1,0 +1,39 @@
+{
+  "brand": "Sendling",
+  "tagline": "Quick Share, everywhere",
+  "brief": "Sendling sends files between computers and Android phones nearby, compatible with Quick Share, on Windows, Linux and macOS. Open source, written in Rust. It should feel close, quick, friendly and trustworthy, and stay clear of the blue arrows, paper planes and radar waves of the category.",
+  "adjectives": ["close", "quick", "friendly", "trustworthy"],
+  "criteria": "Success: reads as an s and as a handover at a glance, survives 16 px in the system tray, works in one colour, distinct from Quick Share and AirDrop.",
+  "industry": "software",
+  "nav": ["Download", "How it works", "GitHub"],
+  "brand_color": "#F2552C",
+  "tile_color": "#16171C",
+  "greyscale": false,
+  "designer": "Sendling",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Handoff",
+      "symbol": "kit/symbol-color.svg",
+      "lockup": "kit/lockup-horizontal-color.svg",
+      "symbol_on_tile": "kit/symbol-reversed.svg",
+      "symbol_on_dark": "kit/symbol-reversed.svg",
+      "lockup_on_dark": "kit/lockup-horizontal-reversed.svg",
+      "stacked_on_dark": "kit/lockup-stacked-reversed.svg",
+      "idea": "An s made of two hooks of one ring: the sender (Ember) hands over to the receiver across the gap.",
+      "rationale": [
+        "The product in one gesture: one device passes, the other receives",
+        "Reads as the initial of the name, so it works alone as app and tray icon",
+        "Two tones carry meaning; the one-colour version keeps the form",
+        "Warm Ember stands apart from the blues of Quick Share and AirDrop",
+        "A heavier small-size cut keeps the gap open at 16 px"
+      ]
+    }
+  ],
+  "recommendation": "Handoff: ownable, legible at tray size, and it seeds a system (two-part motion for transfers, the gap as a progress element).",
+  "next_steps": [
+    "Use the app icon as the istmo [app.icon] and in the Freya UI",
+    "Animate the handoff for transfers (upper hook slides into the lower)",
+    "Trademark search before public launch"
+  ]
+}

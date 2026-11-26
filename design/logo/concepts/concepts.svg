@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="984" viewBox="0 0 1600 984"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="984" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Sendling — conceptos de logo</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Concepts for review — pick a direction (or tell me what you like in each).</text><rect x="60" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <!-- Sprout: one stem, a small leaf back, a large leaf thrown forward at 45°.
+       Both leaves are the same lens shape, the forward one 1.6x: growth that
+       leaves its origin = sending. -->
+  <path d="M114 124 h26 v92 a13 13 0 0 1 -26 0 z"/>
+  <path d="M127 132 C127 82 162 46 216 40 C210 94 176 132 127 132 Z"/>
+  <path d="M127 150 C127 120 106 98 72 94 C76 128 96 150 127 150 Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" x="90" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <!-- Exploration lockup: live text, to be outlined in the final kit. -->
+  <g>  <!-- Sprout: one stem, a small leaf back, a large leaf thrown forward at 45°.
+       Both leaves are the same lens shape, the forward one 1.6x: growth that
+       leaves its origin = sending. -->
+  <path d="M114 124 h26 v92 a13 13 0 0 1 -26 0 z"/>
+  <path d="M127 132 C127 82 162 46 216 40 C210 94 176 132 127 132 Z"/>
+  <path d="M127 150 C127 120 106 98 72 94 C76 128 96 150 127 150 Z"/></g>
+  <text x="268" y="168" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="128" letter-spacing="-3">sendling</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="90" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <!-- Sprout: one stem, a small leaf back, a large leaf thrown forward at 45°.
+       Both leaves are the same lens shape, the forward one 1.6x: growth that
+       leaves its origin = sending. -->
+  <path d="M114 124 h26 v92 a13 13 0 0 1 -26 0 z"/>
+  <path d="M127 132 C127 82 162 46 216 40 C210 94 176 132 127 132 Z"/>
+  <path d="M127 150 C127 120 106 98 72 94 C76 128 96 150 127 150 Z"/>
+</svg>
+</g><text x="122" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="180" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <!-- Sprout: one stem, a small leaf back, a large leaf thrown forward at 45°.
+       Both leaves are the same lens shape, the forward one 1.6x: growth that
+       leaves its origin = sending. -->
+  <path d="M114 124 h26 v92 a13 13 0 0 1 -26 0 z"/>
+  <path d="M127 132 C127 82 162 46 216 40 C210 94 176 132 127 132 Z"/>
+  <path d="M127 150 C127 120 106 98 72 94 C76 128 96 150 127 150 Z"/>
+</svg>
+</g><text x="196" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="238" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <!-- Sprout: one stem, a small leaf back, a large leaf thrown forward at 45°.
+       Both leaves are the same lens shape, the forward one 1.6x: growth that
+       leaves its origin = sending. -->
+  <path d="M114 124 h26 v92 a13 13 0 0 1 -26 0 z"/>
+  <path d="M127 132 C127 82 162 46 216 40 C210 94 176 132 127 132 Z"/>
+  <path d="M127 150 C127 120 106 98 72 94 C76 128 96 150 127 150 Z"/>
+</svg>
+</g><text x="246" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · Brote</text><text x="90.0" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Un brote que lanza su hoja hacia adelante:</text><text x="90.0" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">crecer es enviar.</text><rect x="562.667" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <!-- Handoff s: two hooks; the upper hands over to the lower across a gap. -->
+  <g fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M142.6 69 A40 40 0 1 0 106 128"/>
+    <path d="M150 128 A40 40 0 1 1 113.4 187"/>
+  </g>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" x="592.667" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <!-- Exploration lockup: live text, to be outlined in the final kit. -->
+  <g>  <!-- Handoff s: two hooks; the upper hands over to the lower across a gap. -->
+  <g fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M142.6 69 A40 40 0 1 0 106 128"/>
+    <path d="M150 128 A40 40 0 1 1 113.4 187"/>
+  </g></g>
+  <text x="268" y="168" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="128" letter-spacing="-3">sendling</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="592.667" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <!-- Handoff s: two hooks; the upper hands over to the lower across a gap. -->
+  <g fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M142.6 69 A40 40 0 1 0 106 128"/>
+    <path d="M150 128 A40 40 0 1 1 113.4 187"/>
+  </g>
+</svg>
+</g><text x="624.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="682.667" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <!-- Handoff s: two hooks; the upper hands over to the lower across a gap. -->
+  <g fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M142.6 69 A40 40 0 1 0 106 128"/>
+    <path d="M150 128 A40 40 0 1 1 113.4 187"/>
+  </g>
+</svg>
+</g><text x="698.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="740.667" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <!-- Handoff s: two hooks; the upper hands over to the lower across a gap. -->
+  <g fill="none" stroke="#000" stroke-width="26" stroke-linecap="round">
+    <path d="M142.6 69 A40 40 0 1 0 106 128"/>
+    <path d="M150 128 A40 40 0 1 1 113.4 187"/>
+  </g>
+</svg>
+</g><text x="748.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · Pase</text><text x="592.6666666666667" y="808" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="592.6666666666667" y="842" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Una s hecha de dos ganchos: uno le pasa al</text><text x="592.6666666666667" y="868" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">otro a través del hueco.</text><rect x="1065.33" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <!-- Fledgling: round body leaning forward, beak, eye, wing folded back. -->
+  <path fill-rule="evenodd" d="M116 72 A78 78 0 1 1 116 228 A78 78 0 1 1 116 72 Z
+    M156 112 a10 10 0 1 0 0.01 0 Z
+    M152 160 C126 126 86 120 52 130 C82 156 118 168 152 160 Z"/>
+  <path d="M190 120 L236 136 L190 152 Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" x="1095.33" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <!-- Exploration lockup: live text, to be outlined in the final kit. -->
+  <g>  <!-- Fledgling: round body leaning forward, beak, eye, wing folded back. -->
+  <path fill-rule="evenodd" d="M116 72 A78 78 0 1 1 116 228 A78 78 0 1 1 116 72 Z
+    M156 112 a10 10 0 1 0 0.01 0 Z
+    M152 160 C126 126 86 120 52 130 C82 156 118 168 152 160 Z"/>
+  <path d="M190 120 L236 136 L190 152 Z"/></g>
+  <text x="268" y="168" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="128" letter-spacing="-3">sendling</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1095.33" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <!-- Fledgling: round body leaning forward, beak, eye, wing folded back. -->
+  <path fill-rule="evenodd" d="M116 72 A78 78 0 1 1 116 228 A78 78 0 1 1 116 72 Z
+    M156 112 a10 10 0 1 0 0.01 0 Z
+    M152 160 C126 126 86 120 52 130 C82 156 118 168 152 160 Z"/>
+  <path d="M190 120 L236 136 L190 152 Z"/>
+</svg>
+</g><text x="1127.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1185.33" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <!-- Fledgling: round body leaning forward, beak, eye, wing folded back. -->
+  <path fill-rule="evenodd" d="M116 72 A78 78 0 1 1 116 228 A78 78 0 1 1 116 72 Z
+    M156 112 a10 10 0 1 0 0.01 0 Z
+    M152 160 C126 126 86 120 52 130 C82 156 118 168 152 160 Z"/>
+  <path d="M190 120 L236 136 L190 152 Z"/>
+</svg>
+</g><text x="1201.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" x="1243.33" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <!-- Fledgling: round body leaning forward, beak, eye, wing folded back. -->
+  <path fill-rule="evenodd" d="M116 72 A78 78 0 1 1 116 228 A78 78 0 1 1 116 72 Z
+    M156 112 a10 10 0 1 0 0.01 0 Z
+    M152 160 C126 126 86 120 52 130 C82 156 118 168 152 160 Z"/>
+  <path d="M190 120 L236 136 L190 152 Z"/>
+</svg>
+</g><text x="1251.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · Pichón</text><text x="1095.3333333333335" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Un pájaro pequeño a punto de volar: el</text><text x="1095.3333333333335" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">mensajero de bolsillo.</text></svg>

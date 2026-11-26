@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256">
+  <!-- Exploration lockup: live text, to be outlined in the final kit. -->
+  <g>  <!-- Sprout: one stem, a small leaf back, a large leaf thrown forward at 45°.
+       Both leaves are the same lens shape, the forward one 1.6x: growth that
+       leaves its origin = sending. -->
+  <path d="M114 124 h26 v92 a13 13 0 0 1 -26 0 z"/>
+  <path d="M127 132 C127 82 162 46 216 40 C210 94 176 132 127 132 Z"/>
+  <path d="M127 150 C127 120 106 98 72 94 C76 128 96 150 127 150 Z"/></g>
+  <text x="268" y="168" font-family="Noto Sans, DejaVu Sans, sans-serif" font-weight="700" font-size="128" letter-spacing="-3">sendling</text>
+</svg>

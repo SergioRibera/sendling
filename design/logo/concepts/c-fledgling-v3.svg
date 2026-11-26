@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Fledgling: round body leaning forward, beak, eye, wing folded back. -->
+  <path fill-rule="evenodd" d="M116 72 A78 78 0 1 1 116 228 A78 78 0 1 1 116 72 Z
+    M156 112 a10 10 0 1 0 0.01 0 Z
+    M152 160 C126 126 86 120 52 130 C82 156 118 168 152 160 Z"/>
+  <path d="M190 120 L236 136 L190 152 Z"/>
+</svg>
