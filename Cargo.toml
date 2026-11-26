@@ -19,6 +19,7 @@ sendling-ble         = { path = "crates/sendling-ble" }
 sendling-ukey2       = { path = "crates/sendling-ukey2" }
 sendling-connections = { path = "crates/sendling-connections" }
 sendling-share       = { path = "crates/sendling-share" }
+sendling-tokens      = { path = "crates/sendling-tokens" }
 
 aes                = "0.9"
 base64             = "0.23"
@@ -43,6 +44,7 @@ prost-types        = "0.14"
 # keeps the Windows cross build and macOS builds free of a C++ toolchain.
 protox             = "0.10"
 rand               = "0.10"
+serde_json         = "1"
 sha2               = "0.11"
 # IPV6_V6ONLY: listen on IPv4 and IPv6 with the same port on every OS.
 socket2            = "0.6"

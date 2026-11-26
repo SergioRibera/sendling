@@ -1,0 +1,16 @@
+[package]
+name                   = "sendling-tokens"
+description            = "Sendling design tokens (colour, theme, spacing, type, motion), generated from tokens.json"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors.workspace      = true
+repository.workspace   = true
+publish                = false
+
+[build-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

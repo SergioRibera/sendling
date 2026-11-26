@@ -103,6 +103,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "sendling-tokens" = rec {
+      packageId = "sendling-tokens";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "sendling-tokens";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
     "sendling-ukey2" = rec {
       packageId = "sendling-ukey2";
       build = internal.buildRustCrateWithFeatures {
@@ -8474,6 +8484,23 @@ rec {
             packageId = "tokio";
             usesDefaultFeatures = false;
             features = [ "fs" "io-util" "macros" "net" "rt-multi-thread" "time" ];
+          }
+        ];
+
+      };
+      "sendling-tokens" = rec {
+        crateName = "sendling-tokens";
+        version = "0.1.0";
+        edition = "2024";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-tokens; };
+        libName = "sendling_tokens";
+        authors = [
+          "Sergio Ribera <contact@sergioribera.rs>"
+        ];
+        buildDependencies = [
+          {
+            name = "serde_json";
+            packageId = "serde_json";
           }
         ];
 
