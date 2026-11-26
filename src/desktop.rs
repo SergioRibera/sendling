@@ -4,10 +4,26 @@
 
 use std::sync::Arc;
 
-use istmo::{Envelope, Frame, IstmoError, Runtime, RuntimeConfig, RuntimeInit};
+use istmo::plugins::{
+    DocumentsPublisher, NetworkStatePublisher, Startup, ThemePreferencePublisher,
+};
+use istmo::{Envelope, Frame, Runtime, RuntimeConfig, RuntimeInit};
 use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerHost};
-use istmo_opener::{DesktopOpener, OpenerHost};
+use istmo_opener::{DesktopOpener, OpenerHost, SchemePolicy};
+
+/// How often the theme and network samplers run. The theme sampler runs
+/// `gsettings` / `defaults` and caps itself at once every two seconds.
+const SAMPLE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// The running desktop runtime and what keeps it the only instance.
+#[derive(Debug)]
+pub struct Desktop {
+    pub runtime: Arc<Runtime>,
+    /// Hands later launches (and the files they name) to this process
+    /// while it lives.
+    _instance: DocumentsPublisher,
+}
 
 /// Start the desktop runtime: register the Rust hosts and answer every
 /// other outbound call on a background thread.
@@ -15,8 +31,25 @@ use istmo_opener::{DesktopOpener, OpenerHost};
 /// The runtime is installed process-wide, as on mobile, so
 /// `Runtime::global()` and the clients' `acquire()` constructors work the
 /// same in every shell.
-pub fn start() -> Result<Arc<Runtime>, IstmoError> {
+///
+/// `None` when Sendling already runs: the files of this launch (if any)
+/// went to that instance, which also raises its window. Exit then.
+///
+/// # Errors
+/// The runtime cannot start or a built-in plugin is not declared.
+pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     let RuntimeInit { runtime, outbound } = Runtime::init(RuntimeConfig::inline())?;
+
+    // Before anything else: a second launch hands its files to the first
+    // and quits (`[app] single_instance` in istmo.toml).
+    let instance = match DocumentsPublisher::start(
+        &runtime,
+        std::env::args_os().skip(1),
+        istmo::single_instance!().as_ref(),
+    )? {
+        Startup::Primary(publisher) => publisher,
+        Startup::Forwarded => return Ok(None),
+    };
 
     // Local hosts answer in-process; their calls never reach `outbound`.
     runtime.register_host(DataStoreHost::new(DesktopDataStoreFactory));
@@ -24,7 +57,11 @@ pub fn start() -> Result<Arc<Runtime>, IstmoError> {
     // Forgets a picked file's path once the client drops its handle.
     file_picker.install_release_hook(&runtime);
     runtime.register_host(FilePickerHost::new(file_picker));
-    runtime.register_host(OpenerHost::new(DesktopOpener::default()));
+    // `file:` too: "Show in folder" opens the folder in the file manager.
+    runtime.register_host(OpenerHost::new(DesktopOpener::with_policy(
+        SchemePolicy::default().allow("file"),
+    )));
+    start_samplers(&runtime);
 
     let emulator = Arc::clone(&runtime);
     let spawned = std::thread::Builder::new()
@@ -37,7 +74,40 @@ pub fn start() -> Result<Arc<Runtime>, IstmoError> {
     if let Err(err) = spawned {
         log::error!("cannot start the desktop emulator: {err}");
     }
-    Ok(runtime)
+    Ok(Some(Desktop {
+        runtime,
+        _instance: instance,
+    }))
+}
+
+/// The desktop has no native observers: sample the light/dark preference
+/// and the network link on a thread and publish them on change.
+fn start_samplers(runtime: &Arc<Runtime>) {
+    let theme = ThemePreferencePublisher::install(runtime)
+        .inspect_err(|err| log::warn!("theme preference unavailable: {err}"))
+        .ok();
+    let network = NetworkStatePublisher::install(runtime)
+        .inspect_err(|err| log::warn!("network state unavailable: {err}"))
+        .ok();
+    let (Some(mut theme), Some(mut network)) = (theme, network) else {
+        return;
+    };
+    // First samples before the window opens, so it starts in the right
+    // theme and with the right link.
+    theme.tick();
+    network.tick();
+    let spawned = std::thread::Builder::new()
+        .name("desktop-samplers".into())
+        .spawn(move || {
+            loop {
+                std::thread::sleep(SAMPLE_INTERVAL);
+                theme.tick();
+                network.tick();
+            }
+        });
+    if let Err(err) = spawned {
+        log::error!("cannot start the desktop samplers: {err}");
+    }
 }
 
 /// Answer a frame meant for a native backend that does not exist on

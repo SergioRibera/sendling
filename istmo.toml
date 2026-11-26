@@ -6,6 +6,9 @@
 [app]
 id   = "rs.sergioribera.sendling"            # applicationId + PRODUCT_BUNDLE_IDENTIFIER
 name = "Sendling"         # launcher label / CFBundleDisplayName
+# One process: a second launch hands its files (or just the focus) to the
+# running one, which keeps advertising and owns the tray.
+single_instance = true
 # build   = 1                     # versionCode / CFBundleVersion
 # version = "0.1.0"               # default: Cargo.toml `package.version`
 
