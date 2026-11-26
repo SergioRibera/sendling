@@ -1,6 +1,11 @@
 //! Desktop entry point. Mobile targets get an empty `main` so the same
 //! manifest builds the `cdylib`, the `staticlib` and this binary.
 
+#![cfg_attr(
+    all(not(debug_assertions), target_os = "windows"),
+    windows_subsystem = "windows"
+)]
+
 #[cfg(not(any(
     target_os = "android",
     target_os = "ios",
@@ -11,10 +16,21 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use sendling::{app::App, desktop};
 
-    let runtime = desktop::start()?;
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "sendling=info,warn".into()),
+        )
+        .init();
 
-    // `istmo::app_icon!()` holds the `[app.icon]` PNG for the window icon.
-    App::new(runtime).run_desktop();
+    // Launch at login starts Sendling with `--minimized`: tray only.
+    let minimized = std::env::args().any(|arg| arg == "--minimized");
+    let Some(desktop) = desktop::start()? else {
+        // Already running: that instance took this launch.
+        return Ok(());
+    };
+    App::new(std::sync::Arc::clone(&desktop.runtime)).run_desktop(minimized)?;
+    drop(desktop);
     Ok(())
 }
 

@@ -17,11 +17,76 @@ pub mod app;
 )))]
 pub mod desktop;
 
+// The desktop UI and the protocol engine behind it.
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+mod controller;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+mod memory;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+pub mod service;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+mod settings;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+mod shell;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+mod state;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+mod ui;
+
 // Every plugin crate this app depends on is wired automatically from its
 // manifest. List extra clients (built-in `istmo::plugins`, local plugin
 // traits) with `plugins: [..]`, and the ones that run in the `:remote`
 // Android process with `remote: [..]`.
-istmo::runtime!();
+istmo::runtime!(
+    plugins: [
+        istmo::plugins::DeepLinks,
+        istmo::plugins::Documents,
+        istmo::plugins::NetworkStateClient,
+        istmo::plugins::ThemePreferenceClient,
+    ],
+);
 
 #[cfg(any(
     target_os = "android",

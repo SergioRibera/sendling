@@ -1,0 +1,612 @@
+//! Receiving: the request sheet, the progress view and the results.
+
+use freya::prelude::*;
+use freya::radio::use_radio;
+use sendling_share::Decline;
+
+use super::format;
+use super::send::{device_glyph, progress_rows, progress_summary, transfer_header};
+use super::theme::{Palette, font, radius, space, use_palette};
+use super::widgets::{Btn, Glyph, body, caption, card, divider, plain_tile, sheet, text, tile};
+use crate::controller::Controller;
+use crate::service::{IncomingFile, Outcome};
+use crate::state::{Action, AppState, Channel, Incoming, Phase, device_label};
+
+/// Files listed in the request before "and N more".
+const LISTED_FILES: usize = 3;
+
+fn file_glyph(file: &IncomingFile) -> Glyph {
+    if file.mime_type.starts_with("image/") {
+        Glyph::image()
+    } else {
+        Glyph::file()
+    }
+}
+
+/// `5 files`, `a link`, `2 files and a text`.
+fn offer_summary(incoming: &Incoming) -> String {
+    let request = &incoming.request;
+    let files = match request.files.len() {
+        0 => None,
+        1 => Some("a file".to_owned()),
+        n => Some(format!("{n} files")),
+    };
+    let texts = match request.texts.len() {
+        0 => None,
+        1 if request.texts.first().is_some_and(|t| format::is_link(t)) => Some("a link".to_owned()),
+        1 => Some("a text".to_owned()),
+        n => Some(format!("{n} texts")),
+    };
+    match (files, texts) {
+        (Some(files), Some(texts)) => format!("{files} and {texts}"),
+        (Some(one), None) | (None, Some(one)) => one,
+        (None, None) => "nothing".to_owned(),
+    }
+}
+
+/// The request waiting for an answer, over whatever is on screen.
+#[derive(PartialEq)]
+pub(crate) struct RequestSheet;
+
+impl Component for RequestSheet {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let state = use_radio::<AppState, Channel>(Channel::Incoming);
+        let settings = use_radio::<AppState, Channel>(Channel::Settings);
+        let Some(incoming) = state.read().pending_request().cloned() else {
+            return rect().into_element();
+        };
+        let save_dir = settings.read().settings.save_dir.clone();
+        let folder = save_dir.file_name().map_or_else(
+            || save_dir.display().to_string(),
+            |n| n.to_string_lossy().into_owned(),
+        );
+        let request = &incoming.request;
+        let id = incoming.id;
+        let accept = controller.clone();
+        let decline = controller.clone();
+        let change = controller;
+        let has_files = !request.files.is_empty();
+        let kind = device_label(request.device).to_lowercase();
+
+        let files =
+            rect()
+                .width(Size::fill())
+                .spacing(space::S2)
+                .children(request.files.iter().take(LISTED_FILES).enumerate().map(
+                    |(index, file)| {
+                        rect()
+                            .key(index)
+                            .width(Size::fill())
+                            .horizontal()
+                            .cross_align(Alignment::Center)
+                            .spacing(space::S3)
+                            .child(file_glyph(file).view(18., palette.muted))
+                            .child(
+                                rect().width(Size::fill()).child(
+                                    body(file.name.clone(), &palette)
+                                        .max_lines(1)
+                                        .text_overflow(TextOverflow::Ellipsis),
+                                ),
+                            )
+                            .child(caption(format::bytes(file.size), &palette))
+                            .into_element()
+                    },
+                ))
+                .maybe_child((request.files.len() > LISTED_FILES).then(|| {
+                    rect().padding((0., 0., 0., 30.)).child(caption(
+                        format!("and {} more", request.files.len() - LISTED_FILES),
+                        &palette,
+                    ))
+                }))
+                .children(request.texts.iter().enumerate().map(|(index, preview)| {
+                    rect()
+                        .key(index + 1000)
+                        .width(Size::fill())
+                        .padding(space::S3)
+                        .corner_radius(radius::MD - 2.)
+                        .background(palette.surface)
+                        .child(
+                            text(
+                                preview.clone(),
+                                font::size::SM,
+                                if format::is_link(preview) {
+                                    palette.accent_text
+                                } else {
+                                    palette.text
+                                },
+                            )
+                            .max_lines(4)
+                            .text_overflow(TextOverflow::Ellipsis),
+                        )
+                        .into_element()
+                }));
+
+        let code = rect()
+            .width(Size::fill())
+            .horizontal()
+            .cross_align(Alignment::Center)
+            .spacing(space::S6)
+            .padding(space::S4)
+            .corner_radius(radius::MD)
+            .background(palette.surface)
+            .child(
+                rect()
+                    .spacing(space::S1)
+                    .child(caption("Code", &palette))
+                    .child(
+                        text(format::pin(&request.pin), font::size::XL + 4., palette.text)
+                            .font_weight(FontWeight::BOLD),
+                    ),
+            )
+            .child(rect().width(Size::fill()).child(caption(
+                format!("Make sure the {kind} shows the same code."),
+                &palette,
+            )));
+
+        let destination = has_files.then(|| {
+            rect()
+                .width(Size::fill())
+                .horizontal()
+                .cross_align(Alignment::Center)
+                .spacing(space::S2)
+                .child(Glyph::folder().view(16., palette.muted))
+                .child(
+                    rect()
+                        .width(Size::fill())
+                        .child(body(format!("Save to {folder}"), &palette)),
+                )
+                .child(
+                    Btn::new("Change")
+                        .ghost()
+                        .on_press(move |()| change.pick_save_dir()),
+                )
+        });
+
+        // Windows puts the affirmative button first.
+        let accept_btn = Btn::new("Accept")
+            .primary()
+            .on_press(move |()| accept.answer(id, true));
+        let decline_btn = Btn::new("Decline").on_press(move |()| decline.answer(id, false));
+        let buttons = if cfg!(windows) {
+            rect()
+                .horizontal()
+                .spacing(space::S2)
+                .child(accept_btn)
+                .child(decline_btn)
+        } else {
+            rect()
+                .horizontal()
+                .spacing(space::S2)
+                .child(decline_btn)
+                .child(accept_btn)
+        };
+
+        let content = rect()
+            .width(Size::fill())
+            .spacing(space::S4)
+            .child(
+                rect()
+                    .horizontal()
+                    .cross_align(Alignment::Center)
+                    .spacing(space::S4)
+                    .child(tile(
+                        device_glyph(request.device),
+                        palette.accent,
+                        &palette,
+                        48.,
+                    ))
+                    .child(
+                        rect()
+                            .spacing(space::S1)
+                            .child(
+                                text(request.sender.clone(), font::size::MD + 1., palette.text)
+                                    .font_weight(FontWeight::SEMI_BOLD),
+                            )
+                            .child(caption(
+                                format!(
+                                    "wants to share {} · {}",
+                                    offer_summary(&incoming),
+                                    format::bytes(request.total)
+                                ),
+                                &palette,
+                            )),
+                    ),
+            )
+            .child(files)
+            .child(code)
+            .maybe_child(destination)
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .horizontal()
+                    .main_align(Alignment::End)
+                    .child(buttons),
+            );
+
+        sheet(&palette, 440., content).into_element()
+    }
+}
+
+/// Receiving transfers and their results, one block per device.
+#[derive(PartialEq)]
+pub(crate) struct Receiving;
+
+impl Component for Receiving {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let state = use_radio::<AppState, Channel>(Channel::Incoming);
+        let state = state.read();
+        let transfers = state.receiving().cloned();
+        ScrollView::new().height(Size::fill()).child(
+            rect()
+                .width(Size::fill())
+                .padding(space::S8)
+                .spacing(space::S6)
+                .children(transfers.enumerate().flat_map(|(index, incoming)| {
+                    let separator =
+                        (index > 0).then(|| divider(&palette).key(index * 2 + 1).into_element());
+                    let block: Element = match incoming.phase {
+                        Phase::Done { .. } => Received { incoming }.into(),
+                        _ => InProgress { incoming }.into(),
+                    };
+                    separator
+                        .into_iter()
+                        .chain(std::iter::once(rect().key(index * 2).child(block).into()))
+                })),
+        )
+    }
+}
+
+#[derive(PartialEq)]
+struct InProgress {
+    incoming: Incoming,
+}
+
+impl Component for InProgress {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let incoming = &self.incoming;
+        let id = incoming.id;
+        let Phase::Moving { progress, started } = incoming.phase.clone() else {
+            return rect().into_element();
+        };
+        let request = &incoming.request;
+        let rows = request
+            .files
+            .iter()
+            .map(|file| {
+                (
+                    file_glyph(file),
+                    file.name.clone(),
+                    format::bytes(file.size),
+                    file.size,
+                )
+            })
+            .chain(
+                request
+                    .texts
+                    .iter()
+                    .map(|text| (Glyph::file_text(), text.clone(), "Text".to_owned(), 0)),
+            )
+            .collect();
+        rect()
+            .width(Size::fill())
+            .spacing(space::S6)
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .horizontal()
+                    .cross_align(Alignment::Center)
+                    .child(rect().width(Size::fill()).child(transfer_header(
+                        device_glyph(request.device),
+                        format!("Receiving from {}", request.sender),
+                        format!("Code {}", request.pin),
+                        &palette,
+                    )))
+                    .child(Btn::new("Cancel").on_press(move |()| controller.cancel(id))),
+            )
+            .child(progress_summary(
+                progress.transferred,
+                progress.total,
+                started,
+                &palette,
+            ))
+            .child(progress_rows(rows, progress.transferred, &palette))
+            .into_element()
+    }
+}
+
+#[derive(PartialEq)]
+struct Received {
+    incoming: Incoming,
+}
+
+impl Component for Received {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let incoming = &self.incoming;
+        let id = incoming.id;
+        let Phase::Done { outcome, .. } = incoming.phase.clone() else {
+            return rect().into_element();
+        };
+        let sender = incoming.request.sender.clone();
+        let close = controller.clone();
+        let close_btn = Btn::new("Close").on_press(move |()| close.dispatch(Action::Dismiss(id)));
+
+        let failure = |glyph: Glyph, tone: Color, heading: String, detail: String| {
+            card(&palette)
+                .child(
+                    rect()
+                        .width(Size::fill())
+                        .horizontal()
+                        .spacing(space::S4)
+                        .child(tile(glyph, tone, &palette, 40.))
+                        .child(
+                            rect()
+                                .width(Size::fill())
+                                .spacing(space::S1)
+                                .child(
+                                    text(heading, font::size::MD, palette.text)
+                                        .font_weight(FontWeight::SEMI_BOLD),
+                                )
+                                .child(text(detail, font::size::SM, palette.muted)),
+                        ),
+                )
+                .child(
+                    rect()
+                        .width(Size::fill())
+                        .horizontal()
+                        .main_align(Alignment::End)
+                        .child(close_btn),
+                )
+                .into_element()
+        };
+
+        match outcome {
+            Outcome::Received { files, texts } => {
+                received_view(&controller, &palette, &sender, incoming, &files, &texts)
+            }
+            Outcome::NotEnoughSpace { needed, available } => failure(
+                Glyph::hard_drive(),
+                palette.warning,
+                format!("Not enough space for {sender}'s files"),
+                format!(
+                    "It needs {}, only {} are free. Nothing was saved.",
+                    format::bytes(needed),
+                    format::bytes(available)
+                ),
+            ),
+            Outcome::CanceledByPeer => failure(
+                Glyph::x(),
+                palette.danger,
+                format!("{sender} canceled"),
+                "The partial files were removed.".to_owned(),
+            ),
+            Outcome::Canceled => failure(
+                Glyph::x(),
+                palette.muted,
+                "Canceled".to_owned(),
+                "You stopped receiving. The partial files were removed.".to_owned(),
+            ),
+            Outcome::Declined(Decline::NotEnoughSpace) => failure(
+                Glyph::hard_drive(),
+                palette.warning,
+                "Not enough space".to_owned(),
+                "The request was declined.".to_owned(),
+            ),
+            Outcome::Failed(reason) => failure(
+                Glyph::triangle_alert(),
+                palette.danger,
+                format!("Receiving from {sender} failed"),
+                format!("{reason} The partial files were removed."),
+            ),
+            Outcome::Declined(_) | Outcome::Delivered | Outcome::Unreachable => failure(
+                Glyph::triangle_alert(),
+                palette.danger,
+                format!("Receiving from {sender} stopped"),
+                "Nothing was saved.".to_owned(),
+            ),
+        }
+    }
+}
+
+fn received_view(
+    controller: &Controller,
+    palette: &Palette,
+    sender: &str,
+    incoming: &Incoming,
+    files: &[std::path::PathBuf],
+    texts: &[String],
+) -> Element {
+    let id = incoming.id;
+    let folder = incoming.save_dir.file_name().map_or_else(
+        || incoming.save_dir.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    );
+    let close = controller.clone();
+
+    let files_block = (!files.is_empty()).then(|| {
+        let first = files.first().cloned().unwrap_or_default();
+        let show = controller.clone();
+        let open = controller.clone();
+        let open_target = if files.len() == 1 {
+            first.clone()
+        } else {
+            first
+                .parent()
+                .map(std::path::Path::to_path_buf)
+                .unwrap_or_default()
+        };
+        let total: u64 = incoming.request.files.iter().map(|file| file.size).sum();
+        rect()
+            .width(Size::fill())
+            .spacing(space::S4)
+            .child(
+                rect()
+                    .horizontal()
+                    .cross_align(Alignment::Center)
+                    .spacing(space::S4)
+                    .child(tile(Glyph::check(), palette.success, palette, 40.))
+                    .child(
+                        rect()
+                            .spacing(space::S1)
+                            .child(
+                                text(
+                                    format!(
+                                        "{} from {sender}",
+                                        if files.len() == 1 {
+                                            "1 file".to_owned()
+                                        } else {
+                                            format!("{} files", files.len())
+                                        }
+                                    ),
+                                    font::size::MD + 1.,
+                                    palette.text,
+                                )
+                                .font_weight(FontWeight::SEMI_BOLD),
+                            )
+                            .child(caption(
+                                format!("Saved to {folder} · {}", format::bytes(total)),
+                                palette,
+                            )),
+                    ),
+            )
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .spacing(space::S2)
+                    .children(files.iter().take(6).enumerate().map(|(index, path)| {
+                        let name = path
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_default();
+                        rect()
+                            .key(index)
+                            .horizontal()
+                            .cross_align(Alignment::Center)
+                            .spacing(space::S3)
+                            .child(plain_tile(Glyph::file(), palette))
+                            .child(body(name, palette))
+                            .into_element()
+                    }))
+                    .maybe_child(
+                        (files.len() > 6)
+                            .then(|| caption(format!("and {} more", files.len() - 6), palette)),
+                    ),
+            )
+            .child(
+                rect()
+                    .horizontal()
+                    .spacing(space::S2)
+                    .child(
+                        Btn::new("Show in folder")
+                            .icon(Glyph::folder())
+                            .primary()
+                            .on_press(move |()| show.show_in_folder(&first)),
+                    )
+                    .child(
+                        Btn::new("Open")
+                            .icon(Glyph::external_link())
+                            .on_press(move |()| open.open(&open_target.to_string_lossy())),
+                    ),
+            )
+    });
+
+    let texts_block = texts.iter().enumerate().map(|(index, received)| {
+        let link = format::is_link(received);
+        let open = controller.clone();
+        let target = received.clone();
+        let copied = received.clone();
+        rect()
+            .key(index + 100)
+            .width(Size::fill())
+            .spacing(space::S4)
+            .child(
+                rect()
+                    .horizontal()
+                    .cross_align(Alignment::Center)
+                    .spacing(space::S4)
+                    .child(tile(
+                        if link {
+                            Glyph::link()
+                        } else {
+                            Glyph::file_text()
+                        },
+                        palette.accent,
+                        palette,
+                        40.,
+                    ))
+                    .child(
+                        rect()
+                            .spacing(space::S1)
+                            .child(
+                                text(
+                                    format!("{} from {sender}", if link { "Link" } else { "Text" }),
+                                    font::size::MD + 1.,
+                                    palette.text,
+                                )
+                                .font_weight(FontWeight::SEMI_BOLD),
+                            )
+                            .child(caption(
+                                "Texts and links are kept in Recent, not saved as files.",
+                                palette,
+                            )),
+                    ),
+            )
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .padding(space::S4)
+                    .corner_radius(radius::MD)
+                    .background(palette.surface)
+                    .child(
+                        text(
+                            received.clone(),
+                            font::size::SM,
+                            if link {
+                                palette.accent_text
+                            } else {
+                                palette.text
+                            },
+                        )
+                        .max_lines(8)
+                        .text_overflow(TextOverflow::Ellipsis),
+                    ),
+            )
+            .child(
+                rect()
+                    .horizontal()
+                    .spacing(space::S2)
+                    .maybe_child(link.then(|| {
+                        Btn::new("Open link")
+                            .icon(Glyph::external_link())
+                            .primary()
+                            .on_press(move |()| open.open(&target))
+                    }))
+                    .child(
+                        Btn::new("Copy")
+                            .icon(Glyph::copy())
+                            .on_press(move |()| Controller::copy(copied.clone())),
+                    ),
+            )
+            .into_element()
+    });
+
+    rect()
+        .width(Size::fill())
+        .spacing(space::S6)
+        .maybe_child(files_block)
+        .children(texts_block)
+        .child(
+            rect()
+                .width(Size::fill())
+                .horizontal()
+                .main_align(Alignment::End)
+                .child(Btn::new("Done").on_press(move |()| close.dispatch(Action::Dismiss(id)))),
+        )
+        .into_element()
+}
