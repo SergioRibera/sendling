@@ -1,4 +1,4 @@
-//! Renders every screen of the Penpot design headless, to compare layouts
+//! Renders every screen headless, to compare layouts
 //! without a window:
 //!
 //! ```text
@@ -27,7 +27,7 @@ use crate::service::{
 };
 use crate::settings::{Settings, SettingsStore, ThemeMode};
 use crate::state::{
-    AppState, Draft, Incoming, NetworkStatus, Outgoing, Page, Phase, RecentEntry, RecentKind,
+    AppState, Draft, Incoming, NetworkStatus, Outgoing, Page, Phase, RecentEntry, RecentKind, Toast,
 };
 
 const WIDTH: f32 = 960.;
@@ -56,6 +56,11 @@ fn shared() -> &'static Shared {
 }
 
 fn render(name: &str, state: AppState) {
+    render_with(name, state, |_| {});
+}
+
+/// [`render`] after `interact` ran on the mounted screen.
+fn render_with(name: &str, state: AppState, interact: impl FnOnce(&mut TestingRunner)) {
     let shared = shared();
     let _tokio = shared.tokio.enter();
     let store = shared
@@ -86,6 +91,8 @@ fn render(name: &str, state: AppState) {
     );
     test.set_default_fonts(&[sendling_tokens::font::FAMILY_UI.into()]);
     test.sync_and_update();
+    test.sync_and_update();
+    interact(&mut test);
     test.sync_and_update();
 
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/snapshots");
@@ -223,6 +230,7 @@ fn incoming(phase: Phase) -> Incoming {
         request: request(),
         phase,
         save_dir: PathBuf::from("/home/sergio/Downloads"),
+        available: Some(412_000_000_000),
         dismissed: false,
     }
 }
@@ -232,21 +240,29 @@ fn incoming(phase: Phase) -> Incoming {
 fn screens() {
     let mut home = base();
     home.recent = recent();
-    render("a1-home", home.clone());
+    render("home", home.clone());
+
+    render_with("home-context-menu", home.clone(), |test| {
+        test.send_event(PlatformEvent::Mouse {
+            name: MouseEventName::MouseDown,
+            cursor: (600., 381.).into(),
+            button: Some(MouseButton::Right),
+        });
+    });
 
     let mut empty = base();
     empty.bluetooth = Radio::Off;
-    render("a6-home-empty", empty);
+    render("home-empty-bluetooth-off", empty);
 
     let mut hidden = base();
     hidden.settings.visibility = Visibility::Hidden;
     hidden.network = NetworkStatus::Hidden;
     hidden.nearby_sharing = true;
-    render("a5-hidden-nearby", hidden);
+    render("home-hidden-nearby", hidden);
 
     let mut dark = home.clone();
     dark.settings.theme = ThemeMode::Dark;
-    render("a4-home-dark", dark);
+    render("home-dark", dark);
 
     let mut choose = base();
     choose.page = Page::Send;
@@ -257,7 +273,7 @@ fn screens() {
         device("IJKL", "Pixel 8 Pro", DeviceType::Phone, false),
         device("MNOP", "Work laptop", DeviceType::Laptop, true),
     ];
-    render("b1-choose-device", choose);
+    render("send-choose-device", choose);
 
     let mut many = base();
     many.page = Page::Send;
@@ -276,14 +292,14 @@ fn screens() {
         preparing: 0,
     };
     many.devices = vec![device("ABCD", "Tablet de Sergio", DeviceType::Tablet, true)];
-    render("b1-many-items", many);
+    render("send-many-items", many);
 
     let mut waiting = base();
     waiting.page = Page::Send;
     waiting.outgoing = Some(outgoing(Phase::Waiting {
         pin: "4821".to_owned(),
     }));
-    render("b3-waiting", waiting);
+    render("send-waiting", waiting);
 
     let mut sending = base();
     sending.page = Page::Send;
@@ -294,14 +310,14 @@ fn screens() {
         },
         started: Instant::now(),
     }));
-    render("b4-sending", sending);
+    render("send-progress", sending);
 
     for (name, outcome) in [
-        ("b5-sent", Outcome::Delivered),
-        ("b5-declined", Outcome::Declined(Decline::Rejected)),
-        ("b5-no-space", Outcome::Declined(Decline::NotEnoughSpace)),
+        ("send-delivered", Outcome::Delivered),
+        ("send-declined", Outcome::Declined(Decline::Rejected)),
+        ("send-no-space", Outcome::Declined(Decline::NotEnoughSpace)),
         (
-            "b7-failed",
+            "send-failed",
             Outcome::Failed("The connection was lost.".to_owned()),
         ),
     ] {
@@ -314,9 +330,24 @@ fn screens() {
         render(name, done);
     }
 
+    let mut toast = home.clone();
+    toast.toast = Some(Toast {
+        id: 0,
+        message: "Recent cleared".to_owned(),
+        undo: Some(Vec::new()),
+    });
+    toast.recent.clear();
+    render("home-undo-toast", toast);
+
     let mut asking = home;
     asking.incoming = vec![incoming(Phase::Asking)];
-    render("c1-request", asking);
+    render("receive-request", asking);
+
+    let mut no_space = base();
+    let mut full = incoming(Phase::Asking);
+    full.available = Some(8_000_000);
+    no_space.incoming = vec![full];
+    render("receive-no-space", no_space);
 
     let mut receiving = base();
     receiving.incoming = vec![incoming(Phase::Moving {
@@ -326,7 +357,7 @@ fn screens() {
         },
         started: Instant::now(),
     })];
-    render("c3-receiving", receiving);
+    render("receive-progress", receiving);
 
     let mut received = base();
     received.incoming = vec![incoming(Phase::Done {
@@ -338,9 +369,9 @@ fn screens() {
         },
         elapsed: Duration::from_secs(2),
     })];
-    render("c4-received", received);
+    render("receive-done", received);
 
     let mut settings_page = base();
     settings_page.page = Page::Settings;
-    render("d1-settings", settings_page);
+    render("settings", settings_page);
 }
