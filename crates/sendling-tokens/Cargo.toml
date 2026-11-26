@@ -7,7 +7,9 @@ rust-version.workspace = true
 license.workspace      = true
 authors.workspace      = true
 repository.workspace   = true
-publish                = false
+readme                 = "README.md"
+keywords               = ["design-tokens", "theme", "sendling"]
+categories             = ["gui"]
 
 [build-dependencies]
 serde_json.workspace = true

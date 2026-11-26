@@ -7,7 +7,9 @@ rust-version.workspace = true
 license.workspace      = true
 authors.workspace      = true
 repository.workspace   = true
-publish                = false
+readme                 = "README.md"
+keywords               = ["quick-share", "nearby-share", "android", "file-sharing"]
+categories             = ["command-line-utilities"]
 
 [[bin]]
 name = "sendling-cli"
