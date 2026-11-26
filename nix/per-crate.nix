@@ -13,6 +13,10 @@
   pkgs,
   lib,
   src,
+  # Directory with the pinned Skia archive (nix/prebuilt.nix).
+  skia,
+  # Native libraries the app links (Skia: freetype, fontconfig, EGL, GL).
+  buildInputs,
 }:
 let
   channel = (lib.importTOML ../rust-toolchain.toml).toolchain.channel;
@@ -29,7 +33,29 @@ let
     # The root crate's source is the whole repository; build it from the
     # filtered tree so docs or CI do not
     # rebuild it. The other members already point at their own directory.
-    sendling = _: { inherit src; };
+    sendling = _: {
+      inherit src buildInputs;
+      nativeBuildInputs = [ pkgs.pkg-config ];
+    };
+    # `image` (window and tray icons) pulls AVIF encoding in; both build
+    # scripts read `CARGO_ENCODED_RUSTFLAGS`, which buildRustCrate does
+    # not set, and assemble their x86 kernels with nasm.
+    av-scenechange = _: {
+      CARGO_ENCODED_RUSTFLAGS = "";
+      nativeBuildInputs = [ pkgs.nasm ];
+    };
+    rav1e = _: {
+      CARGO_ENCODED_RUSTFLAGS = "";
+      nativeBuildInputs = [ pkgs.nasm ];
+    };
+    freya-skia-bindings = _: {
+      SKIA_BINARIES_URL = "file://${skia}/skia-binaries-{key}.tar.gz";
+      nativeBuildInputs = [ pkgs.pkg-config ];
+      buildInputs = with pkgs; [
+        fontconfig
+        freetype
+      ];
+    };
   };
 
   cargoNix = import ./Cargo.nix {

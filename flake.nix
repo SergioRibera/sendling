@@ -128,7 +128,7 @@
         packages = {
           default = sendling.cli;
           sendling-cli = sendling.cli;
-          sendling = sendling.app;
+          sendling = sendling.wrapped;
         }
         // bundles
         // windows;
