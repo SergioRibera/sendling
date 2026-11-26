@@ -11,6 +11,7 @@
 //! Ctrl-C during a transfer cancels it; while idle it quits.
 //! `RUST_LOG=sendling=debug` shows every frame decision.
 
+mod ble;
 mod progress;
 
 use std::collections::HashMap;
@@ -66,8 +67,18 @@ enum Command {
         #[arg(long, default_value_t = 10)]
         seconds: u64,
     },
+    /// Listen for Fast Initiation beacons: devices nearby opening their
+    /// share sheet.
+    BleScan {
+        #[arg(long, default_value_t = 30)]
+        seconds: u64,
+    },
     /// Send files, folders and texts to a device.
     Send {
+        /// Do not broadcast Fast Initiation over Bluetooth while looking for
+        /// the device (it wakes nearby Android receivers up).
+        #[arg(long)]
+        no_fast_init: bool,
         /// Name (case-insensitive substring) of the device to send to.
         #[arg(long, conflicts_with = "addr", required_unless_present = "addr")]
         to: Option<String>,
@@ -103,6 +114,8 @@ enum CliError {
     NotFound(String),
     #[error("cannot read the answer")]
     Stdin(#[source] std::io::Error),
+    #[error(transparent)]
+    Ble(#[from] sendling_ble::BleError),
 }
 
 #[tokio::main]
@@ -131,12 +144,23 @@ async fn main() -> std::process::ExitCode {
             receive_loop(&cli.name, port, &options).await
         }
         Command::Discover { seconds } => discover(Duration::from_secs(seconds)).await,
+        Command::BleScan { seconds } => ble::scan_for(Duration::from_secs(seconds)).await,
         Command::Send {
+            no_fast_init,
             to,
             addr,
             texts,
             paths,
-        } => send_share(&cli.name, to, addr, texts, paths).await,
+        } => {
+            // Wakes nearby Android receivers while we look for them; a
+            // machine without Bluetooth still sends.
+            let _fast_init = if no_fast_init || to.is_none() {
+                None
+            } else {
+                ble::announce().await
+            };
+            send_share(&cli.name, to, addr, texts, paths).await
+        }
     };
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -182,6 +206,7 @@ async fn receive_loop(name: &str, port: u16, options: &ReceiveOptions) -> Result
     let local = local_endpoint(name)?;
     let info = WifiLanServiceInfo::new(ServiceId::NEARBY_SHARING, local.id, local.info.clone())?;
     let _advertiser = Advertiser::start(ServiceId::NEARBY_SHARING, &info, port)?;
+    let _nearby = ble::watch_nearby().await;
     println!(
         "Visible as {name:?} (endpoint {}), port {port}. Ctrl-C to stop.",
         local.id
@@ -453,37 +478,53 @@ async fn send_to(socket: TcpStream, name: &str, share: &Share) -> Result<(), Cli
     Ok(())
 }
 
-/// Ctrl-C, or SIGTERM on Unix. Returning lets the advertiser drop and send
-/// the mDNS goodbye, so peers forget us at once instead of listing a stale
-/// entry.
+/// Ctrl-C, or SIGTERM on Unix (and the console closing on Windows, which
+/// tokio reports as Ctrl-C). Returning lets the advertiser drop and send the
+/// mDNS goodbye, so peers forget us at once instead of listing a stale entry.
+#[cfg(unix)]
 struct Shutdown {
-    #[cfg(unix)]
     terminate: Option<tokio::signal::unix::Signal>,
 }
 
+#[cfg(unix)]
 impl Shutdown {
     fn install() -> Self {
-        #[cfg(unix)]
-        {
-            use tokio::signal::unix::{SignalKind, signal};
-            let terminate = signal(SignalKind::terminate())
-                .inspect_err(|err| tracing::warn!("cannot watch SIGTERM: {err}"))
-                .ok();
-            Self { terminate }
-        }
-        #[cfg(not(unix))]
-        Self {}
+        use tokio::signal::unix::{SignalKind, signal};
+        let terminate = signal(SignalKind::terminate())
+            .inspect_err(|err| tracing::warn!("cannot watch SIGTERM: {err}"))
+            .ok();
+        Self { terminate }
     }
 
     async fn wait(&mut self) {
-        #[cfg(unix)]
-        if let Some(terminate) = &mut self.terminate {
-            tokio::select! {
-                _ = tokio::signal::ctrl_c() => {}
-                _ = terminate.recv() => {}
+        match &mut self.terminate {
+            Some(terminate) => {
+                tokio::select! {
+                    _ = tokio::signal::ctrl_c() => {}
+                    _ = terminate.recv() => {}
+                }
             }
-            return;
+            None => {
+                let _ = tokio::signal::ctrl_c().await;
+            }
         }
+    }
+}
+
+#[cfg(not(unix))]
+struct Shutdown;
+
+#[cfg(not(unix))]
+impl Shutdown {
+    const fn install() -> Self {
+        Self
+    }
+
+    #[expect(
+        clippy::needless_pass_by_ref_mut,
+        reason = "same interface as the Unix one, which needs the signal stream mutably"
+    )]
+    async fn wait(&mut self) {
         let _ = tokio::signal::ctrl_c().await;
     }
 }
