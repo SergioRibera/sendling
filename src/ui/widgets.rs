@@ -187,6 +187,7 @@ impl Component for Btn {
         let enabled = self.enabled;
         rect()
             .horizontal()
+            .content(Content::flex())
             .cross_align(Alignment::Center)
             .spacing(space::S2)
             .padding((
@@ -296,6 +297,7 @@ impl Component for Toggle {
             })
             .main_align(if on { Alignment::End } else { Alignment::Start })
             .horizontal()
+            .content(Content::flex())
             .a11y_role(AccessibilityRole::Switch)
             .a11y_focusable(true)
             .on_press(move |_| on_toggle.call(!on))
@@ -336,6 +338,7 @@ impl Component for Segmented {
         let palette = use_palette();
         rect()
             .horizontal()
+            .content(Content::flex())
             .padding(3.)
             .spacing(2.)
             .corner_radius(radius::MD)
@@ -387,6 +390,7 @@ pub(crate) fn radio_row(
 ) -> Rect {
     rect()
         .horizontal()
+        .content(Content::flex())
         .spacing(space::S3)
         .padding((space::S2, 0.))
         .a11y_role(AccessibilityRole::RadioButton)
@@ -482,6 +486,7 @@ pub(crate) fn notice(
     rect()
         .width(Size::fill())
         .horizontal()
+        .content(Content::flex())
         .spacing(space::S4)
         .padding(space::S4)
         .corner_radius(radius::MD)
@@ -489,7 +494,7 @@ pub(crate) fn notice(
         .child(glyph.view(18., tone))
         .child(
             rect()
-                .width(Size::fill())
+                .width(Size::flex(1.))
                 .spacing(2.)
                 .child(body(heading.to_owned(), palette).font_weight(FontWeight::SEMI_BOLD))
                 .child(text(detail.to_owned(), font::size::SM, palette.muted)),

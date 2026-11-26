@@ -66,6 +66,7 @@ impl Component for Home {
             .child(
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .spacing(space::S2)
                     .child(
                         Btn::new("Choose files")
@@ -108,9 +109,10 @@ impl Component for Recent {
         let header = rect()
             .width(Size::fill())
             .horizontal()
+            .content(Content::flex())
             .cross_align(Alignment::Center)
             .child(
-                rect().width(Size::fill()).child(
+                rect().width(Size::flex(1.)).child(
                     text("Recent", font::size::MD - 1., palette.text)
                         .font_weight(FontWeight::SEMI_BOLD),
                 ),
@@ -235,6 +237,7 @@ impl Component for RecentRow {
         rect()
             .width(Size::fill())
             .horizontal()
+            .content(Content::flex())
             .spacing(space::S4)
             .padding((space::S2 + 2., 0.))
             .border(Border::bottom(palette.border, 1.))
@@ -243,7 +246,7 @@ impl Component for RecentRow {
             .child(plain_tile(glyph, &palette))
             .child(
                 rect()
-                    .width(Size::fill())
+                    .width(Size::flex(1.))
                     .spacing(space::S1)
                     .child(
                         text(entry.title.clone(), font::size::SM + 1., palette.text)
@@ -252,6 +255,12 @@ impl Component for RecentRow {
                     )
                     .child(caption(detail, &palette)),
             )
-            .child(rect().horizontal().spacing(space::S1).children(actions))
+            .child(
+                rect()
+                    .horizontal()
+                    .content(Content::flex())
+                    .spacing(space::S1)
+                    .children(actions),
+            )
     }
 }

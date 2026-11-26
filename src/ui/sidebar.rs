@@ -46,12 +46,14 @@ impl Component for Sidebar {
             .width(Size::px(WIDTH))
             .height(Size::fill())
             .background(palette.surface)
+            .content(Content::flex())
             .border(Border::right(palette.border, 1.))
             .padding((space::S6, space::S4 + 4.))
             .spacing(space::S6)
             .child(
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .cross_align(Alignment::Center)
                     .spacing(space::S2)
                     .child(
@@ -67,33 +69,39 @@ impl Component for Sidebar {
             .child(DeviceName)
             .child(VisibilityPicker)
             .child(Connection)
-            .child(rect().expanded())
-            .child(divider(&palette))
+            .child(rect().height(Size::flex(1.)))
             .child(
-                nav_row(
-                    Glyph::folder(),
-                    format!("Saving to {folder}"),
-                    None,
-                    false,
-                    &palette,
-                )
-                .on_press(move |_| open_folder.show_in_folder(&save_dir)),
-            )
-            .child(
-                nav_row(
-                    Glyph::sliders_horizontal(),
-                    "Settings".to_owned(),
-                    Some("Ctrl+,"),
-                    on_settings,
-                    &palette,
-                )
-                .on_press(move |_| {
-                    to_settings.navigate(if on_settings {
-                        Page::Home
-                    } else {
-                        Page::Settings
-                    });
-                }),
+                rect()
+                    .width(Size::fill())
+                    .spacing(space::S1)
+                    .child(divider(&palette))
+                    .child(rect().height(Size::px(space::S2)))
+                    .child(
+                        nav_row(
+                            Glyph::folder(),
+                            format!("Saving to {folder}"),
+                            None,
+                            false,
+                            &palette,
+                        )
+                        .on_press(move |_| open_folder.show_in_folder(&save_dir)),
+                    )
+                    .child(
+                        nav_row(
+                            Glyph::sliders_horizontal(),
+                            "Settings".to_owned(),
+                            Some("Ctrl+,"),
+                            on_settings,
+                            &palette,
+                        )
+                        .on_press(move |_| {
+                            to_settings.navigate(if on_settings {
+                                Page::Home
+                            } else {
+                                Page::Settings
+                            });
+                        }),
+                    ),
             )
     }
 }
@@ -108,6 +116,7 @@ fn nav_row(
     rect()
         .width(Size::fill())
         .horizontal()
+        .content(Content::flex())
         .cross_align(Alignment::Center)
         .spacing(space::S3)
         .padding((space::S2, space::S2))
@@ -121,7 +130,7 @@ fn nav_row(
         .child(glyph.view(16., palette.text))
         .child(
             rect()
-                .width(Size::fill())
+                .width(Size::flex(1.))
                 .child(text(label, font::size::SM, palette.text)),
         )
         .maybe_child(shortcut.map(|shortcut| caption(shortcut, palette)))
@@ -165,8 +174,9 @@ impl Component for DeviceName {
             rect()
                 .width(Size::fill())
                 .horizontal()
+                .content(Content::flex())
                 .cross_align(Alignment::Center)
-                .child(rect().width(Size::fill()).child(
+                .child(rect().width(Size::flex(1.)).child(
                     text(name, font::size::MD, palette.text).font_weight(FontWeight::SEMI_BOLD),
                 ))
                 .child(IconBtn::new(Glyph::pencil(), "Rename", move |()| {
@@ -285,6 +295,7 @@ impl Component for VisibilityPicker {
                         rect()
                             .width(Size::fill())
                             .horizontal()
+                            .content(Content::flex())
                             .cross_align(Alignment::Center)
                             .spacing(space::S2 + 2.)
                             .padding((space::S2, space::S3))
@@ -302,7 +313,7 @@ impl Component for VisibilityPicker {
                                 open.set(!now);
                             })
                             .child(glyph.view(18., tone))
-                            .child(rect().width(Size::fill()).child(text(
+                            .child(rect().width(Size::flex(1.)).child(text(
                                 label,
                                 font::size::SM,
                                 palette.text,
@@ -362,12 +373,13 @@ impl Component for Connection {
             rect()
                 .width(Size::fill())
                 .horizontal()
+                .content(Content::flex())
                 .cross_align(Alignment::Center)
                 .spacing(space::S2 + 2.)
                 .child(glyph.view(16., tone))
                 .child(
                     rect()
-                        .width(Size::fill())
+                        .width(Size::flex(1.))
                         .child(text(label, font::size::SM, tone).max_lines(2)),
                 )
         };

@@ -80,11 +80,12 @@ impl Component for RequestSheet {
                             .key(index)
                             .width(Size::fill())
                             .horizontal()
+                            .content(Content::flex())
                             .cross_align(Alignment::Center)
                             .spacing(space::S3)
                             .child(file_glyph(file).view(18., palette.muted))
                             .child(
-                                rect().width(Size::fill()).child(
+                                rect().width(Size::flex(1.)).child(
                                     body(file.name.clone(), &palette)
                                         .max_lines(1)
                                         .text_overflow(TextOverflow::Ellipsis),
@@ -126,6 +127,7 @@ impl Component for RequestSheet {
         let code = rect()
             .width(Size::fill())
             .horizontal()
+            .content(Content::flex())
             .cross_align(Alignment::Center)
             .spacing(space::S6)
             .padding(space::S4)
@@ -140,7 +142,7 @@ impl Component for RequestSheet {
                             .font_weight(FontWeight::BOLD),
                     ),
             )
-            .child(rect().width(Size::fill()).child(caption(
+            .child(rect().width(Size::flex(1.)).child(caption(
                 format!("Make sure the {kind} shows the same code."),
                 &palette,
             )));
@@ -149,12 +151,13 @@ impl Component for RequestSheet {
             rect()
                 .width(Size::fill())
                 .horizontal()
+                .content(Content::flex())
                 .cross_align(Alignment::Center)
                 .spacing(space::S2)
                 .child(Glyph::folder().view(16., palette.muted))
                 .child(
                     rect()
-                        .width(Size::fill())
+                        .width(Size::flex(1.))
                         .child(body(format!("Save to {folder}"), &palette)),
                 )
                 .child(
@@ -172,12 +175,14 @@ impl Component for RequestSheet {
         let buttons = if cfg!(windows) {
             rect()
                 .horizontal()
+                .content(Content::flex())
                 .spacing(space::S2)
                 .child(accept_btn)
                 .child(decline_btn)
         } else {
             rect()
                 .horizontal()
+                .content(Content::flex())
                 .spacing(space::S2)
                 .child(decline_btn)
                 .child(accept_btn)
@@ -189,6 +194,7 @@ impl Component for RequestSheet {
             .child(
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .cross_align(Alignment::Center)
                     .spacing(space::S4)
                     .child(tile(
@@ -221,6 +227,7 @@ impl Component for RequestSheet {
                 rect()
                     .width(Size::fill())
                     .horizontal()
+                    .content(Content::flex())
                     .main_align(Alignment::End)
                     .child(buttons),
             );
@@ -299,8 +306,9 @@ impl Component for InProgress {
                 rect()
                     .width(Size::fill())
                     .horizontal()
+                    .content(Content::flex())
                     .cross_align(Alignment::Center)
-                    .child(rect().width(Size::fill()).child(transfer_header(
+                    .child(rect().width(Size::flex(1.)).child(transfer_header(
                         device_glyph(request.device),
                         format!("Receiving from {}", request.sender),
                         format!("Code {}", request.pin),
@@ -343,11 +351,12 @@ impl Component for Received {
                     rect()
                         .width(Size::fill())
                         .horizontal()
+                        .content(Content::flex())
                         .spacing(space::S4)
                         .child(tile(glyph, tone, &palette, 40.))
                         .child(
                             rect()
-                                .width(Size::fill())
+                                .width(Size::flex(1.))
                                 .spacing(space::S1)
                                 .child(
                                     text(heading, font::size::MD, palette.text)
@@ -360,6 +369,7 @@ impl Component for Received {
                     rect()
                         .width(Size::fill())
                         .horizontal()
+                        .content(Content::flex())
                         .main_align(Alignment::End)
                         .child(close_btn),
                 )
@@ -448,6 +458,7 @@ fn received_view(
             .child(
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .cross_align(Alignment::Center)
                     .spacing(space::S4)
                     .child(tile(Glyph::check(), palette.success, palette, 40.))
@@ -487,6 +498,7 @@ fn received_view(
                         rect()
                             .key(index)
                             .horizontal()
+                            .content(Content::flex())
                             .cross_align(Alignment::Center)
                             .spacing(space::S3)
                             .child(plain_tile(Glyph::file(), palette))
@@ -501,6 +513,7 @@ fn received_view(
             .child(
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .spacing(space::S2)
                     .child(
                         Btn::new("Show in folder")
@@ -528,6 +541,7 @@ fn received_view(
             .child(
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .cross_align(Alignment::Center)
                     .spacing(space::S4)
                     .child(tile(
@@ -580,6 +594,7 @@ fn received_view(
             .child(
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .spacing(space::S2)
                     .maybe_child(link.then(|| {
                         Btn::new("Open link")
@@ -605,6 +620,7 @@ fn received_view(
             rect()
                 .width(Size::fill())
                 .horizontal()
+                .content(Content::flex())
                 .main_align(Alignment::End)
                 .child(Btn::new("Done").on_press(move |()| close.dispatch(Action::Dismiss(id)))),
         )

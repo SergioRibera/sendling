@@ -92,6 +92,7 @@ pub(crate) fn app() -> impl IntoElement {
     rect()
         .expanded()
         .horizontal()
+        .content(Content::flex())
         .background(palette.bg)
         .color(palette.text)
         .font_family(font::FAMILY_UI)
@@ -180,12 +181,13 @@ impl Component for NearbyBanner {
         rect()
             .width(Size::fill())
             .horizontal()
+            .content(Content::flex())
             .cross_align(Alignment::Center)
             .spacing(space::S3)
             .padding((space::S3, space::S8))
             .background(palette.soft(palette.accent))
             .child(Glyph::eye_off().view(18., palette.accent_text))
-            .child(rect().width(Size::fill()).child(body(
+            .child(rect().width(Size::flex(1.)).child(body(
                 "A phone nearby is sharing. Become visible to receive it.",
                 &palette,
             )))
@@ -240,6 +242,7 @@ impl Component for TextSheet {
                     rect()
                         .width(Size::fill())
                         .horizontal()
+                        .content(Content::flex())
                         .main_align(Alignment::End)
                         .spacing(space::S2)
                         .child(Btn::new("Cancel").on_press(move |()| close.call(())))
@@ -284,6 +287,7 @@ impl Component for QuitDialog {
                     rect()
                         .width(Size::fill())
                         .horizontal()
+                        .content(Content::flex())
                         .main_align(Alignment::End)
                         .spacing(space::S2)
                         .child(Btn::new("Quit").on_press(move |()| controller.quit()))

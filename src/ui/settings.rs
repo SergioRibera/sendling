@@ -20,12 +20,13 @@ fn row(
     rect()
         .width(Size::fill())
         .horizontal()
+        .content(Content::flex())
         .cross_align(Alignment::Center)
         .spacing(space::S6)
         .padding((space::S4, 0.))
         .child(
             rect()
-                .width(Size::fill())
+                .width(Size::flex(1.))
                 .spacing(space::S1)
                 .child(text(label.to_owned(), font::size::SM + 1., palette.text))
                 .maybe_child(detail.map(|detail| caption(detail.to_owned(), palette))),
@@ -144,12 +145,14 @@ impl Component for SettingsPage {
             rect()
                 .width(Size::fill())
                 .horizontal()
+                .content(Content::flex())
                 .main_align(Alignment::End)
                 .cross_align(Alignment::Center)
                 .spacing(space::S3)
                 .maybe_child(port_error_now.map(|error| {
                     rect()
                         .horizontal()
+                        .content(Content::flex())
                         .spacing(space::S1)
                         .cross_align(Alignment::Center)
                         .child(Glyph::circle_alert().view(14., palette.danger))
@@ -224,11 +227,13 @@ impl Component for SettingsPage {
                 Some("Space is checked before every transfer."),
                 rect()
                     .horizontal()
+                    .content(Content::flex())
                     .cross_align(Alignment::Center)
                     .spacing(space::S3)
                     .child(
                         rect()
                             .horizontal()
+                            .content(Content::flex())
                             .spacing(space::S2)
                             .cross_align(Alignment::Center)
                             .child(Glyph::folder().view(16., palette.muted))
