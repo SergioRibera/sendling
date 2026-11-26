@@ -1,6 +1,7 @@
 //! The receiving side of a share.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -15,7 +16,7 @@ use sendling_proto::sharing::{
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
-use crate::{Advertisement, DeviceType, ShareError, frames, paired_key, pin};
+use crate::{Advertisement, Decline, DeviceType, Progress, ShareError, frames, paired_key, pin};
 
 /// How long the sender has to introduce what it sends.
 const INTRODUCTION_TIMEOUT: Duration = Duration::from_secs(15);
@@ -39,6 +40,8 @@ pub struct OfferedFile {
     pub name: String,
     pub size: i64,
     pub mime_type: String,
+    /// `/`-separated folder the sender keeps the file in, as sent.
+    pub parent_folder: Option<String>,
     payload_id: PayloadId,
 }
 
@@ -108,6 +111,7 @@ impl Offer {
                 name: file.name.unwrap_or_default(),
                 size: file.size.unwrap_or_default(),
                 mime_type: file.mime_type.unwrap_or_default(),
+                parent_folder: file.parent_folder.filter(|folder| !folder.is_empty()),
                 payload_id: PayloadId(file.payload_id.unwrap_or_default()),
             })
             .collect();
@@ -130,6 +134,23 @@ impl Offer {
             texts,
             unsupported,
         }
+    }
+
+    /// True when nothing offered can be received here.
+    #[must_use]
+    pub const fn is_unsupported(&self) -> bool {
+        self.files.is_empty() && self.texts.is_empty()
+    }
+
+    /// Bytes of every file and text offered.
+    #[must_use]
+    pub fn total_size(&self) -> u64 {
+        let files = self.files.iter().map(|f| f.size);
+        let texts = self.texts.iter().map(|t| t.size);
+        files
+            .chain(texts)
+            .map(|size| u64::try_from(size).unwrap_or_default())
+            .sum()
     }
 }
 
@@ -154,17 +175,33 @@ impl IncomingShare {
         &self.offer
     }
 
-    /// Accept: create every offered file in `directory` (never
-    /// overwriting; a numbered name is picked instead), receive them and the
-    /// texts, then disconnect.
+    /// Accept: create every offered file under `directory`, inside the
+    /// sender's folders (never overwriting; a numbered name is picked
+    /// instead), receive them and the texts, then disconnect.
+    ///
+    /// `on_progress` gets the bytes received after each chunk; resolving
+    /// `cancel` stops the transfer and tells the sender.
     ///
     /// # Errors
-    /// A file cannot be created or written (partial files are removed), the
-    /// sender cancels or disconnects, or stalls for a minute.
-    pub async fn accept(mut self, directory: &Path) -> Result<Received, ShareError> {
+    /// A file cannot be created or written, the sender cancels or
+    /// disconnects, stalls for a minute, or `cancel` resolves. Partial files
+    /// are removed in every case.
+    pub async fn accept(
+        mut self,
+        directory: &Path,
+        mut on_progress: impl FnMut(Progress),
+        cancel: impl Future<Output = ()>,
+    ) -> Result<Received, ShareError> {
         let mut targets = HashMap::new();
         for offered in &self.offer.files {
-            let path = unique_path(directory, &offered.name).await;
+            let folder = target_folder(directory, offered.parent_folder.as_deref());
+            tokio::fs::create_dir_all(&folder)
+                .await
+                .map_err(|source| ShareError::CreateFile {
+                    path: folder.clone(),
+                    source,
+                })?;
+            let path = unique_path(&folder, &offered.name).await;
             let file = File::options()
                 .write(true)
                 .create_new(true)
@@ -189,7 +226,14 @@ impl IncomingShare {
 
         self.respond(connection_response_frame::Status::Accept)
             .await?;
-        let result = receive_payloads(&mut self.connection, &mut targets).await;
+        let total = self.offer.total_size();
+        let result = tokio::select! {
+            received = receive_payloads(&mut self.connection, &mut targets, total, &mut on_progress) => received,
+            () = cancel => {
+                frames::cancel(&self.handle).await;
+                Err(ShareError::CanceledLocally)
+            }
+        };
         if result.is_err() {
             for target in targets.into_values() {
                 if let Target::File { path, .. } = target {
@@ -201,14 +245,20 @@ impl IncomingShare {
         result
     }
 
-    /// Decline and disconnect.
+    /// Decline (the user said no).
     ///
     /// # Errors
     /// The response cannot be sent.
     pub async fn reject(self) -> Result<(), ShareError> {
-        let sent = self
-            .respond(connection_response_frame::Status::Reject)
-            .await;
+        self.decline(Decline::Rejected).await
+    }
+
+    /// Decline with `reason` and disconnect.
+    ///
+    /// # Errors
+    /// The response cannot be sent.
+    pub async fn decline(self, reason: Decline) -> Result<(), ShareError> {
+        let sent = self.respond(reason.to_status()).await;
         self.handle.disconnect().await;
         sent
     }
@@ -227,25 +277,32 @@ impl IncomingShare {
 async fn receive_payloads(
     connection: &mut Connection,
     targets: &mut HashMap<PayloadId, Target>,
+    total: u64,
+    on_progress: &mut impl FnMut(Progress),
 ) -> Result<Received, ShareError> {
     let mut received = Received::default();
     let mut remaining = targets.len();
+    let mut transferred: u64 = 0;
     while remaining > 0 {
         let event = tokio::time::timeout(TRANSFER_IDLE_TIMEOUT, connection.next_event())
             .await
             .map_err(|_| ShareError::Timeout("payload data"))?;
         match event {
             Some(ConnectionEvent::FileChunk(chunk)) => {
+                transferred += chunk.data.len() as u64;
                 if write_chunk(targets, chunk, &mut received).await? {
                     remaining -= 1;
                 }
+                on_progress(Progress { transferred, total });
             }
             Some(ConnectionEvent::Bytes { id, data }) => match targets.remove(&id) {
                 Some(Target::Text) => {
+                    transferred += data.len() as u64;
                     received
                         .texts
                         .push(String::from_utf8_lossy(&data).into_owned());
                     remaining -= 1;
+                    on_progress(Progress { transferred, total });
                 }
                 Some(other) => {
                     targets.insert(id, other);
@@ -309,10 +366,23 @@ async fn write_chunk(
     Ok(true)
 }
 
+/// `directory` joined with every safe component of the sender's folder.
+fn target_folder(directory: &Path, parent_folder: Option<&str>) -> PathBuf {
+    let mut folder = directory.to_owned();
+    for component in parent_folder.into_iter().flat_map(|f| f.split(['/', '\\'])) {
+        let safe = sanitize(component);
+        if let Some(safe) = safe {
+            folder.push(safe);
+        }
+    }
+    folder
+}
+
 /// `directory/name`, with the name reduced to a single safe component and
 /// ` (n)` added before the extension when the file exists.
 async fn unique_path(directory: &Path, offered: &str) -> PathBuf {
-    let name = sanitize(offered);
+    let last = offered.rsplit(['/', '\\']).next().unwrap_or_default();
+    let name = sanitize(last).unwrap_or_else(|| "received-file".to_owned());
     let (stem, extension) = match name.rsplit_once('.') {
         Some((stem, ext)) if !stem.is_empty() => (stem.to_owned(), format!(".{ext}")),
         _ => (name.clone(), String::new()),
@@ -326,20 +396,18 @@ async fn unique_path(directory: &Path, offered: &str) -> PathBuf {
     candidate
 }
 
-/// The last path component of a peer-supplied name, without separators,
-/// control characters or a leading dot run that could hide or escape.
-fn sanitize(offered: &str) -> String {
-    let last = offered.rsplit(['/', '\\']).next().unwrap_or_default();
-    let cleaned: String = last
+/// One path component from a peer, without control characters, characters
+/// Windows forbids, or a leading dot run that could hide or escape. `None`
+/// when nothing usable is left.
+fn sanitize(component: &str) -> Option<String> {
+    let cleaned: String = component
         .chars()
-        .filter(|c| !c.is_control() && !matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|'))
+        .filter(|c| {
+            !c.is_control() && !matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|')
+        })
         .collect();
-    let cleaned = cleaned.trim().trim_start_matches('.').to_owned();
-    if cleaned.is_empty() {
-        "received-file".to_owned()
-    } else {
-        cleaned
-    }
+    let cleaned = cleaned.trim().trim_start_matches('.').trim();
+    (!cleaned.is_empty()).then(|| cleaned.to_owned())
 }
 
 impl std::fmt::Debug for Target {
@@ -355,13 +423,37 @@ impl std::fmt::Debug for Target {
 mod tests {
     use super::*;
 
+    fn name(offered: &str) -> String {
+        let last = offered.rsplit(['/', '\\']).next().unwrap_or_default();
+        sanitize(last).unwrap_or_else(|| "received-file".to_owned())
+    }
+
     #[test]
     fn names_cannot_escape_the_directory() {
-        assert_eq!(sanitize("../../etc/passwd"), "passwd");
-        assert_eq!(sanitize("..\\..\\boot.ini"), "boot.ini");
-        assert_eq!(sanitize(".."), "received-file");
-        assert_eq!(sanitize("..hidden"), "hidden");
-        assert_eq!(sanitize("photo:1?.jpg"), "photo1.jpg");
-        assert_eq!(sanitize("IMG_0001.HEIC"), "IMG_0001.HEIC");
+        assert_eq!(name("../../etc/passwd"), "passwd");
+        assert_eq!(name("..\\..\\boot.ini"), "boot.ini");
+        assert_eq!(name(".."), "received-file");
+        assert_eq!(name("..hidden"), "hidden");
+        assert_eq!(name("photo:1?.jpg"), "photo1.jpg");
+        assert_eq!(name("IMG_0001.HEIC"), "IMG_0001.HEIC");
+    }
+
+    #[test]
+    fn folders_stay_inside_the_directory() {
+        let root = Path::new("/inbox");
+        assert_eq!(target_folder(root, None), root);
+        assert_eq!(
+            target_folder(root, Some("Trip/Day 1")),
+            root.join("Trip").join("Day 1")
+        );
+        assert_eq!(target_folder(root, Some("../../etc")), root.join("etc"));
+        assert_eq!(
+            target_folder(root, Some("/abs/./x")),
+            root.join("abs").join("x")
+        );
+        assert_eq!(
+            target_folder(root, Some("C:\\Windows")),
+            root.join("C").join("Windows")
+        );
     }
 }

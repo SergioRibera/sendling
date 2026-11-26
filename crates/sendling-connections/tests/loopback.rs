@@ -45,7 +45,7 @@ async fn handshake_bytes_file_and_disconnect() {
     let file: Vec<u8> = (0..1_300_000_u32).map(|i| (i % 251) as u8).collect();
     let id = PayloadId(42);
     handle
-        .send_file(id, "data.bin", file.len() as u64, file.as_slice())
+        .send_file(id, "data.bin", file.len() as u64, file.as_slice(), |_| {})
         .await
         .unwrap();
     let mut received = Vec::new();

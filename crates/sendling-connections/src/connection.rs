@@ -145,6 +145,16 @@ impl ConnectionHandle {
     /// The connection is closed or the socket fails.
     pub async fn send_bytes(&self, data: Vec<u8>) -> Result<PayloadId, ConnectionError> {
         let id = PayloadId::random();
+        self.send_bytes_as(id, data).await?;
+        Ok(id)
+    }
+
+    /// Send `data` as the BYTES payload `id`, one announced beforehand
+    /// (Quick Share texts are introduced with their payload id).
+    ///
+    /// # Errors
+    /// The connection is closed or the socket fails.
+    pub async fn send_bytes_as(&self, id: PayloadId, data: Vec<u8>) -> Result<(), ConnectionError> {
         let total = i64::try_from(data.len()).unwrap_or(i64::MAX);
         self.send_frame(frames::data_frame(
             header(id, PayloadType::Bytes, total, None),
@@ -156,12 +166,13 @@ impl ConnectionHandle {
             chunk(total, Vec::new(), true),
         ))
         .await?;
-        Ok(id)
+        Ok(())
     }
 
     /// Stream `size` bytes from `source` as the FILE payload `id`, in
     /// 512 KiB chunks. Each chunk is written before the next one is read,
-    /// so a slow peer slows the read down.
+    /// so a slow peer slows the read down. `sent` gets the bytes written
+    /// so far after each chunk.
     ///
     /// # Errors
     /// `source` fails or ends early, the connection is closed, or the
@@ -172,6 +183,7 @@ impl ConnectionHandle {
         file_name: &str,
         size: u64,
         mut source: impl AsyncRead + Unpin,
+        mut sent: impl FnMut(u64),
     ) -> Result<(), ConnectionError> {
         let total = i64::try_from(size).unwrap_or(i64::MAX);
         let mut offset: u64 = 0;
@@ -189,6 +201,7 @@ impl ConnectionHandle {
             ))
             .await?;
             offset += want as u64;
+            sent(offset);
         }
         self.send_frame(frames::data_frame(
             header(id, PayloadType::File, total, Some(file_name)),

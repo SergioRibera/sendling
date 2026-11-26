@@ -18,8 +18,10 @@ mod paired_key;
 pub mod pin;
 mod receive;
 mod send;
+mod transfer;
 
 pub use advertisement::{Advertisement, AdvertisementError, DeviceType};
 pub use error::ShareError;
 pub use receive::{IncomingShare, Offer, OfferedFile, OfferedText, Received, receive};
-pub use send::{FileToSend, SendOutcome, send};
+pub use send::{FileToSend, SendOutcome, Share, send};
+pub use transfer::{Decline, Progress};

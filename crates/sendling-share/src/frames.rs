@@ -80,3 +80,13 @@ pub(crate) async fn read_kind(
         }
     }
 }
+
+/// Tell the peer the share is canceled, then disconnect. Best effort: the
+/// peer may already be gone.
+pub(crate) async fn cancel(handle: &ConnectionHandle) {
+    let frame = v1(FrameType::Cancel, |_| {});
+    if let Err(err) = write(handle, &frame).await {
+        tracing::debug!("sending CANCEL: {err}");
+    }
+    handle.disconnect().await;
+}

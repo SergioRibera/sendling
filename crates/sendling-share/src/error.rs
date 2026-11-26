@@ -17,10 +17,10 @@ pub enum ShareError {
     Timeout(&'static str),
     #[error("the peer disconnected before the transfer finished")]
     Disconnected,
-    #[error("the receiver declined ({0})")]
-    Declined(String),
     #[error("the peer canceled the transfer")]
     Canceled,
+    #[error("the transfer was canceled here")]
+    CanceledLocally,
     #[error("cannot create {path}")]
     CreateFile {
         path: PathBuf,
