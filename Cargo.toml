@@ -15,12 +15,19 @@ repository   = "https://github.com/SergioRibera/sendling"
 
 [workspace.dependencies]
 sendling-proto       = { path = "crates/sendling-proto" }
+sendling-ble         = { path = "crates/sendling-ble" }
 sendling-ukey2       = { path = "crates/sendling-ukey2" }
 sendling-connections = { path = "crates/sendling-connections" }
 sendling-share       = { path = "crates/sendling-share" }
 
 aes                = "0.9"
 base64             = "0.23"
+# BLE, one backend per desktop OS (crates/sendling-ble).
+bluer              = { version = "0.17", features = ["bluetoothd"] }
+btleplug           = "0.13"
+futures-util       = "0.3"
+uuid               = "1.29"
+windows            = "0.62"
 cbc                = { version = "0.2", features = ["alloc"] }
 clap               = { version = "4.6", features = ["derive", "env"] }
 # Free space of the receiving disk, on every OS.

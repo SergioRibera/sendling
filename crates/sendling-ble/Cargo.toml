@@ -1,0 +1,44 @@
+[package]
+name                   = "sendling-ble"
+description            = "Quick Share Fast Initiation over Bluetooth LE on Linux, Windows and macOS"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors.workspace      = true
+repository.workspace   = true
+publish                = false
+
+[dependencies]
+rand.workspace      = true
+thiserror.workspace = true
+tokio               = { workspace = true, features = ["rt", "sync"] }
+tracing.workspace   = true
+uuid.workspace      = true
+
+# BlueZ over D-Bus: scanning and broadcast advertising.
+[target.'cfg(target_os = "linux")'.dependencies]
+bluer             = { workspace = true }
+futures-util.workspace = true
+
+# WinRT: BluetoothLEAdvertisementWatcher / Publisher.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Devices_Bluetooth",
+    "Devices_Bluetooth_Advertisement",
+    "Devices_Bluetooth_GenericAttributeProfile",
+    "Foundation",
+    "Foundation_Collections",
+    "Storage_Streams",
+] }
+
+# CoreBluetooth central (scanning only: apps cannot advertise service data).
+[target.'cfg(target_os = "macos")'.dependencies]
+btleplug               = { workspace = true }
+futures-util.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true
