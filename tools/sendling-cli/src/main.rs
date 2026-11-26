@@ -129,6 +129,8 @@ fn local_endpoint(name: &str) -> Result<LocalEndpoint, CliError> {
 }
 
 async fn receive_loop(name: &str, out: PathBuf, yes: bool, port: u16) -> Result<(), CliError> {
+    // Installed before advertising, so a stop request is never missed.
+    let mut shutdown = Shutdown::install();
     let listener = LanListener::bind(port).map_err(CliError::Listen)?;
     let port = listener.port();
     let local = local_endpoint(name)?;
@@ -143,7 +145,7 @@ async fn receive_loop(name: &str, out: PathBuf, yes: bool, port: u16) -> Result<
     loop {
         let (socket, peer) = tokio::select! {
             accepted = listener.accept() => accepted.map_err(CliError::Listen)?,
-            _ = tokio::signal::ctrl_c() => return Ok(()),
+            () = shutdown.wait() => return Ok(()),
         };
         tracing::info!(%peer, "incoming connection");
         // One share at a time: the prompt reads stdin.
@@ -314,4 +316,39 @@ async fn send_files(
         }
     }
     Err(last_error.unwrap_or_else(|| CliError::NotFound("an address".into())))
+}
+
+/// Ctrl-C, or SIGTERM on Unix. Returning lets the advertiser drop and send
+/// the mDNS goodbye, so peers forget us at once instead of listing a stale
+/// entry.
+struct Shutdown {
+    #[cfg(unix)]
+    terminate: Option<tokio::signal::unix::Signal>,
+}
+
+impl Shutdown {
+    fn install() -> Self {
+        #[cfg(unix)]
+        {
+            use tokio::signal::unix::{SignalKind, signal};
+            let terminate = signal(SignalKind::terminate())
+                .inspect_err(|err| tracing::warn!("cannot watch SIGTERM: {err}"))
+                .ok();
+            Self { terminate }
+        }
+        #[cfg(not(unix))]
+        Self {}
+    }
+
+    async fn wait(&mut self) {
+        #[cfg(unix)]
+        if let Some(terminate) = &mut self.terminate {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = terminate.recv() => {}
+            }
+            return;
+        }
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }
