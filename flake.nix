@@ -148,6 +148,23 @@
             # Inspect what Sendling and other devices advertise.
             pkgs.avahi
             pkgs.android-tools
+            # Freya (Skia) links fontconfig, freetype, EGL and GL.
+            pkgs.fontconfig
+            pkgs.freetype
+            pkgs.libGL
+            pkgs.wayland
+          ];
+          # Loaded at run time by winit and Skia.
+          LD_LIBRARY_PATH = lib.makeLibraryPath [
+            pkgs.libxkbcommon
+            pkgs.wayland
+            pkgs.libGL
+            pkgs.vulkan-loader
+            pkgs.fontconfig
+            pkgs.libx11
+            pkgs.libxcursor
+            pkgs.libxi
+            pkgs.libxrandr
           ];
         };
 
