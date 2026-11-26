@@ -52,6 +52,36 @@ protocol lives in `crates/`, development tools in `tools/`.
   macOS cannot advertise service data (Apple restriction), only scan.
 - **No release workflow yet**: the template's bundling was removed with
   the app shell; it comes back with the Freya UI.
+- **Desktop UI is Freya 0.6 over one global radio station**: the protocol
+  engine (`src/service`) runs on tokio and only speaks `Command`/`Event`;
+  `Controller` is the single place that changes state (UI, tray and engine
+  events all go through it). State lives outside the window, so closing
+  the window to the tray destroys only the view: Wayland cannot hide a
+  window, and reopening rebuilds it from the station.
+- **Tray is Freya's (`tray-icon`, ksni on Linux)**: plain menu items, no
+  check marks, so the menu never shows stale visibility.
+- **istmo plugins in use**: data-store (settings and memory), file-picker
+  (files), opener (links and `file:` folders), and the built-ins
+  single instance + documents (a second launch hands its files to the
+  first and quits), theme preference and network state (sampled on a
+  desktop thread; a link change re-advertises). The file picker has no
+  folder mode, so folders go through rfd directly (same version and
+  features). Notifications, launch at login and window control have no
+  istmo backend yet: an incoming request raises the window instead of
+  notifying, and "Open at login" is stored but not registered with the OS.
+- **Settings vs memory**: settings are what the user sets in Settings
+  (`settings` namespace, one key each). Memory is what the app remembers
+  on its own: Recent, window size, the folder the file dialog last
+  opened, the devices sent to (`memory` namespace, `src/memory.rs`). Each
+  memory record is encoded on its own and reads as `Default` when it no
+  longer decodes; fields only ever go at the end.
+- **Default device name is the OS "pretty" name** (macOS `ComputerName`,
+  systemd `PRETTY_HOSTNAME`, else the host name): istmo's device info has
+  no device name.
+- **Nix pins Skia's prebuilt archive** (`nix/prebuilt.nix`,
+  `SKIA_BINARIES_URL=file://…`): the sandbox has no network. Bump it with
+  `freya-skia-bindings` in Cargo.lock. `packages.sendling` is wrapped with
+  the GPU/windowing libraries; bundles take the unwrapped binary.
 
 ## Rejected (do not re-propose)
 
