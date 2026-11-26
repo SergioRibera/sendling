@@ -69,3 +69,8 @@ mod tests {
         assert_eq!(motion::EASE_STANDARD, [0.2, 0.0, 0.0, 1.0]);
     }
 }
+
+/// The README examples, compiled as doc tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

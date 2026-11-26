@@ -30,3 +30,8 @@ pub use generated::nearby::sharing::service::proto as sharing;
 pub use generated::securegcm;
 /// SecureMessage envelope (`securemessage`).
 pub use generated::securemessage;
+
+/// The README examples, compiled as doc tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

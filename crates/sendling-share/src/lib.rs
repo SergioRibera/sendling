@@ -25,3 +25,8 @@ pub use error::ShareError;
 pub use receive::{IncomingShare, Offer, OfferedFile, OfferedText, Received, Space, receive};
 pub use send::{FileToSend, SendOutcome, Share, send};
 pub use transfer::{Decline, Progress};
+
+/// The README examples, compiled as doc tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
