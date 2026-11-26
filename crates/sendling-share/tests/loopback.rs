@@ -181,9 +181,9 @@ async fn receiver_cancel_stops_the_sender_and_removes_partial_files() {
     })
     .await;
     let result = send(connection, &share, |_| {}, |_| {}, pending()).await;
-    let received = receiver.await.unwrap();
+    let receiver_result = receiver.await.unwrap();
 
-    assert!(matches!(received, Err(ShareError::CanceledLocally)));
+    assert!(matches!(receiver_result, Err(ShareError::CanceledLocally)));
     assert!(matches!(
         result,
         Err(ShareError::Canceled | ShareError::Disconnected)
@@ -219,11 +219,11 @@ async fn sender_cancel_reaches_the_receiver() {
     )
     .await
     .unwrap();
-    let received = receiver.await.unwrap();
+    let receiver_result = receiver.await.unwrap();
 
     assert!(matches!(outcome, SendOutcome::Canceled));
     assert!(matches!(
-        received,
+        receiver_result,
         Err(ShareError::Canceled | ShareError::Disconnected)
     ));
     assert!(std::fs::read_dir(&target_dir).unwrap().next().is_none());

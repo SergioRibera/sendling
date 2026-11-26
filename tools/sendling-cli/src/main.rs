@@ -3,12 +3,17 @@
 //! ```text
 //! sendling-cli receive --out ~/Downloads        # visible to everyone on the LAN
 //! sendling-cli discover                         # list Quick Share devices
-//! sendling-cli send --to Pixel photo.jpg        # send to the first match
+//! sendling-cli send --to Pixel photo.jpg album/ # files and folders
+//! sendling-cli send --to Pixel --text https://sergioribera.rs
 //! sendling-cli send --addr 192.168.1.20:41233 a.pdf
 //! ```
 //!
+//! Ctrl-C during a transfer cancels it; while idle it quits.
 //! `RUST_LOG=sendling=debug` shows every frame decision.
 
+mod progress;
+
+use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -20,11 +25,13 @@ use sendling_connections::{
     WifiLanServiceInfo, accept, connect,
 };
 use sendling_share::{
-    Advertisement, AdvertisementError, DeviceType, FileToSend, SendOutcome, ShareError, receive,
-    send,
+    Advertisement, AdvertisementError, Decline, DeviceType, SendOutcome, Share, ShareError,
+    receive, send,
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::TcpStream;
+
+use crate::progress::ProgressLine;
 
 #[derive(Debug, Parser)]
 #[command(version, about = "Quick Share compatible transfers from the terminal")]
@@ -49,13 +56,17 @@ enum Command {
         /// TCP port to listen on (0 = any). Fix it to open it in a firewall.
         #[arg(long, default_value_t = 0)]
         port: u16,
+        /// Wait this many seconds before answering a share (tests how long
+        /// a sender keeps a pending share alive).
+        #[arg(long, default_value_t = 0)]
+        answer_delay: u64,
     },
     /// List Quick Share devices advertising on the LAN.
     Discover {
         #[arg(long, default_value_t = 10)]
         seconds: u64,
     },
-    /// Send files to a device.
+    /// Send files, folders and texts to a device.
     Send {
         /// Name (case-insensitive substring) of the device to send to.
         #[arg(long, conflicts_with = "addr", required_unless_present = "addr")]
@@ -63,8 +74,12 @@ enum Command {
         /// Address of the device, skipping discovery.
         #[arg(long)]
         addr: Option<SocketAddr>,
-        #[arg(required = true)]
-        files: Vec<PathBuf>,
+        /// A text or link to send; repeatable.
+        #[arg(long = "text")]
+        texts: Vec<String>,
+        /// Files and folders to send.
+        #[arg(required_unless_present = "texts")]
+        paths: Vec<PathBuf>,
     },
 }
 
@@ -102,9 +117,26 @@ async fn main() -> std::process::ExitCode {
 
     let cli = Cli::parse();
     let result = match cli.command {
-        Command::Receive { out, yes, port } => receive_loop(&cli.name, out, yes, port).await,
+        Command::Receive {
+            out,
+            yes,
+            port,
+            answer_delay,
+        } => {
+            let options = ReceiveOptions {
+                out,
+                yes,
+                answer_delay: Duration::from_secs(answer_delay),
+            };
+            receive_loop(&cli.name, port, &options).await
+        }
         Command::Discover { seconds } => discover(Duration::from_secs(seconds)).await,
-        Command::Send { to, addr, files } => send_files(&cli.name, to, addr, files).await,
+        Command::Send {
+            to,
+            addr,
+            texts,
+            paths,
+        } => send_share(&cli.name, to, addr, texts, paths).await,
     };
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,
@@ -128,7 +160,21 @@ fn local_endpoint(name: &str) -> Result<LocalEndpoint, CliError> {
     })
 }
 
-async fn receive_loop(name: &str, out: PathBuf, yes: bool, port: u16) -> Result<(), CliError> {
+/// Resolves on Ctrl-C; the transfer it is passed to is canceled.
+async fn ctrl_c() {
+    if tokio::signal::ctrl_c().await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
+#[derive(Debug)]
+struct ReceiveOptions {
+    out: PathBuf,
+    yes: bool,
+    answer_delay: Duration,
+}
+
+async fn receive_loop(name: &str, port: u16, options: &ReceiveOptions) -> Result<(), CliError> {
     // Installed before advertising, so a stop request is never missed.
     let mut shutdown = Shutdown::install();
     let listener = LanListener::bind(port).map_err(CliError::Listen)?;
@@ -149,7 +195,7 @@ async fn receive_loop(name: &str, out: PathBuf, yes: bool, port: u16) -> Result<
         };
         tracing::info!(%peer, "incoming connection");
         // One share at a time: the prompt reads stdin.
-        if let Err(err) = handle_incoming(socket, &out, yes, &mut stdin).await {
+        if let Err(err) = handle_incoming(socket, options, &mut stdin).await {
             eprintln!("share from {peer} failed: {err}");
         }
     }
@@ -157,8 +203,7 @@ async fn receive_loop(name: &str, out: PathBuf, yes: bool, port: u16) -> Result<
 
 async fn handle_incoming(
     socket: TcpStream,
-    out: &std::path::Path,
-    yes: bool,
+    options: &ReceiveOptions,
     stdin: &mut tokio::io::Lines<BufReader<tokio::io::Stdin>>,
 ) -> Result<(), CliError> {
     let share = receive(accept(socket).await?).await?;
@@ -170,9 +215,16 @@ async fn handle_incoming(
         share.pin()
     );
     for file in &offer.files {
+        let folder = file
+            .parent_folder
+            .as_deref()
+            .map(|f| format!("{f}/"))
+            .unwrap_or_default();
         println!(
-            "  file {} ({} bytes, {})",
-            file.name, file.size, file.mime_type
+            "  file {folder}{} ({}, {})",
+            file.name,
+            progress::bytes(u64::try_from(file.size).unwrap_or_default()),
+            file.mime_type
         );
     }
     for text in &offer.texts {
@@ -184,8 +236,17 @@ async fn handle_incoming(
             offer.unsupported
         );
     }
+    if offer.is_unsupported() {
+        share.decline(Decline::UnsupportedAttachmentType).await?;
+        println!("Declined: nothing here can be received.");
+        return Ok(());
+    }
 
-    let accepted = yes || {
+    if !options.answer_delay.is_zero() {
+        println!("Answering in {:?}…", options.answer_delay);
+        tokio::time::sleep(options.answer_delay).await;
+    }
+    let accepted = options.yes || {
         println!("Accept? [y/N]");
         let answer = stdin.next_line().await.map_err(CliError::Stdin)?;
         matches!(answer.as_deref().map(str::trim), Some("y" | "Y" | "yes"))
@@ -195,7 +256,19 @@ async fn handle_incoming(
         println!("Declined.");
         return Ok(());
     }
-    let received = share.accept(out).await?;
+
+    let mut line = ProgressLine::default();
+    let received = share
+        .accept(&options.out, |p| line.update(p), ctrl_c())
+        .await;
+    line.finish();
+    let received = match received {
+        Err(ShareError::CanceledLocally) => {
+            println!("Canceled.");
+            return Ok(());
+        }
+        other => other?,
+    };
     for path in received.files {
         println!("Saved {}", path.display());
     }
@@ -209,28 +282,56 @@ async fn discover(duration: Duration) -> Result<(), CliError> {
     let mut discovery = Discovery::start(ServiceId::NEARBY_SHARING)?;
     let deadline = tokio::time::sleep(duration);
     tokio::pin!(deadline);
-    // A record resolves again for every interface it arrives on.
-    let mut seen = std::collections::HashSet::new();
+    // A record resolves again per interface and address family; print each
+    // device once, as soon as an IPv4 address is known, the rest at the end.
+    let mut devices: HashMap<String, (String, DeviceType, EndpointId, Vec<SocketAddr>, bool)> =
+        HashMap::new();
     loop {
         tokio::select! {
-            () = &mut deadline => return Ok(()),
+            () = &mut deadline => break,
             event = discovery.next() => match event {
-                Some(DiscoveryEvent::Found(found)) if !seen.insert(found.fullname.clone()) => {}
                 Some(DiscoveryEvent::Found(found)) => {
                     let ad = Advertisement::parse(&found.info.endpoint_info).ok();
-                    println!(
-                        "{:<24} {:<10} {} {:?}",
-                        ad.as_ref().and_then(|a| a.name.as_deref()).unwrap_or("(hidden)"),
-                        format!("{:?}", ad.as_ref().map_or(DeviceType::Unknown, |a| a.device_type)),
-                        found.info.endpoint_id,
-                        found.addresses.iter().filter(|a| a.is_ipv4()).collect::<Vec<_>>(),
-                    );
+                    let entry = devices.entry(found.fullname.clone()).or_insert_with(|| {
+                        (
+                            ad.as_ref().and_then(|a| a.name.clone()).unwrap_or_else(|| "(hidden)".into()),
+                            ad.as_ref().map_or(DeviceType::Unknown, |a| a.device_type),
+                            found.info.endpoint_id,
+                            Vec::new(),
+                            false,
+                        )
+                    });
+                    for address in found.addresses {
+                        if !entry.3.contains(&address) {
+                            entry.3.push(address);
+                        }
+                    }
+                    if !entry.4 && entry.3.iter().any(SocketAddr::is_ipv4) {
+                        entry.4 = true;
+                        print_device(entry);
+                    }
                 }
                 Some(DiscoveryEvent::Lost { fullname }) => tracing::debug!(%fullname, "lost"),
-                None => return Ok(()),
+                None => break,
             },
         }
     }
+    for entry in devices.values().filter(|entry| !entry.4) {
+        print_device(entry);
+    }
+    Ok(())
+}
+
+fn print_device(
+    (name, device, id, addresses, _): &(String, DeviceType, EndpointId, Vec<SocketAddr>, bool),
+) {
+    let v4: Vec<_> = addresses.iter().filter(|a| a.is_ipv4()).collect();
+    let shown = if v4.is_empty() {
+        addresses.iter().collect()
+    } else {
+        v4
+    };
+    println!("{name:<24} {:<10} {id} {shown:?}", format!("{device:?}"));
 }
 
 async fn find(target: &str) -> Result<Vec<SocketAddr>, CliError> {
@@ -274,48 +375,60 @@ async fn find(target: &str) -> Result<Vec<SocketAddr>, CliError> {
         }
     };
     let _ = tokio::time::timeout(Duration::from_millis(1500), more).await;
-    println!("Found {name:?} at {addresses:?}");
+    println!("Found {name:?}");
     Ok(addresses)
 }
 
-async fn send_files(
+async fn send_share(
     name: &str,
     to: Option<String>,
     addr: Option<SocketAddr>,
+    texts: Vec<String>,
     paths: Vec<PathBuf>,
 ) -> Result<(), CliError> {
-    let mut files = Vec::with_capacity(paths.len());
+    let mut share = Share {
+        texts,
+        ..Share::default()
+    };
     for path in &paths {
-        files.push(FileToSend::from_path(path).await?);
+        share.add_path(path).await?;
     }
-    let addresses = match (addr, to) {
+    let mut addresses = match (addr, to) {
         (Some(addr), _) => vec![addr],
         (None, Some(to)) => find(&to).await?,
         (None, None) => unreachable!("invariant: clap requires --to or --addr"),
     };
-    // Prefer IPv4: link-local IPv6 needs a scope the record may not carry.
-    let mut ordered = addresses;
-    ordered.sort_by_key(SocketAddr::is_ipv6);
+    // Prefer IPv4: it is what Quick Share itself dials.
+    addresses.sort_by_key(SocketAddr::is_ipv6);
 
     let mut last_error = None;
-    for address in ordered {
+    for address in addresses {
         match TcpStream::connect(address).await {
-            Ok(socket) => {
-                let pending = connect(socket, &local_endpoint(name)?).await?;
-                let outcome = send(pending, &files, |pin| {
-                    println!("PIN {pin} — accept on the other device");
-                })
-                .await?;
-                match outcome {
-                    SendOutcome::Delivered => println!("Delivered."),
-                    SendOutcome::Declined(why) => println!("Declined ({why})."),
-                }
-                return Ok(());
-            }
+            Ok(socket) => return send_to(socket, name, &share).await,
             Err(err) => last_error = Some(CliError::Connect(address, err)),
         }
     }
     Err(last_error.unwrap_or_else(|| CliError::NotFound("an address".into())))
+}
+
+async fn send_to(socket: TcpStream, name: &str, share: &Share) -> Result<(), CliError> {
+    let pending = connect(socket, &local_endpoint(name)?).await?;
+    let mut line = ProgressLine::default();
+    let outcome = send(
+        pending,
+        share,
+        |pin| println!("PIN {pin} — accept on the other device"),
+        |p| line.update(p),
+        ctrl_c(),
+    )
+    .await;
+    line.finish();
+    match outcome? {
+        SendOutcome::Delivered => println!("Delivered."),
+        SendOutcome::Declined(why) => println!("Declined ({why:?})."),
+        SendOutcome::Canceled => println!("Canceled."),
+    }
+    Ok(())
 }
 
 /// Ctrl-C, or SIGTERM on Unix. Returning lets the advertiser drop and send
