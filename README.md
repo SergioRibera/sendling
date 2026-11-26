@@ -23,9 +23,24 @@ so an Android phone sees your computer in its share sheet and your computer
 can send to the phone, with the same 4-digit PIN on both screens. It is
 written in Rust and checked against real devices.
 
-> **Status: alpha.** The protocol works end to end against Android today
-> through a development CLI. The desktop app (Freya UI, tray, notifications)
-> is the next milestone. Expect rough edges.
+> **Status: alpha.** The protocol works end to end against Android, from
+> the desktop app and from a development CLI. Notifications and launch at
+> login are next. Expect rough edges.
+
+<table>
+  <tr>
+    <td><img alt="Home" src="docs/screenshots/home.png"></td>
+    <td><img alt="Home, dark theme" src="docs/screenshots/home-dark.png"></td>
+  </tr>
+  <tr>
+    <td><img alt="Choosing a device to send to" src="docs/screenshots/send-choose-device.png"></td>
+    <td><img alt="Sending" src="docs/screenshots/send-progress.png"></td>
+  </tr>
+  <tr>
+    <td><img alt="Incoming request with its PIN" src="docs/screenshots/receive-request.png"></td>
+    <td><img alt="Settings" src="docs/screenshots/settings.png"></td>
+  </tr>
+</table>
 
 ## What works
 
@@ -66,7 +81,14 @@ classic), receiving Wi-Fi credentials.
 
 ## Try it
 
-Sendling is not packaged yet. Build the development CLI:
+Sendling is not packaged yet. Run the desktop app:
+
+```sh
+nix run .#sendling
+# or: cargo run --release
+```
+
+or build the development CLI:
 
 ```sh
 # with Nix (crates come from the binary cache when CI built them)
@@ -124,6 +146,7 @@ just test
 nix develop .#targets -c cargo clippy --target x86_64-pc-windows-msvc
 nix build .#sendling-cli-windows   # Windows exe, cross-built from Linux
 just cargo-nix                  # after changing Cargo.lock
+cargo test -p sendling snapshots -- --ignored   # every screen to target/snapshots/
 ```
 
 Builds are split per crate and cached on `cache.sergioribera.rs` (attic);
