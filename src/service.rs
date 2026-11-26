@@ -15,6 +15,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use sendling_connections::EndpointId;
 use sendling_share::{Decline, DeviceType, Progress};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
@@ -289,6 +290,10 @@ impl Service {
 }
 
 struct Engine {
+    /// This computer's endpoint id, the same for the life of the process:
+    /// a new one per advertisement made phones list it twice (the old id
+    /// lingers in their mDNS and BLE caches).
+    endpoint: EndpointId,
     events: Events,
     controls: Controls,
     advertising: Option<advertise::Advertising>,
@@ -298,6 +303,7 @@ struct Engine {
 impl Engine {
     fn new(events: Events) -> Self {
         Self {
+            endpoint: EndpointId::random(),
             events,
             controls: Controls::default(),
             advertising: None,
@@ -323,6 +329,7 @@ impl Engine {
                 // frees the port before the new one binds it.
                 self.advertising = None;
                 let config = advertise::Config {
+                    endpoint: self.endpoint,
                     name,
                     visibility,
                     port,
@@ -333,7 +340,8 @@ impl Engine {
             }
             Command::StartDiscovery { wake } => {
                 self.discovery = None;
-                self.discovery = Some(discover::Discovering::start(wake, &self.events).await);
+                self.discovery =
+                    Some(discover::Discovering::start(wake, self.endpoint, &self.events).await);
             }
             Command::StopDiscovery => self.discovery = None,
             Command::Prepare(paths) => {
@@ -352,6 +360,7 @@ impl Engine {
                 let control = self.controls.register(id);
                 let outgoing = transfer::Outgoing {
                     id,
+                    endpoint: self.endpoint,
                     name,
                     device,
                     paths,

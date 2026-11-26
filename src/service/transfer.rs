@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use sendling_connections::{PendingConnection, connect};
+use sendling_connections::{EndpointId, PendingConnection, connect};
 use sendling_share::{Decline, IncomingShare, Progress, SendOutcome, Share, ShareError};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -142,6 +142,7 @@ fn error_chain(err: &dyn std::error::Error) -> String {
 
 pub(super) struct Outgoing {
     pub(super) id: TransferId,
+    pub(super) endpoint: EndpointId,
     pub(super) name: String,
     pub(super) device: Device,
     pub(super) paths: Vec<PathBuf>,
@@ -171,7 +172,7 @@ impl Outgoing {
                 return Outcome::Failed(error_chain(&err));
             }
         }
-        let local = match advertise::local_endpoint(&self.name) {
+        let local = match advertise::local_endpoint(self.endpoint, &self.name) {
             Ok(local) => local,
             Err(err) => return Outcome::Failed(err),
         };

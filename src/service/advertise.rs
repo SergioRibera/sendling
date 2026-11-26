@@ -19,6 +19,7 @@ const NEARBY_REPEAT: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone)]
 pub(super) struct Config {
+    pub(super) endpoint: EndpointId,
     pub(super) name: String,
     pub(super) visibility: Visibility,
     pub(super) port: u16,
@@ -61,7 +62,7 @@ impl Advertising {
             };
         }
 
-        let local = match local_endpoint(&config.name) {
+        let local = match local_endpoint(config.endpoint, &config.name) {
             Ok(local) => local,
             Err(err) => {
                 events.emit(Event::Network(Err(err)));
@@ -119,12 +120,12 @@ impl Advertising {
     }
 }
 
-pub(super) fn local_endpoint(name: &str) -> Result<LocalEndpoint, String> {
+pub(super) fn local_endpoint(id: EndpointId, name: &str) -> Result<LocalEndpoint, String> {
     let info = Advertisement::visible(name, DeviceType::Laptop)
         .map_err(|err| format!("Invalid device name: {err}"))?
         .to_endpoint_info();
     Ok(LocalEndpoint {
-        id: EndpointId::random(),
+        id,
         name: name.to_owned(),
         info,
     })

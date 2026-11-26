@@ -69,6 +69,10 @@ protocol lives in `crates/`, development tools in `tools/`.
   features). Notifications, launch at login and window control have no
   istmo backend yet: an incoming request raises the window instead of
   notifying, and "Open at login" is stored but not registered with the OS.
+- **One endpoint id per process**: every advertisement, BLE announcement
+  and outgoing connection uses it, and discovery skips it. A fresh id per
+  re-advertisement made Android list the computer twice (the old id
+  stays in its mDNS/BLE caches) and the app listed itself.
 - **Settings vs memory**: settings are what the user sets in Settings
   (`settings` namespace, one key each). Memory is what the app remembers
   on its own: Recent, window size, the folder the file dialog last

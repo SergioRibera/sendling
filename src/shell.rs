@@ -173,7 +173,8 @@ impl Controller {
                 .peek()
                 .link
                 .as_ref()
-                .is_none_or(|known| known.link != state.link);
+                // The first reading is not a change: advertising already started.
+                .is_some_and(|known| known.link != state.link);
             let online = state.link != LinkKind::None;
             self.dispatch(Action::Link(state));
             if changed && online {

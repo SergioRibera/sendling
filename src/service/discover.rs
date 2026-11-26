@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 
 use sendling_ble::{BleAdvertiser, BleScanner, FastInit, FastInitType, Heard};
-use sendling_connections::ServiceId;
 use sendling_connections::mdns::{Discovery, DiscoveryEvent};
+use sendling_connections::{EndpointId, ServiceId};
 use sendling_share::{Advertisement, DeviceType};
 
 use super::advertise::{Background, radio_from};
@@ -19,9 +19,15 @@ pub(super) struct Discovering {
 }
 
 impl Discovering {
-    pub(super) async fn start(wake: bool, events: &Events) -> Self {
+    /// `own` is this computer's endpoint: it advertises on the same LAN
+    /// and over the same radio, and is never listed.
+    pub(super) async fn start(wake: bool, own: EndpointId, events: &Events) -> Self {
         let mdns = match Discovery::start(ServiceId::NEARBY_SHARING) {
-            Ok(discovery) => Some(Background(tokio::spawn(browse(discovery, events.clone())))),
+            Ok(discovery) => Some(Background(tokio::spawn(browse(
+                discovery,
+                own,
+                events.clone(),
+            )))),
             Err(err) => {
                 events.emit(Event::Network(Err(format!(
                     "Cannot look for devices: {err}"
@@ -32,7 +38,11 @@ impl Discovering {
         let ble = match BleScanner::start().await {
             Ok(scanner) => {
                 events.emit(Event::Bluetooth(Radio::On));
-                Some(Background(tokio::spawn(listen(scanner, events.clone()))))
+                Some(Background(tokio::spawn(listen(
+                    scanner,
+                    own,
+                    events.clone(),
+                ))))
             }
             Err(err) => {
                 events.emit(Event::Bluetooth(radio_from(&err)));
@@ -55,7 +65,7 @@ impl Discovering {
     }
 }
 
-async fn browse(mut discovery: Discovery, events: Events) {
+async fn browse(mut discovery: Discovery, own: EndpointId, events: Events) {
     // A record resolves again per interface and address family: merge the
     // addresses and report the device again with all of them.
     let mut known: HashMap<String, Device> = HashMap::new();
@@ -63,6 +73,9 @@ async fn browse(mut discovery: Discovery, events: Events) {
     while let Some(event) = discovery.next().await {
         match event {
             DiscoveryEvent::Found(found) => {
+                if found.info.endpoint_id == own {
+                    continue;
+                }
                 let ad = Advertisement::parse(&found.info.endpoint_info).ok();
                 let Some(name) = ad.as_ref().and_then(|ad| ad.name.clone()) else {
                     // Hidden devices carry no name and only accept contacts.
@@ -99,12 +112,15 @@ async fn browse(mut discovery: Discovery, events: Events) {
 }
 
 /// Endpoints heard over Bluetooth before they show up on the LAN.
-async fn listen(mut scanner: BleScanner, events: Events) {
+async fn listen(mut scanner: BleScanner, own: EndpointId, events: Events) {
     let mut reported = std::collections::HashSet::new();
     while let Some(sighting) = scanner.next().await {
         let Heard::Endpoint(endpoint) = sighting.heard else {
             continue;
         };
+        if endpoint.endpoint_id == *own.as_bytes() {
+            continue;
+        }
         let id = String::from_utf8_lossy(&endpoint.endpoint_id).into_owned();
         if !reported.insert(id.clone()) {
             continue;
