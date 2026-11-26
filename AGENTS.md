@@ -30,8 +30,21 @@ protocol lives in `crates/`, development tools in `tools/`.
   Google account + certificate flow (future, uses istmo login).
 - **Bandwidth upgrade offers are ignored**: Nearby stays on the current
   medium when nobody answers.
-- **Received names are sanitised to one component and never overwrite**
-  (`name (n).ext`); `parent_folder` is ignored for now.
+- **Received paths are sanitised component by component and never
+  overwrite** (`name (n).ext`); the sender's `parent_folder` is recreated
+  inside the output directory.
+- **mDNS publishes IPv4 only, on interfaces that reach the LAN**: Android
+  pings the address it holds before dialing and gives up on an IPv6
+  link-local that does not answer yet (seen in logcat as "unreachable via
+  WIFI_LAN"); loopback, container, VM and VPN interfaces are never
+  published. The listener still accepts IPv6.
+- **Nix builds one derivation per crate** (crate2nix, `nix/Cargo.nix`),
+  Windows cross-built from Linux with LLVM against the xwin MSVC SDK;
+  CI pushes every crate to attic `main:main` on `cache.sergioribera.rs`.
+  Regenerate `nix/Cargo.nix` (`just cargo-nix`) whenever `Cargo.lock`
+  changes; CI fails otherwise.
+- **No release workflow yet**: the template's bundling was removed with
+  the app shell; it comes back with the Freya UI.
 
 ## Rejected (do not re-propose)
 
