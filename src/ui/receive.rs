@@ -66,8 +66,20 @@ impl Component for RequestSheet {
         let id = incoming.id;
         let accept = controller.clone();
         let decline = controller.clone();
+        let keys = controller.clone();
         let change = controller;
         let has_files = !request.files.is_empty();
+        let fits = incoming.fits();
+        let space = incoming
+            .available
+            .map(|available| format!(" · {} free", format::bytes(available)))
+            .unwrap_or_default();
+        // Enter accepts (when it fits), Esc declines.
+        let on_key = move |event: Event<KeyboardEventData>| match event.key {
+            Key::Named(NamedKey::Enter) if fits => keys.answer(id, true),
+            Key::Named(NamedKey::Escape) => keys.answer(id, false),
+            _ => {}
+        };
         let kind = device_label(request.device).to_lowercase();
 
         let files =
@@ -158,7 +170,7 @@ impl Component for RequestSheet {
                 .child(
                     rect()
                         .width(Size::flex(1.))
-                        .child(body(format!("Save to {folder}"), &palette)),
+                        .child(body(format!("Save to {folder}{space}"), &palette)),
                 )
                 .child(
                     Btn::new("Change")
@@ -166,10 +178,30 @@ impl Component for RequestSheet {
                         .on_press(move |()| change.pick_save_dir()),
                 )
         });
+        let no_space = (!fits).then(|| {
+            rect()
+                .width(Size::fill())
+                .horizontal()
+                .content(Content::flex())
+                .spacing(space::S2)
+                .padding(space::S3)
+                .corner_radius(radius::MD - 2.)
+                .background(palette.soft(palette.warning))
+                .child(Glyph::hard_drive().view(16., palette.warning))
+                .child(rect().width(Size::flex(1.)).child(text(
+                    format!(
+                        "Not enough space. It needs {}. Choose another folder or decline.",
+                        format::bytes(request.total)
+                    ),
+                    font::size::SM,
+                    palette.text,
+                )))
+        });
 
         // Windows puts the affirmative button first.
         let accept_btn = Btn::new("Accept")
             .primary()
+            .enabled(fits)
             .on_press(move |()| accept.answer(id, true));
         let decline_btn = Btn::new("Decline").on_press(move |()| decline.answer(id, false));
         let buttons = if cfg!(windows) {
@@ -223,6 +255,7 @@ impl Component for RequestSheet {
             .child(files)
             .child(code)
             .maybe_child(destination)
+            .maybe_child(no_space)
             .child(
                 rect()
                     .width(Size::fill())
@@ -232,7 +265,9 @@ impl Component for RequestSheet {
                     .child(buttons),
             );
 
-        sheet(&palette, 440., content).into_element()
+        sheet(&palette, 440., content)
+            .on_global_key_down(on_key)
+            .into_element()
     }
 }
 

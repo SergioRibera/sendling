@@ -160,7 +160,7 @@ pub enum Event {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
     Accept(PathBuf),
-    Decline,
+    Decline(Decline),
 }
 
 /// What the UI asks for.

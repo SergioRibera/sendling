@@ -137,8 +137,20 @@ pub(crate) struct Incoming {
     pub(crate) request: IncomingRequest,
     pub(crate) phase: Phase,
     pub(crate) save_dir: PathBuf,
+    /// Free space where the files would go; `None` until measured.
+    pub(crate) available: Option<u64>,
     /// The result screen was closed; the transfer stays in Recent only.
     pub(crate) dismissed: bool,
+}
+
+impl Incoming {
+    /// Whether the files fit in the free space measured for them; `true`
+    /// until it is measured.
+    #[must_use]
+    pub(crate) fn fits(&self) -> bool {
+        self.available
+            .is_none_or(|available| self.request.total <= available)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -310,6 +322,11 @@ pub(crate) enum Action {
     RememberWindow(WindowSize),
     RememberPickDir(PathBuf),
     Dragging(bool),
+    /// Free space measured for a request.
+    Space {
+        id: TransferId,
+        available: u64,
+    },
     /// Put Recent back as it was before the last Clear or Remove.
     Undo,
     DismissToast(u64),
@@ -453,6 +470,12 @@ impl DataReducer for AppState {
                 self.dragging = dragging;
                 Channel::Page
             }
+            Action::Space { id, available } => {
+                if let Some(incoming) = self.incoming.iter_mut().find(|i| i.id == id) {
+                    incoming.available = Some(available);
+                }
+                Channel::Incoming
+            }
             Action::DismissNearby => {
                 self.nearby_sharing = false;
                 Channel::Status
@@ -534,6 +557,7 @@ impl AppState {
                     request,
                     phase: Phase::Asking,
                     save_dir: self.settings.save_dir.clone(),
+                    available: None,
                     dismissed: false,
                 });
                 Channel::Incoming

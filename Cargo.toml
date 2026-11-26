@@ -125,6 +125,8 @@ istmo-window                   = "0.1.1-alpha.7"
 # The computer name for the default device name (already in the tree
 # through x11rb; Windows and Unix in one call).
 gethostname                    = "1.1"
+# Free space of the folder a request would be saved to.
+fs4.workspace                  = true
 
 # Headless renders of every screen (src/ui/snapshots.rs).
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]

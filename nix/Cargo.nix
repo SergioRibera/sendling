@@ -17563,6 +17563,12 @@ rec {
             features = [ "radio" "icons-lucide" "tray" ];
           }
           {
+            name = "fs4";
+            packageId = "fs4";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
+          }
+          {
             name = "gethostname";
             packageId = "gethostname";
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));

@@ -15,7 +15,8 @@ use istmo_opener::{OpenerClient, SchemePolicy};
 use crate::memory::{Memory, WindowSize};
 use crate::service::{Answer, Command, Device, Event, Service, TransferId, Visibility};
 use crate::settings::{Settings, SettingsStore};
-use crate::state::{Action, AppState, Channel, Page};
+use crate::state::{Action, AppState, Channel, Incoming, Page, Phase};
+use sendling_share::Decline;
 
 pub(crate) type Station = RadioStation<AppState, Channel>;
 
@@ -180,9 +181,39 @@ impl Controller {
     pub(crate) fn apply_event(&self, event: Event) {
         let incoming = matches!(event, Event::Incoming { .. });
         self.dispatch(Action::Engine(event));
+        if incoming {
+            self.measure_requests();
+        }
         // No notification backend yet: a request raises the window.
         if incoming {
             self.show_window();
+        }
+    }
+
+    /// Free space of the save folder for every request still asking, so the
+    /// sheet can say what fits before the user accepts.
+    pub(crate) fn measure_requests(&self) {
+        let dir = self.settings().save_dir;
+        let pending: Vec<TransferId> = self
+            .station
+            .peek()
+            .incoming
+            .iter()
+            .filter(|incoming| incoming.phase == Phase::Asking)
+            .map(|incoming| incoming.id)
+            .collect();
+        if pending.is_empty() {
+            return;
+        }
+        // The folder may not exist yet; it is created on accept.
+        let probe = dir.ancestors().find(|path| path.exists()).unwrap_or(&dir);
+        match fs4::available_space(probe) {
+            Ok(available) => {
+                for id in pending {
+                    self.dispatch(Action::Space { id, available });
+                }
+            }
+            Err(err) => log::warn!("cannot read the free space of {}: {err}", dir.display()),
         }
     }
 
@@ -286,6 +317,7 @@ impl Controller {
         spawn(async move {
             if let Some(folder) = pick_folder("Save received files to", Some(&current)).await {
                 this.update_settings(|settings| settings.save_dir = folder);
+                this.measure_requests();
             }
         });
     }
@@ -326,10 +358,18 @@ impl Controller {
     }
 
     pub(crate) fn answer(&self, id: TransferId, accepted: bool) {
-        let answer = if accepted {
-            Answer::Accept(self.settings().save_dir)
-        } else {
-            Answer::Decline
+        let fits = self
+            .station
+            .peek()
+            .incoming
+            .iter()
+            .find(|incoming| incoming.id == id)
+            .is_none_or(Incoming::fits);
+        let answer = match (accepted, fits) {
+            (true, _) => Answer::Accept(self.settings().save_dir),
+            // Quick Share shows the sender why: there is no room here.
+            (false, false) => Answer::Decline(Decline::NotEnoughSpace),
+            (false, true) => Answer::Decline(Decline::Rejected),
         };
         self.dispatch(Action::Answer { id, accepted });
         self.service.send(Command::Answer { id, answer });
