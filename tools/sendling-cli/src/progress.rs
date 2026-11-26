@@ -7,6 +7,8 @@ use sendling_share::Progress;
 
 /// Redraws are throttled; a fast LAN delivers thousands of chunks a second.
 const REDRAW_EVERY: Duration = Duration::from_millis(200);
+/// Seconds of transfer before a rate is shown.
+const MIN_RATE_WINDOW: f64 = 0.5;
 
 #[derive(Debug, Default)]
 pub(crate) struct ProgressLine {
@@ -29,20 +31,25 @@ impl ProgressLine {
             return;
         }
         self.last_draw = Some(now);
-        let elapsed = now.duration_since(started).as_secs_f64().max(f64::EPSILON);
-        #[expect(
-            clippy::cast_precision_loss,
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "display only"
-        )]
-        let rate = (progress.transferred as f64 / elapsed) as u64;
+        let elapsed = now.duration_since(started).as_secs_f64();
+        // The first chunks arrive before a rate means anything.
+        let rate = if elapsed < MIN_RATE_WINDOW {
+            "…".to_owned()
+        } else {
+            #[expect(
+                clippy::cast_precision_loss,
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "display only"
+            )]
+            let per_second = (progress.transferred as f64 / elapsed) as u64;
+            format!("{}/s", bytes(per_second))
+        };
         eprint!(
-            "\r  {:>5.1}%  {} / {}  {}/s   ",
+            "\r  {:>5.1}%  {} / {}  {rate}   ",
             progress.fraction() * 100.0,
             bytes(progress.transferred),
             bytes(progress.total),
-            bytes(rate)
         );
         let _ = std::io::stderr().flush();
     }
