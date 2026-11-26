@@ -1,0 +1,40 @@
+syntax = "proto2";
+
+package location.nearby.mediums;
+
+option java_package = "com.google.location.nearby.mediums.proto";
+option optimize_for = SPEED;
+
+enum SocketVersion {
+  UNKNOWN_SOCKET_VERSION = 0;
+  V1 = 1;
+  V2 = 2;
+}
+
+message SocketControlFrame {
+  enum ControlFrameType {
+    UNKNOWN_CONTROL_FRAME_TYPE = 0;
+    INTRODUCTION = 1;
+    DISCONNECTION = 2;
+    PACKET_ACKNOWLEDGEMENT = 3;
+  }
+  optional .location.nearby.mediums.SocketControlFrame.ControlFrameType type = 1;
+  optional .location.nearby.mediums.IntroductionFrame introduction = 2;
+  optional .location.nearby.mediums.DisconnectionFrame disconnection = 3;
+  optional .location.nearby.mediums.PacketAcknowledgementFrame packet_acknowledgement = 4;
+}
+
+message IntroductionFrame {
+  optional bytes service_id_hash = 1;
+  optional .location.nearby.mediums.SocketVersion socket_version = 2;
+  optional string service_id_hash_salt = 3;
+}
+
+message DisconnectionFrame {
+  optional bytes service_id_hash = 1;
+}
+
+message PacketAcknowledgementFrame {
+  optional bytes service_id_hash = 1;
+  optional int32 received_size = 2;
+}

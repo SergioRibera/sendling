@@ -1,0 +1,129 @@
+syntax = "proto2";
+
+package securegcm;
+
+
+option java_package = "com.google.security.cryptauth.lib.securegcm";
+option optimize_for = SPEED;
+
+enum AppleDeviceDiagonalMils {
+  APPLE_PHONE = 4000;
+  APPLE_PAD = 7900;
+}
+
+enum DeviceType {
+  UNKNOWN = 0;
+  ANDROID = 1;
+  CHROME = 2;
+  IOS = 3;
+  BROWSER = 4;
+  OSX = 5;
+}
+
+enum SoftwareFeature {
+  UNKNOWN_FEATURE = 0;
+  BETTER_TOGETHER_HOST = 1;
+  BETTER_TOGETHER_CLIENT = 2;
+  EASY_UNLOCK_HOST = 3;
+  EASY_UNLOCK_CLIENT = 4;
+  MAGIC_TETHER_HOST = 5;
+  MAGIC_TETHER_CLIENT = 6;
+  SMS_CONNECT_HOST = 7;
+  SMS_CONNECT_CLIENT = 8;
+}
+
+enum InvocationReason {
+  REASON_UNKNOWN = 0;
+  REASON_INITIALIZATION = 1;
+  REASON_PERIODIC = 2;
+  REASON_SLOW_PERIODIC = 3;
+  REASON_FAST_PERIODIC = 4;
+  REASON_EXPIRATION = 5;
+  REASON_FAILURE_RECOVERY = 6;
+  REASON_NEW_ACCOUNT = 7;
+  REASON_CHANGED_ACCOUNT = 8;
+  REASON_FEATURE_TOGGLED = 9;
+  REASON_SERVER_INITIATED = 10;
+  REASON_ADDRESS_CHANGE = 11;
+  REASON_SOFTWARE_UPDATE = 12;
+  REASON_MANUAL = 13;
+  REASON_CUSTOM_KEY_INVALIDATION = 14;
+  REASON_PROXIMITY_PERIODIC = 15;
+}
+
+enum Type {
+  ENROLLMENT = 0;
+  TICKLE = 1;
+  TX_REQUEST = 2;
+  TX_REPLY = 3;
+  TX_SYNC_REQUEST = 4;
+  TX_SYNC_RESPONSE = 5;
+  TX_PING = 6;
+  DEVICE_INFO_UPDATE = 7;
+  TX_CANCEL_REQUEST = 8;
+  PROXIMITYAUTH_PAIRING = 10;
+  GCMV1_IDENTITY_ASSERTION = 11;
+  DEVICE_TO_DEVICE_RESPONDER_HELLO_PAYLOAD = 12;
+  DEVICE_TO_DEVICE_MESSAGE = 13;
+  DEVICE_PROXIMITY_CALLBACK = 14;
+  UNLOCK_KEY_SIGNED_CHALLENGE = 15;
+  LOGIN_NOTIFICATION = 101;
+}
+
+message GcmDeviceInfo {
+  optional fixed64 android_device_id = 1;
+  optional bytes gcm_registration_id = 102;
+  optional bytes apn_registration_id = 202;
+  optional bool notification_enabled = 203 [default = true];
+  optional string bluetooth_mac_address = 302;
+  optional bytes device_master_key_hash = 103;
+  required bytes user_public_key = 4;
+  optional string device_model = 7;
+  optional string locale = 8;
+  optional bytes key_handle = 9;
+  optional int64 counter = 12 [default = 0];
+  optional string device_os_version = 13;
+  optional int64 device_os_version_code = 14;
+  optional string device_os_release = 15;
+  optional string device_os_codename = 16;
+  optional string device_software_version = 17;
+  optional int64 device_software_version_code = 18;
+  optional string device_software_package = 19;
+  optional int32 device_display_diagonal_mils = 22;
+  optional int32 device_authzen_version = 24;
+  optional bytes long_device_id = 29;
+  optional string device_manufacturer = 31;
+  optional .securegcm.DeviceType device_type = 32 [default = ANDROID];
+  optional bool using_secure_screenlock = 400 [default = false];
+  optional bool auto_unlock_screenlock_supported = 401 [default = false];
+  optional bool auto_unlock_screenlock_enabled = 402 [default = false];
+  optional bool bluetooth_radio_supported = 403 [default = false];
+  optional bool bluetooth_radio_enabled = 404 [default = false];
+  optional bool mobile_data_supported = 405 [default = false];
+  optional bool tethering_supported = 406 [default = false];
+  optional bool ble_radio_supported = 407 [default = false];
+  optional bool pixel_experience = 408 [default = false];
+  optional bool arc_plus_plus = 409 [default = false];
+  optional bool is_screenlock_state_flaky = 410 [default = false];
+  repeated .securegcm.SoftwareFeature supported_software_features = 411;
+  repeated .securegcm.SoftwareFeature enabled_software_features = 412;
+  optional bytes enrollment_session_id = 1000;
+  optional string oauth_token = 1001;
+}
+
+message GcmMetadata {
+  required .securegcm.Type type = 1;
+  optional int32 version = 2 [default = 0];
+}
+
+message Tickle {
+  optional fixed64 expiry_time = 1;
+}
+
+message LoginNotificationInfo {
+  optional fixed64 creation_time = 2;
+  optional string email = 3;
+  optional string host = 4;
+  optional string source = 5;
+  optional string event_type = 6;
+}

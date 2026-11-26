@@ -1,0 +1,40 @@
+syntax = "proto2";
+
+package securegcm;
+
+import "java/com/google/security/cryptauth/lib/securemessage/securemessage.proto";
+
+option java_package = "com.google.security.cryptauth.lib.securegcm";
+option optimize_for = SPEED;
+
+enum Curve {
+  ED_25519 = 1;
+}
+
+message DeviceToDeviceMessage {
+  optional bytes message = 1;
+  optional int32 sequence_number = 2;
+}
+
+message InitiatorHello {
+  optional .securemessage.GenericPublicKey public_dh_key = 1;
+  optional int32 protocol_version = 2 [default = 0];
+}
+
+message ResponderHello {
+  optional .securemessage.GenericPublicKey public_dh_key = 1;
+  optional int32 protocol_version = 2 [default = 0];
+}
+
+message EcPoint {
+  required .securegcm.Curve curve = 1;
+  required bytes x = 2;
+  required bytes y = 3;
+}
+
+message SpakeHandshakeMessage {
+  optional int32 flow_number = 1;
+  optional .securegcm.EcPoint ec_point = 2;
+  optional bytes hash_value = 3;
+  optional bytes payload = 4;
+}
