@@ -4,7 +4,7 @@ use freya::prelude::*;
 use freya::radio::use_radio;
 
 use super::format;
-use super::theme::{font, radius, space, use_palette};
+use super::theme::{Palette, font, radius, space, use_palette};
 use super::widgets::{Btn, Glyph, IconBtn, caption, plain_tile, text, tile};
 use crate::controller::Controller;
 use crate::state::{Action, AppState, Channel, RecentEntry, RecentKind};
@@ -231,36 +231,211 @@ impl Component for RecentRow {
                 actions
             }
         };
-        let remove = controller;
-        let id = entry.id;
+        let mut menu = use_state(|| false);
+        let mut hovered = use_state(|| false);
+        let menu_open = *menu.read();
+        let entries = context_actions(entry, &controller, menu);
 
         rect()
             .width(Size::fill())
-            .horizontal()
-            .content(Content::flex())
-            .spacing(space::S4)
-            .padding((space::S2 + 2., 0.))
-            .border(Border::bottom(palette.border, 1.))
-            .cross_align(Alignment::Center)
-            .on_secondary_down(move |_| remove.dispatch(Action::RemoveRecent(id)))
-            .child(plain_tile(glyph, &palette))
             .child(
                 rect()
-                    .width(Size::flex(1.))
-                    .spacing(space::S1)
-                    .child(
-                        text(entry.title.clone(), font::size::SM + 1., palette.text)
-                            .max_lines(1)
-                            .text_overflow(TextOverflow::Ellipsis),
-                    )
-                    .child(caption(detail, &palette)),
-            )
-            .child(
-                rect()
+                    .width(Size::fill())
                     .horizontal()
                     .content(Content::flex())
-                    .spacing(space::S1)
-                    .children(actions),
+                    .spacing(space::S4)
+                    .padding((space::S2 + 2., space::S2))
+                    .corner_radius(radius::MD - 2.)
+                    .background(if *hovered.read() || menu_open {
+                        palette.hover()
+                    } else {
+                        Color::TRANSPARENT
+                    })
+                    .border(Border::bottom(palette.border, 1.))
+                    .cross_align(Alignment::Center)
+                    .a11y_focusable(true)
+                    .on_pointer_enter(move |_| hovered.set(true))
+                    .on_pointer_leave(move |_| hovered.set(false))
+                    // Right click, or Shift+F10 / the menu key on the focused row.
+                    .on_secondary_down(move |_| menu.set(true))
+                    .on_key_down(move |event: Event<KeyboardEventData>| {
+                        let shift_f10 =
+                            event.modifiers.shift() && event.key == Key::Named(NamedKey::F10);
+                        if shift_f10 || event.key == Key::Named(NamedKey::ContextMenu) {
+                            menu.set(true);
+                        }
+                    })
+                    .child(plain_tile(glyph, &palette))
+                    .child(
+                        rect()
+                            .width(Size::flex(1.))
+                            .spacing(space::S1)
+                            .child(
+                                text(entry.title.clone(), font::size::SM + 1., palette.text)
+                                    .max_lines(1)
+                                    .text_overflow(TextOverflow::Ellipsis),
+                            )
+                            .child(caption(detail, &palette)),
+                    )
+                    .child(
+                        rect()
+                            .horizontal()
+                            .content(Content::flex())
+                            .spacing(space::S1)
+                            .children(actions),
+                    ),
             )
+            .maybe_child(menu_open.then(|| context_menu(entries, menu, &palette)))
+    }
+}
+
+/// One action of a Recent row's menu.
+struct MenuEntry {
+    glyph: Glyph,
+    label: &'static str,
+    run: Box<dyn FnMut()>,
+}
+
+/// What the menu of `entry` offers; each closes the menu when run.
+fn context_actions(
+    entry: &RecentEntry,
+    controller: &Controller,
+    mut menu: State<bool>,
+) -> Vec<MenuEntry> {
+    let mut entries = Vec::new();
+    let mut push = |glyph: Glyph, label: &'static str, mut action: Box<dyn FnMut()>| {
+        entries.push(MenuEntry {
+            glyph,
+            label,
+            run: Box::new(move || {
+                menu.set(false);
+                action();
+            }),
+        });
+    };
+    match &entry.kind {
+        RecentKind::Received { files } => {
+            if let Some(first) = files.first().cloned() {
+                let show = controller.clone();
+                let folder = first.clone();
+                push(
+                    Glyph::folder(),
+                    "Show in folder",
+                    Box::new(move || show.show_in_folder(&folder)),
+                );
+                if files.len() == 1 {
+                    let open = controller.clone();
+                    push(
+                        Glyph::external_link(),
+                        "Open",
+                        Box::new(move || open.open(&first.to_string_lossy())),
+                    );
+                }
+            }
+        }
+        RecentKind::Sent => {}
+        RecentKind::Text(text) => {
+            if format::is_link(text) {
+                let open = controller.clone();
+                let link = text.clone();
+                push(
+                    Glyph::external_link(),
+                    "Open link",
+                    Box::new(move || open.open(&link)),
+                );
+            }
+            let copied = text.clone();
+            push(
+                Glyph::copy(),
+                "Copy",
+                Box::new(move || Controller::copy(copied.clone())),
+            );
+        }
+    }
+    let remove = controller.clone();
+    let id = entry.id;
+    push(
+        Glyph::x(),
+        "Remove from Recent",
+        Box::new(move || remove.dispatch(Action::RemoveRecent(id))),
+    );
+    entries
+}
+
+/// The menu under a Recent row, over a backdrop that closes it.
+fn context_menu(entries: Vec<MenuEntry>, mut menu: State<bool>, palette: &Palette) -> Rect {
+    rect()
+        .width(Size::fill())
+        .height(Size::px(0.))
+        .child(
+            rect()
+                .position(Position::new_global().top(0.).left(0.))
+                .width(Size::window_percent(100.))
+                .height(Size::window_percent(100.))
+                .layer(Layer::Overlay)
+                .on_press(move |_| menu.set(false))
+                .on_global_key_down(move |event: Event<KeyboardEventData>| {
+                    if event.key == Key::Named(NamedKey::Escape) {
+                        menu.set(false);
+                    }
+                }),
+        )
+        .child(
+            rect()
+                .position(Position::new_absolute().top(-space::S2).right(0.))
+                .layer(Layer::Overlay)
+                .width(Size::px(208.))
+                .padding(space::S1)
+                .corner_radius(radius::MD)
+                .background(palette.raised)
+                .border(Border::new().fill(palette.border).width(1.))
+                .shadow((0., 8., 24., 0., (0, 0, 0, 40)))
+                .children(entries.into_iter().map(|entry| {
+                    let MenuEntry {
+                        glyph,
+                        label,
+                        mut run,
+                    } = entry;
+                    MenuRow {
+                        glyph,
+                        label,
+                        on_press: EventHandler::new(move |()| run()),
+                    }
+                    .into_element()
+                })),
+        )
+}
+
+#[derive(PartialEq)]
+struct MenuRow {
+    glyph: Glyph,
+    label: &'static str,
+    on_press: EventHandler<()>,
+}
+
+impl Component for MenuRow {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let mut hovered = use_state(|| false);
+        let on_press = self.on_press.clone();
+        rect()
+            .width(Size::fill())
+            .horizontal()
+            .cross_align(Alignment::Center)
+            .spacing(space::S3)
+            .padding((space::S2, space::S3))
+            .corner_radius(radius::SM)
+            .background(if *hovered.read() {
+                palette.hover()
+            } else {
+                Color::TRANSPARENT
+            })
+            .a11y_role(AccessibilityRole::MenuItem)
+            .a11y_focusable(true)
+            .on_pointer_enter(move |_| hovered.set(true))
+            .on_pointer_leave(move |_| hovered.set(false))
+            .on_press(move |_| on_press.call(()))
+            .child(self.glyph.clone().view(16., palette.text))
+            .child(text(self.label, font::size::SM, palette.text))
     }
 }

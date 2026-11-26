@@ -128,6 +128,7 @@ pub(crate) fn app() -> impl IntoElement {
         .maybe_child(asking_quit.then(|| QuitDialog {
             on_close: EventHandler::new(move |()| close_quit.dispatch(Action::AskQuit(false))),
         }))
+        .child(ToastBar)
 }
 
 /// The page on the right.
@@ -296,5 +297,69 @@ impl Component for QuitDialog {
                         ),
                 ),
         )
+    }
+}
+
+/// How long a toast stays before it goes away on its own.
+const TOAST_DURATION: std::time::Duration = std::time::Duration::from_secs(6);
+
+/// The message at the bottom of the window, with Undo when it has one.
+#[derive(PartialEq)]
+struct ToastBar;
+
+impl Component for ToastBar {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let radio = use_radio::<AppState, Channel>(Channel::Toast);
+        let toast = radio.read().toast.clone();
+        let mut shown = use_state(|| None::<u64>);
+        // Each new toast gets its own timer; an older one never closes it.
+        if let Some(toast) = &toast
+            && *shown.peek() != Some(toast.id)
+        {
+            shown.set(Some(toast.id));
+            let id = toast.id;
+            let expire = controller.clone();
+            spawn(async move {
+                tokio::time::sleep(TOAST_DURATION).await;
+                expire.dispatch(Action::DismissToast(id));
+            });
+        }
+        let Some(toast) = toast else {
+            return rect().into_element();
+        };
+        let undo = controller.clone();
+        let close = controller;
+        let id = toast.id;
+        rect()
+            .position(Position::new_global().bottom(space::S6).left(0.))
+            .width(Size::window_percent(100.))
+            .layer(Layer::Overlay)
+            .horizontal()
+            .main_align(Alignment::Center)
+            .child(
+                rect()
+                    .horizontal()
+                    .cross_align(Alignment::Center)
+                    .spacing(space::S3)
+                    .padding((space::S2, space::S2, space::S2, space::S4))
+                    .corner_radius(theme::radius::MD)
+                    // Inverse of the window, like the OS toasts.
+                    .background(palette.text)
+                    .shadow((0., 8., 24., 0., (0, 0, 0, 50)))
+                    .child(text(toast.message, font::size::SM, palette.bg))
+                    .maybe_child(toast.undo.is_some().then(|| {
+                        Btn::new("Undo")
+                            .ghost()
+                            .on_press(move |()| undo.dispatch(Action::Undo))
+                    }))
+                    .maybe_child(toast.undo.is_none().then(|| {
+                        Btn::new("Close")
+                            .ghost()
+                            .on_press(move |()| close.dispatch(Action::DismissToast(id)))
+                    })),
+            )
+            .into_element()
     }
 }

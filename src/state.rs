@@ -37,6 +37,10 @@ pub(crate) enum Channel {
     /// A transfer ended and landed in Recent.
     OutgoingDone,
     IncomingDone,
+    /// The message at the bottom.
+    Toast,
+    /// Recent changed and a toast offers Undo.
+    RecentToast,
     /// Notifies nobody: the state changes under it, then the channel the
     /// reducer picked is notified.
     Quiet,
@@ -48,6 +52,7 @@ impl RadioChannel<AppState> for Channel {
             Self::Flow => vec![self, Self::Outgoing, Self::Draft, Self::Page],
             Self::OutgoingDone => vec![self, Self::Outgoing, Self::Recent],
             Self::IncomingDone => vec![self, Self::Incoming, Self::Recent],
+            Self::RecentToast => vec![self, Self::Recent, Self::Toast],
             Self::Quiet => Vec::new(),
             Self::Settings
             | Self::Status
@@ -56,7 +61,8 @@ impl RadioChannel<AppState> for Channel {
             | Self::Draft
             | Self::Outgoing
             | Self::Incoming
-            | Self::Recent => vec![self],
+            | Self::Recent
+            | Self::Toast => vec![self],
         }
     }
 }
@@ -193,6 +199,17 @@ pub(crate) struct AppState {
     pub(crate) devices_rev: u64,
     /// Files hover over the window (from Freya or istmo-dnd).
     pub(crate) dragging: bool,
+    /// The message at the bottom of the window, with what Undo restores.
+    pub(crate) toast: Option<Toast>,
+}
+
+/// A short message with an optional Undo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Toast {
+    pub(crate) id: u64,
+    pub(crate) message: String,
+    /// Recent as it was before the change Undo reverts.
+    pub(crate) undo: Option<Vec<RecentEntry>>,
 }
 
 impl AppState {
@@ -223,6 +240,7 @@ impl AppState {
             recent_rev: 0,
             devices_rev: 0,
             dragging: false,
+            toast: None,
         }
     }
 
@@ -285,6 +303,9 @@ pub(crate) enum Action {
     RememberWindow(WindowSize),
     RememberPickDir(PathBuf),
     Dragging(bool),
+    /// Put Recent back as it was before the last Clear or Remove.
+    Undo,
+    DismissToast(u64),
     /// Re-render the visibility countdown.
     Tick,
 }
@@ -388,14 +409,30 @@ impl DataReducer for AppState {
                 Channel::Incoming
             }
             Action::RemoveRecent(id) => {
+                let before = self.recent.clone();
                 self.recent.retain(|entry| entry.id != id);
                 self.recent_rev += 1;
-                Channel::Recent
+                self.show_toast("Removed from Recent".to_owned(), Some(before));
+                Channel::RecentToast
             }
             Action::ClearRecent => {
-                self.recent.clear();
+                let before = std::mem::take(&mut self.recent);
                 self.recent_rev += 1;
-                Channel::Recent
+                self.show_toast("Recent cleared".to_owned(), Some(before));
+                Channel::RecentToast
+            }
+            Action::Undo => {
+                if let Some(recent) = self.toast.take().and_then(|toast| toast.undo) {
+                    self.recent = recent;
+                    self.recent_rev += 1;
+                }
+                Channel::RecentToast
+            }
+            Action::DismissToast(id) => {
+                if self.toast.as_ref().is_some_and(|toast| toast.id == id) {
+                    self.toast = None;
+                }
+                Channel::Toast
             }
             Action::Dragging(dragging) => {
                 if self.dragging == dragging {
@@ -534,6 +571,11 @@ impl AppState {
             }
             _ => ChannelSelection::Select(Channel::Incoming),
         }
+    }
+
+    fn show_toast(&mut self, message: String, undo: Option<Vec<RecentEntry>>) {
+        let id = self.toast.as_ref().map_or(0, |toast| toast.id + 1);
+        self.toast = Some(Toast { id, message, undo });
     }
 
     fn push_recent(&mut self, entry: RecentEntry) {
