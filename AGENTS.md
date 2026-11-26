@@ -43,6 +43,13 @@ protocol lives in `crates/`, development tools in `tools/`.
   CI pushes every crate to attic `main:main` on `cache.sergioribera.rs`.
   Regenerate `nix/Cargo.nix` (`just cargo-nix`) whenever `Cargo.lock`
   changes; CI fails otherwise.
+- **BLE is for discovery and wake-up only**: Fast Init (`0xFE2C`) and the
+  endpoint advertisement (`0xFEF3`, regular form with the name over
+  extended advertising, fast form when that is missing) carry the same
+  endpoint id as mDNS; the connection always goes over Wi-Fi LAN.
+  Verified: Android logs our regular advertisement, and we hear the
+  tablet's.
+  macOS cannot advertise service data (Apple restriction), only scan.
 - **No release workflow yet**: the template's bundling was removed with
   the app shell; it comes back with the Freya UI.
 
