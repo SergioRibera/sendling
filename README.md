@@ -112,24 +112,8 @@ over Bluetooth. Add `RUST_LOG=sendling=debug` to see every protocol step.
     ├──────────────────────────────────────────────►│
 ```
 
-The wire schemas live in `crates/sendling-proto/proto/`.
-
-## Repository
-
-```
-crates/
-  sendling-proto        wire schemas (prost, no protoc needed)
-  sendling-ukey2        UKEY2 handshake + encrypted D2D channel
-  sendling-connections  Nearby Connections over Wi-Fi LAN, mDNS
-  sendling-share        Quick Share sessions: PIN, offers, transfers
-  sendling-ble          Fast Initiation and endpoint advertisements over BLE
-  sendling-tokens       design tokens (generated from tokens.json)
-tools/sendling-cli      development CLI
-src/                    desktop app shell (istmo; UI to come)
-design/logo/            logo kit, icons and usage guide
-```
-
-Decisions and their reasons live in [`AGENTS.md`](AGENTS.md).
+The wire schemas live in `crates/sendling-proto/proto/`. Decisions and
+their reasons live in [`AGENTS.md`](AGENTS.md).
 
 ## Development
 
