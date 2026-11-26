@@ -241,6 +241,17 @@ async fn handle_incoming(
         println!("Declined: nothing here can be received.");
         return Ok(());
     }
+    let space = share.space(&options.out).await?;
+    if !space.fits() {
+        share.decline(Decline::NotEnoughSpace).await?;
+        println!(
+            "Declined: it needs {}, only {} free in {}.",
+            progress::bytes(space.needed),
+            progress::bytes(space.available),
+            options.out.display()
+        );
+        return Ok(());
+    }
 
     if !options.answer_delay.is_zero() {
         println!("Answering in {:?}…", options.answer_delay);

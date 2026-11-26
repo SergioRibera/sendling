@@ -23,6 +23,8 @@ aes                = "0.9"
 base64             = "0.23"
 cbc                = { version = "0.2", features = ["alloc"] }
 clap               = { version = "4.6", features = ["derive", "env"] }
+# Free space of the receiving disk, on every OS.
+fs4                = { version = "1.1", default-features = false }
 hkdf               = "0.13"
 hmac               = "0.13"
 mdns-sd            = "0.22"

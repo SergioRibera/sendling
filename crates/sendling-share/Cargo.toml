@@ -10,14 +10,16 @@ repository.workspace   = true
 publish                = false
 
 [dependencies]
+fs4.workspace                  = true
 rand.workspace                 = true
 sendling-connections.workspace = true
 sendling-proto.workspace       = true
 thiserror.workspace            = true
-tokio                          = { workspace = true, features = ["fs", "io-util", "time"] }
+tokio                          = { workspace = true, features = ["fs", "io-util", "rt", "time"] }
 tracing.workspace              = true
 
 [dev-dependencies]
+fs4.workspace = true
 tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "time"] }
 
 [lints]

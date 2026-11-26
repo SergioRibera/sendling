@@ -21,6 +21,14 @@ pub enum ShareError {
     Canceled,
     #[error("the transfer was canceled here")]
     CanceledLocally,
+    #[error("not enough space: the share needs {needed} bytes, {available} are free")]
+    NotEnoughSpace { needed: u64, available: u64 },
+    #[error("cannot read the free space of {path}")]
+    FreeSpace {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
     #[error("cannot create {path}")]
     CreateFile {
         path: PathBuf,

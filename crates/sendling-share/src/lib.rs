@@ -22,6 +22,6 @@ mod transfer;
 
 pub use advertisement::{Advertisement, AdvertisementError, DeviceType};
 pub use error::ShareError;
-pub use receive::{IncomingShare, Offer, OfferedFile, OfferedText, Received, receive};
+pub use receive::{IncomingShare, Offer, OfferedFile, OfferedText, Received, Space, receive};
 pub use send::{FileToSend, SendOutcome, Share, send};
 pub use transfer::{Decline, Progress};

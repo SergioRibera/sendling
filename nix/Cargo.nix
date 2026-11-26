@@ -2636,6 +2636,40 @@ rec {
           "default" = [ "std" ];
         };
       };
+      "fs4" = rec {
+        crateName = "fs4";
+        version = "1.1.0";
+        edition = "2021";
+        sha256 = "1mfzy7kz6bdpszzn2vs4g90ylqx11kb8k74fz286453wns9fswky";
+        authors = [
+          "Dan Burkert <dan@danburkert.com>"
+          "Al Liu <scygliu1@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "rustix";
+            packageId = "rustix";
+            target = { target, features }: (!(target."windows" or false));
+            features = [ "fs" ];
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.61.2";
+            target = { target, features }: (target."windows" or false);
+            features = [ "Win32_Foundation" "Win32_Storage_FileSystem" "Win32_System_IO" ];
+          }
+        ];
+        features = {
+          "async-std" = [ "dep:async-std" ];
+          "default" = [ "sync" ];
+          "fs-err2" = [ "dep:fs-err2" "fs-err2/io_safety" ];
+          "fs-err2-tokio" = [ "fs-err2" "fs-err2/tokio" ];
+          "fs-err3" = [ "dep:fs-err3" ];
+          "fs-err3-tokio" = [ "fs-err3" "fs-err3/tokio" ];
+          "smol" = [ "dep:smol" ];
+          "tokio" = [ "dep:tokio" ];
+        };
+      };
       "futures-core" = rec {
         crateName = "futures-core";
         version = "0.3.34";
@@ -7143,6 +7177,11 @@ rec {
         ];
         dependencies = [
           {
+            name = "fs4";
+            packageId = "fs4";
+            usesDefaultFeatures = false;
+          }
+          {
             name = "rand";
             packageId = "rand";
           }
@@ -7162,7 +7201,7 @@ rec {
             name = "tokio";
             packageId = "tokio";
             usesDefaultFeatures = false;
-            features = [ "fs" "io-util" "time" ];
+            features = [ "fs" "io-util" "rt" "time" ];
           }
           {
             name = "tracing";
@@ -7170,6 +7209,11 @@ rec {
           }
         ];
         devDependencies = [
+          {
+            name = "fs4";
+            packageId = "fs4";
+            usesDefaultFeatures = false;
+          }
           {
             name = "tokio";
             packageId = "tokio";

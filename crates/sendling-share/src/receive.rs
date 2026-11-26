@@ -175,23 +175,48 @@ impl IncomingShare {
         &self.offer
     }
 
+    /// What the share needs and what the disk holding `directory` has free,
+    /// to warn before asking the user.
+    ///
+    /// # Errors
+    /// The free space cannot be read.
+    pub async fn space(&self, directory: &Path) -> Result<Space, ShareError> {
+        Ok(Space {
+            needed: self.offer.total_size(),
+            available: available_space(directory).await?,
+        })
+    }
+
     /// Accept: create every offered file under `directory`, inside the
     /// sender's folders (never overwriting; a numbered name is picked
     /// instead), receive them and the texts, then disconnect.
+    ///
+    /// When the share does not fit on the disk it is declined with
+    /// `NOT_ENOUGH_SPACE` instead, as Quick Share does.
     ///
     /// `on_progress` gets the bytes received after each chunk; resolving
     /// `cancel` stops the transfer and tells the sender.
     ///
     /// # Errors
-    /// A file cannot be created or written, the sender cancels or
-    /// disconnects, stalls for a minute, or `cancel` resolves. Partial files
-    /// are removed in every case.
+    /// The share does not fit ([`ShareError::NotEnoughSpace`]), a file
+    /// cannot be created or written, the sender cancels or disconnects,
+    /// stalls for a minute, or `cancel` resolves. Partial files are removed
+    /// in every case.
     pub async fn accept(
         mut self,
         directory: &Path,
         mut on_progress: impl FnMut(Progress),
         cancel: impl Future<Output = ()>,
     ) -> Result<Received, ShareError> {
+        let space = self.space(directory).await?;
+        if !space.fits() {
+            self.decline(Decline::NotEnoughSpace).await?;
+            return Err(ShareError::NotEnoughSpace {
+                needed: space.needed,
+                available: space.available,
+            });
+        }
+
         let mut targets = HashMap::new();
         for offered in &self.offer.files {
             let folder = target_folder(directory, offered.parent_folder.as_deref());
@@ -369,6 +394,42 @@ async fn write_chunk(
         received.files.push(path);
     }
     Ok(true)
+}
+
+/// Bytes a share needs against bytes free where it would be saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Space {
+    pub needed: u64,
+    pub available: u64,
+}
+
+impl Space {
+    #[must_use]
+    pub const fn fits(self) -> bool {
+        self.needed <= self.available
+    }
+}
+
+/// Free space for an unprivileged user on the disk holding `directory`.
+/// The directory may not exist yet: its closest existing ancestor is on
+/// the same disk.
+async fn available_space(directory: &Path) -> Result<u64, ShareError> {
+    let mut probe = directory.to_owned();
+    while !tokio::fs::try_exists(&probe).await.unwrap_or(false) {
+        if !probe.pop() {
+            probe = PathBuf::from(".");
+            break;
+        }
+    }
+    let path = probe.clone();
+    tokio::task::spawn_blocking(move || fs4::available_space(&path))
+        .await
+        .map_err(|join| std::io::Error::other(join.to_string()))
+        .and_then(|space| space)
+        .map_err(|source| ShareError::FreeSpace {
+            path: probe,
+            source,
+        })
 }
 
 /// `directory` joined with every safe component of the sender's folder.

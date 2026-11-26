@@ -228,3 +228,38 @@ async fn sender_cancel_reaches_the_receiver() {
     ));
     assert!(std::fs::read_dir(&target_dir).unwrap().next().is_none());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_share_larger_than_the_disk_is_declined_for_space() {
+    let source_dir = scratch("space-src");
+    let target_dir = scratch("space-dst");
+    // Sparse: claims more than the disk has free without using it.
+    let free = fs4::available_space(&target_dir).unwrap();
+    let path = source_dir.join("too-big.bin");
+    std::fs::File::create(&path)
+        .unwrap()
+        .set_len(free + (1 << 30))
+        .unwrap();
+    let mut share = Share::default();
+    share.add_path(&path).await.unwrap();
+
+    let receiver_dir = target_dir.clone();
+    let (connection, receiver) = pair(|share| async move {
+        let space = share.space(&receiver_dir).await.unwrap();
+        let accepted = share.accept(&receiver_dir, |_| {}, pending()).await;
+        (space, accepted)
+    })
+    .await;
+    let outcome = send(connection, &share, |_| {}, |_| {}, pending())
+        .await
+        .unwrap();
+    let (space, accepted) = receiver.await.unwrap();
+
+    assert!(!space.fits());
+    assert!(matches!(accepted, Err(ShareError::NotEnoughSpace { .. })));
+    assert!(matches!(
+        outcome,
+        SendOutcome::Declined(Decline::NotEnoughSpace)
+    ));
+    assert!(std::fs::read_dir(&target_dir).unwrap().next().is_none());
+}
