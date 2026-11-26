@@ -2105,6 +2105,7 @@ dependencies = [
  "sendling-proto",
  "sendling-ukey2",
  "sha2",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

@@ -16,15 +16,15 @@ use std::time::Duration;
 use clap::{Parser, Subcommand};
 use sendling_connections::mdns::{Advertiser, Discovery, DiscoveryEvent, MdnsError};
 use sendling_connections::{
-    ConnectionError, EndpointId, LocalEndpoint, ServiceId, ServiceInfoError, WifiLanServiceInfo,
-    accept, connect,
+    ConnectionError, EndpointId, LanListener, LocalEndpoint, ServiceId, ServiceInfoError,
+    WifiLanServiceInfo, accept, connect,
 };
 use sendling_share::{
     Advertisement, AdvertisementError, DeviceType, FileToSend, SendOutcome, ShareError, receive,
     send,
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpStream;
 
 #[derive(Debug, Parser)]
 #[command(version, about = "Quick Share compatible transfers from the terminal")]
@@ -129,10 +129,8 @@ fn local_endpoint(name: &str) -> Result<LocalEndpoint, CliError> {
 }
 
 async fn receive_loop(name: &str, out: PathBuf, yes: bool, port: u16) -> Result<(), CliError> {
-    let listener = TcpListener::bind(("0.0.0.0", port))
-        .await
-        .map_err(CliError::Listen)?;
-    let port = listener.local_addr().map_err(CliError::Listen)?.port();
+    let listener = LanListener::bind(port).map_err(CliError::Listen)?;
+    let port = listener.port();
     let local = local_endpoint(name)?;
     let info = WifiLanServiceInfo::new(ServiceId::NEARBY_SHARING, local.id, local.info.clone())?;
     let _advertiser = Advertiser::start(ServiceId::NEARBY_SHARING, &info, port)?;

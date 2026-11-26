@@ -21,6 +21,7 @@ rand.workspace           = true
 sendling-proto.workspace = true
 sendling-ukey2.workspace = true
 sha2.workspace           = true
+socket2.workspace        = true
 thiserror.workspace      = true
 tokio                    = { workspace = true, features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 tracing.workspace        = true
