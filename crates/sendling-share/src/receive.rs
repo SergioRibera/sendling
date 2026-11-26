@@ -227,12 +227,17 @@ impl IncomingShare {
         self.respond(connection_response_frame::Status::Accept)
             .await?;
         let total = self.offer.total_size();
-        let result = tokio::select! {
-            received = receive_payloads(&mut self.connection, &mut targets, total, &mut on_progress) => received,
-            () = cancel => {
-                frames::cancel(&self.handle).await;
-                Err(ShareError::CanceledLocally)
-            }
+        let received = tokio::select! {
+            received = receive_payloads(&mut self.connection, &mut targets, total, &mut on_progress) => Some(received),
+            () = cancel => None,
+        };
+        let result = if let Some(received) = received {
+            received
+        } else {
+            // The payloads still pending are the ones being canceled.
+            let pending: Vec<PayloadId> = targets.keys().copied().collect();
+            frames::cancel(&mut self.connection, &self.handle, pending).await;
+            Err(ShareError::CanceledLocally)
         };
         if result.is_err() {
             for target in targets.into_values() {

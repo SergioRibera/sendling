@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use sendling_connections::{Connection, ConnectionEvent, ConnectionHandle};
+use sendling_connections::{Connection, ConnectionEvent, ConnectionHandle, PayloadId};
 use sendling_proto::Message;
 use sendling_proto::sharing::{Frame, V1Frame, frame, v1_frame::FrameType};
 use tokio::time::timeout;
@@ -81,12 +81,34 @@ pub(crate) async fn read_kind(
     }
 }
 
-/// Tell the peer the share is canceled, then disconnect. Best effort: the
-/// peer may already be gone.
-pub(crate) async fn cancel(handle: &ConnectionHandle) {
+/// How long the side that cancels waits for the peer to close (Nearby's
+/// `kInitiatorCancelDelay`); closing first reads as a failure there.
+const CANCEL_DELAY: Duration = Duration::from_secs(5);
+
+/// Cancel the share as Nearby does: `PAYLOAD_CANCELED` for every payload, a
+/// CANCEL frame, then wait for the peer to close before closing ourselves.
+/// Best effort: the peer may already be gone.
+pub(crate) async fn cancel(
+    connection: &mut Connection,
+    handle: &ConnectionHandle,
+    payloads: impl IntoIterator<Item = PayloadId>,
+) {
+    for id in payloads {
+        if let Err(err) = handle.cancel_payload(id).await {
+            tracing::debug!(?id, "sending PAYLOAD_CANCELED: {err}");
+        }
+    }
     let frame = v1(FrameType::Cancel, |_| {});
     if let Err(err) = write(handle, &frame).await {
         tracing::debug!("sending CANCEL: {err}");
     }
+    let peer_closed = async {
+        while let Some(event) = connection.next_event().await {
+            if matches!(event, ConnectionEvent::Disconnected(_)) {
+                break;
+            }
+        }
+    };
+    let _ = timeout(CANCEL_DELAY, peer_closed).await;
     handle.disconnect().await;
 }

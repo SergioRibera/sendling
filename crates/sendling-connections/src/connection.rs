@@ -210,6 +210,19 @@ impl ConnectionHandle {
         .await
     }
 
+    /// Tell the peer the payload `id` is canceled (`PAYLOAD_CANCELED`), so it
+    /// drops what it received of it instead of reporting a failure.
+    ///
+    /// # Errors
+    /// The connection is closed or the socket fails.
+    pub async fn cancel_payload(&self, id: PayloadId) -> Result<(), ConnectionError> {
+        self.send_frame(frames::payload_canceled(
+            header(id, PayloadType::File, 0, None),
+            0,
+        ))
+        .await
+    }
+
     /// Send DISCONNECTION and close the socket once queued frames are out.
     pub async fn disconnect(&self) {
         let (closed, done) = oneshot::channel();

@@ -101,6 +101,22 @@ pub(crate) fn data_frame(
     })
 }
 
+/// `PAYLOAD_CANCELED` for `header`, `offset` bytes into it.
+pub(crate) fn payload_canceled(
+    header: payload_transfer_frame::PayloadHeader,
+    offset: i64,
+) -> OfflineFrame {
+    payload_transfer(PayloadTransferFrame {
+        packet_type: Some(payload_transfer_frame::PacketType::Control.into()),
+        payload_header: Some(header),
+        payload_chunk: None,
+        control_message: Some(payload_transfer_frame::ControlMessage {
+            event: Some(payload_transfer_frame::control_message::EventType::PayloadCanceled.into()),
+            offset: Some(offset),
+        }),
+    })
+}
+
 const fn local_os() -> os_info::OsType {
     if cfg!(target_os = "windows") {
         os_info::OsType::Windows

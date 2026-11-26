@@ -163,8 +163,12 @@ pub async fn send(
     let mut cancel = std::pin::pin!(cancel);
 
     let offered = tokio::select! {
-        offered = offer(&mut connection, &handle, share) => offered?,
-        () = &mut cancel => return canceled(&handle).await,
+        offered = offer(&mut connection, &handle, share) => Some(offered?),
+        () = &mut cancel => None,
+    };
+    let Some(offered) = offered else {
+        frames::cancel(&mut connection, &handle, []).await;
+        return Ok(SendOutcome::Canceled);
     };
     let ids = match offered {
         Ok(ids) => ids,
@@ -176,10 +180,14 @@ pub async fn send(
 
     let total = share.total_size();
     let transfer = transfer(&handle, share, &ids, total, &mut on_progress);
-    tokio::select! {
-        sent = transfer => sent?,
+    let canceled = tokio::select! {
+        sent = transfer => { sent?; false }
         failed = watch_peer(&mut connection) => return Err(failed),
-        () = &mut cancel => return canceled(&handle).await,
+        () = &mut cancel => true,
+    };
+    if canceled {
+        frames::cancel(&mut connection, &handle, ids).await;
+        return Ok(SendOutcome::Canceled);
     }
 
     // The receiver disconnects once it has everything.
@@ -327,11 +335,6 @@ async fn watch_peer(connection: &mut Connection) -> ShareError {
             Some(ConnectionEvent::FileChunk(_)) => {}
         }
     }
-}
-
-async fn canceled(handle: &ConnectionHandle) -> Result<SendOutcome, ShareError> {
-    frames::cancel(handle).await;
-    Ok(SendOutcome::Canceled)
 }
 
 fn text_type(text: &str) -> text_metadata::Type {
