@@ -1,0 +1,12 @@
+target/
+*.swp
+*.swo
+.DS_Store
+
+# Nix result symlinks
+result
+result-*
+
+# JetBrains / VS Code
+.idea/
+.vscode/
