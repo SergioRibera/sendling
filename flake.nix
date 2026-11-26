@@ -34,6 +34,7 @@
       let
         pkgs = import nixpkgs {
           inherit system;
+          config.allowUnfree = true;
           overlays = [
             (import rust-overlay)
             nix-bundle-app.overlays.default
@@ -139,6 +140,7 @@
 
         devShells.default = pkgs.mkShell {
           packages = [
+            pkgs.claude-code
             toolchain
             pkgs.just
             # bluer (BlueZ over D-Bus) links libdbus.
