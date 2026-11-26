@@ -1,0 +1,25 @@
+[package]
+name                   = "sendling-ukey2"
+description            = "UKEY2 handshake and D2D SecureMessage channel as spoken by Quick Share"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors.workspace      = true
+repository.workspace   = true
+publish                = false
+
+[dependencies]
+aes.workspace            = true
+cbc.workspace            = true
+hkdf.workspace           = true
+hmac.workspace           = true
+p256.workspace           = true
+rand.workspace           = true
+sendling-proto.workspace = true
+sha2.workspace           = true
+subtle.workspace         = true
+thiserror.workspace      = true
+
+[lints]
+workspace = true
