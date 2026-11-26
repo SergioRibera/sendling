@@ -1,0 +1,24 @@
+[package]
+name                   = "sendling-share"
+description            = "Quick Share sessions on top of Nearby Connections: advertisement, PIN, introduction and transfers"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors.workspace      = true
+repository.workspace   = true
+publish                = false
+
+[dependencies]
+rand.workspace                 = true
+sendling-connections.workspace = true
+sendling-proto.workspace       = true
+thiserror.workspace            = true
+tokio                          = { workspace = true, features = ["fs", "io-util", "time"] }
+tracing.workspace              = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true
