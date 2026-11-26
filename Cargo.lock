@@ -2734,6 +2734,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "istmo-dnd"
+version = "0.1.1-alpha.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41ffdcc6ccf3fa88311c182b0491bff837c483d808a449228eaf37a3132257a0"
+dependencies = [
+ "dispatch2",
+ "flume 0.11.1",
+ "istmo-build",
+ "istmo-core",
+ "istmo-macros",
+ "istmo-window",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "tracing",
+ "wayland-backend",
+ "wayland-client",
+ "windows",
+ "x11rb 0.13.2",
+ "zbus",
+]
+
+[[package]]
 name = "istmo-file-picker"
 version = "0.1.1-alpha.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2810,6 +2833,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "53b70cc7b17d310147c5fd63227bf5eb57d59e5dfe1b15b21fe6954f87cc2c8c"
 dependencies = [
  "istmo-build",
+]
+
+[[package]]
+name = "istmo-window"
+version = "0.1.1-alpha.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5594c23295bd194b54dfc34611140de360f101f775c08e03699f0ede21ac32e1"
+dependencies = [
+ "raw-window-handle",
 ]
 
 [[package]]
@@ -4820,8 +4852,10 @@ dependencies = [
  "istmo",
  "istmo-build",
  "istmo-data-store",
+ "istmo-dnd",
  "istmo-file-picker",
  "istmo-opener",
+ "istmo-window",
  "log",
  "rfd",
  "sendling-ble",

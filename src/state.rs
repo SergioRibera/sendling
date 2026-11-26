@@ -191,6 +191,8 @@ pub(crate) struct AppState {
     pub(crate) recent_rev: u64,
     /// Bumped when `known_devices` changes.
     pub(crate) devices_rev: u64,
+    /// Files hover over the window (from Freya or istmo-dnd).
+    pub(crate) dragging: bool,
 }
 
 impl AppState {
@@ -220,6 +222,7 @@ impl AppState {
             pick_dir: remembered.pick_dir,
             recent_rev: 0,
             devices_rev: 0,
+            dragging: false,
         }
     }
 
@@ -281,6 +284,7 @@ pub(crate) enum Action {
     Link(NetworkState),
     RememberWindow(WindowSize),
     RememberPickDir(PathBuf),
+    Dragging(bool),
     /// Re-render the visibility countdown.
     Tick,
 }
@@ -392,6 +396,13 @@ impl DataReducer for AppState {
                 self.recent.clear();
                 self.recent_rev += 1;
                 Channel::Recent
+            }
+            Action::Dragging(dragging) => {
+                if self.dragging == dragging {
+                    return ChannelSelection::Silence;
+                }
+                self.dragging = dragging;
+                Channel::Page
             }
             Action::DismissNearby => {
                 self.nearby_sharing = false;

@@ -46,7 +46,6 @@ pub(crate) fn app() -> impl IntoElement {
         freya_theme.set(palette.freya_theme());
     }
 
-    let mut dragging = use_state(|| false);
     let mut text_sheet = use_state(|| false);
     let asking_quit = page.read().asking_quit;
 
@@ -85,6 +84,8 @@ pub(crate) fn app() -> impl IntoElement {
         }
     };
 
+    let hover = controller.clone();
+    let leave = controller.clone();
     let drop = controller.clone();
     let close_quit = controller;
     let text_open = move |()| text_sheet.set(true);
@@ -101,14 +102,12 @@ pub(crate) fn app() -> impl IntoElement {
         .on_drag_over(move |event: Event<DragEventData>| {
             if event.data.has_files() {
                 event.accept(DropAction::Copy);
-                if !*dragging.peek() {
-                    dragging.set(true);
-                }
+                hover.dispatch(Action::Dragging(true));
             }
         })
-        .on_drag_leave(move |_| dragging.set(false))
+        .on_drag_leave(move |_| leave.dispatch(Action::Dragging(false)))
         .on_drop(move |event: Event<DragEventData>| {
-            dragging.set(false);
+            drop.dispatch(Action::Dragging(false));
             let data = event.data.clone();
             let drop = drop.clone();
             spawn(async move {
@@ -120,7 +119,6 @@ pub(crate) fn app() -> impl IntoElement {
         })
         .child(sidebar::Sidebar)
         .child(Main {
-            dragging: *dragging.read(),
             on_text: EventHandler::new(text_open),
         })
         .child(receive::RequestSheet)
@@ -135,7 +133,6 @@ pub(crate) fn app() -> impl IntoElement {
 /// The page on the right.
 #[derive(PartialEq)]
 struct Main {
-    dragging: bool,
     on_text: EventHandler<()>,
 }
 
@@ -144,6 +141,7 @@ impl Component for Main {
         let palette = use_palette();
         let page = use_radio::<AppState, Channel>(Channel::Page);
         let incoming = use_radio::<AppState, Channel>(Channel::Incoming);
+        let dragging = page.read().dragging;
         let page = page.read().page;
         let receiving = incoming.read().receiving().next().is_some();
         let content: Element = match page {
@@ -151,7 +149,7 @@ impl Component for Main {
             _ if receiving => receive::Receiving.into(),
             Page::Send => send::Send.into(),
             Page::Home => home::Home {
-                dragging: self.dragging,
+                dragging,
                 on_text: self.on_text.clone(),
             }
             .into(),

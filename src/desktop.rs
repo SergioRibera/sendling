@@ -23,6 +23,9 @@ pub struct Desktop {
     /// Hands later launches (and the files they name) to this process
     /// while it lives.
     _instance: DocumentsPublisher,
+    /// Takes drops on Wayland for the window registered with istmo-window;
+    /// dropping it closes that connection.
+    _drops: Arc<istmo_dnd::DndPublisher>,
 }
 
 /// Start the desktop runtime: register the Rust hosts and answer every
@@ -62,6 +65,13 @@ pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
         SchemePolicy::default().allow("file"),
     )));
     start_samplers(&runtime);
+    // winit delivers no drops on Wayland: istmo-dnd takes them from the
+    // compositor for the window `shell` registers. Elsewhere it stays idle
+    // and Freya's drop events do it.
+    let drops = istmo_dnd::register_desktop(&runtime);
+    if let Err(err) = drops.follow_registry(istmo_window::WindowRegistry::global()) {
+        log::warn!("system drops unavailable: {err}");
+    }
 
     let emulator = Arc::clone(&runtime);
     let spawned = std::thread::Builder::new()
@@ -77,6 +87,7 @@ pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     Ok(Some(Desktop {
         runtime,
         _instance: instance,
+        _drops: drops,
     }))
 }
 

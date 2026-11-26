@@ -14,6 +14,8 @@ use istmo::plugins::{
     ColorScheme, Documents, LinkKind, NetworkStateClient, ThemePreference, ThemePreferenceClient,
 };
 
+use istmo_dnd::{DragAndDropClient, DragState, DropInbox, DropOptions};
+
 use crate::controller::Controller;
 use crate::memory::WindowSize;
 use crate::service::{Event, Visibility};
@@ -27,6 +29,9 @@ pub(crate) const FIGTREE: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/design/logo/fonts/Figtree.ttf"
 ));
+
+/// The main window in istmo's window registry (istmo-dnd binds to it).
+const WINDOW: istmo_window::WindowId = istmo_window::WindowId(1);
 
 const MENU_OPEN: &str = "open";
 const MENU_EVERYONE: &str = "visibility-everyone";
@@ -51,7 +56,9 @@ pub(crate) fn window(controller: Controller) -> WindowConfig {
         .with_icon(LaunchConfig::window_icon(ICON))
         .with_root_context(station)
         .with_root_context(controller)
+        .with_window_handle(|window| register_window(window))
         .with_on_close(move |mut renderer, id| {
+            istmo_window::WindowRegistry::global().unregister(WINDOW);
             #[expect(
                 clippy::redundant_closure_for_method_calls,
                 reason = "`AppWindow` lives in a private freya-winit module"
@@ -132,7 +139,8 @@ impl Controller {
             pump,
             self.follow_theme(),
             self.follow_network(),
-            self.follow_launches()
+            self.follow_launches(),
+            self.follow_drops()
         );
     }
 
@@ -206,6 +214,61 @@ impl Controller {
             }
         };
         tokio::join!(files, raises);
+    }
+
+    /// Drops istmo-dnd receives itself: on Wayland, from the compositor.
+    /// Elsewhere Freya's drop events deliver them and nothing arrives here.
+    #[expect(clippy::future_not_send, reason = "joined into the startup task")]
+    async fn follow_drops(&self) {
+        let listening = match DragAndDropClient::acquire() {
+            Ok(client) => client.listen(DropOptions::any().with_folders()).await,
+            Err(err) => Err(err),
+        };
+        if let Err(err) = listening {
+            log::warn!("system drops unavailable: {err}");
+            return;
+        }
+        let Ok(inbox) = DropInbox::acquire() else {
+            return;
+        };
+        let changes = inbox.drag_changes();
+        let drops = inbox.stream();
+        let hover = async {
+            while let Ok(state) = changes.recv_async().await {
+                self.dispatch(Action::Dragging(matches!(state, DragState::Over(_))));
+            }
+        };
+        let dropped = async {
+            while let Ok(drop) = drops.recv_async().await {
+                self.dispatch(Action::Dragging(false));
+                self.add_paths(
+                    drop.files
+                        .into_iter()
+                        .map(|file| file.path.into())
+                        .collect(),
+                );
+            }
+        };
+        tokio::join!(hover, dropped);
+    }
+}
+
+/// Register the window with istmo, so istmo-dnd can take drops for it on
+/// Wayland. Freya hands a `dyn Window`, so the handles are resolved here.
+fn register_window(window: &dyn freya::winit::window::Window) {
+    use freya::winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+    let native = window
+        .window_handle()
+        .and_then(|handle| Ok((handle.as_raw(), window.display_handle()?.as_raw())))
+        .map_err(|err| err.to_string())
+        .and_then(|raw| istmo_window::NativeWindow::try_from(raw).map_err(|err| err.to_string()))
+        .and_then(|native| {
+            istmo_window::WindowRegistry::global()
+                .register_native(WINDOW, native)
+                .map_err(|err| err.to_string())
+        });
+    if let Err(err) = native {
+        log::warn!("window registration failed: {err}");
     }
 }
 

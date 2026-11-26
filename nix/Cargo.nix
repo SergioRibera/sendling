@@ -8715,6 +8715,118 @@ rec {
         ];
 
       };
+      "istmo-dnd" = rec {
+        crateName = "istmo-dnd";
+        version = "0.1.1-alpha.7";
+        edition = "2024";
+        links = "istmo_dnd";
+        sha256 = "182p489s6dxgiqi4k908v21w8dzqpy8h8aqq3hqqiypkrk3drzs1";
+        libName = "istmo_dnd";
+        authors = [
+          "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
+          "istmo contributors"
+        ];
+        dependencies = [
+          {
+            name = "dispatch2";
+            packageId = "dispatch2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "objc2" ];
+          }
+          {
+            name = "flume";
+            packageId = "flume 0.11.1";
+            usesDefaultFeatures = false;
+            features = [ "async" "select" ];
+          }
+          {
+            name = "istmo-core";
+            packageId = "istmo-core";
+          }
+          {
+            name = "istmo-macros";
+            packageId = "istmo-macros";
+          }
+          {
+            name = "istmo-window";
+            packageId = "istmo-window";
+            target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null)));
+          }
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            target = { target, features }: ("macos" == target."os" or null);
+          }
+          {
+            name = "objc2-app-kit";
+            packageId = "objc2-app-kit 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "NSApplication" "NSDragging" "NSDraggingItem" "NSDraggingSession" "NSEvent" "NSImage" "NSPasteboard" "NSResponder" "NSView" "NSWorkspace" "objc2-core-foundation" ];
+          }
+          {
+            name = "objc2-foundation";
+            packageId = "objc2-foundation 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "NSArray" "NSData" "NSGeometry" "NSObject" "NSString" "NSURL" ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "wayland-backend";
+            packageId = "wayland-backend";
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "client_system" ];
+          }
+          {
+            name = "wayland-client";
+            packageId = "wayland-client";
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          {
+            name = "windows";
+            packageId = "windows";
+            target = { target, features }: ("windows" == target."os" or null);
+            features = [ "Win32_Foundation" "Win32_Graphics_Gdi" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_SystemServices" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_WindowsAndMessaging" ];
+          }
+          {
+            name = "x11rb";
+            packageId = "x11rb 0.13.2";
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          {
+            name = "zbus";
+            packageId = "zbus";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "blocking-api" "async-io" ];
+          }
+        ];
+        buildDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+        ];
+        devDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+          {
+            name = "istmo-window";
+            packageId = "istmo-window";
+            target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null)));
+          }
+        ];
+
+      };
       "istmo-file-picker" = rec {
         crateName = "istmo-file-picker";
         version = "0.1.1-alpha.7";
@@ -8979,6 +9091,26 @@ rec {
           {
             name = "istmo-build";
             packageId = "istmo-build";
+          }
+        ];
+
+      };
+      "istmo-window" = rec {
+        crateName = "istmo-window";
+        version = "0.1.1-alpha.7";
+        edition = "2024";
+        sha256 = "1q9jmhhxw3lzd41qxh3myw0z2q731la12in3vxa4n6dxjlrc552m";
+        libName = "istmo_window";
+        authors = [
+          "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
+          "istmo contributors"
+        ];
+        dependencies = [
+          {
+            name = "raw-window-handle";
+            packageId = "raw-window-handle";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
           }
         ];
 
@@ -17446,12 +17578,21 @@ rec {
             packageId = "istmo-data-store";
           }
           {
+            name = "istmo-dnd";
+            packageId = "istmo-dnd";
+          }
+          {
             name = "istmo-file-picker";
             packageId = "istmo-file-picker";
           }
           {
             name = "istmo-opener";
             packageId = "istmo-opener";
+          }
+          {
+            name = "istmo-window";
+            packageId = "istmo-window";
+            target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
           }
           {
             name = "log";
@@ -22785,7 +22926,7 @@ rec {
           "default" = [ "std" ];
           "std" = [ "windows-collections/std" "windows-core/std" "windows-future/std" "windows-numerics/std" ];
         };
-        resolvedDefaultFeatures = [ "Devices" "Devices_Bluetooth" "Devices_Bluetooth_Advertisement" "Devices_Bluetooth_GenericAttributeProfile" "Devices_Enumeration" "Devices_Radios" "Foundation" "Foundation_Collections" "Storage" "Storage_Streams" "UI" "UI_ViewManagement" "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_System" "Win32_System_Com" "Win32_System_LibraryLoader" "Win32_System_Ole" "Win32_System_Threading" "Win32_System_Variant" "Win32_System_WinRT" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Input" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_WindowsAndMessaging" "default" "std" ];
+        resolvedDefaultFeatures = [ "Devices" "Devices_Bluetooth" "Devices_Bluetooth_Advertisement" "Devices_Bluetooth_GenericAttributeProfile" "Devices_Enumeration" "Devices_Radios" "Foundation" "Foundation_Collections" "Storage" "Storage_Streams" "UI" "UI_ViewManagement" "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_System" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_LibraryLoader" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_SystemServices" "Win32_System_Threading" "Win32_System_Variant" "Win32_System_WinRT" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Input" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_WindowsAndMessaging" "default" "std" ];
       };
       "windows-collections" = rec {
         crateName = "windows-collections";
