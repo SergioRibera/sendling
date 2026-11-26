@@ -61,7 +61,9 @@ protocol lives in `crates/`, development tools in `tools/`.
 - **Tray is Freya's (`tray-icon`, ksni on Linux)**: plain menu items, no
   check marks, so the menu never shows stale visibility.
 - **istmo plugins in use**: data-store (settings and memory), file-picker
-  (files), opener (links and `file:` folders), and the built-ins
+  (files), opener (links and `file:` folders), dnd (drops on Wayland,
+  where winit delivers none; the window is registered with istmo-window;
+  X11, Windows and macOS keep Freya's drop events), and the built-ins
   single instance + documents (a second launch hands its files to the
   first and quits), theme preference and network state (sampled on a
   desktop thread; a link change re-advertises). The file picker has no
