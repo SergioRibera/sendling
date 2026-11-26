@@ -2011,6 +2011,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "freya-testing"
+version = "0.6.0-alpha.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ddde3af01511cf6c1430145a5a3125ebedcb2d9255d285286589e5e101e27a38"
+dependencies = [
+ "accesskit",
+ "freya-clipboard",
+ "freya-components",
+ "freya-core",
+ "freya-engine",
+ "futures-channel",
+ "ragnarok",
+ "torin",
+]
+
+[[package]]
 name = "freya-winit"
 version = "0.6.0-alpha.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4799,6 +4815,7 @@ name = "sendling"
 version = "0.1.0"
 dependencies = [
  "freya",
+ "freya-testing",
  "gethostname",
  "istmo",
  "istmo-build",

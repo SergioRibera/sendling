@@ -5878,6 +5878,7 @@ rec {
           "hotreload" = [ "dep:subsecond" "dep:dioxus-devtools" ];
           "serde" = [ "dep:serde" "cursor-icon/serde" ];
         };
+        resolvedDefaultFeatures = [ "debug-integrity" ];
       };
       "freya-edit" = rec {
         crateName = "freya-edit";
@@ -6230,6 +6231,52 @@ rec {
             name = "syn";
             packageId = "syn 3.0.10";
             features = [ "full" ];
+          }
+        ];
+
+      };
+      "freya-testing" = rec {
+        crateName = "freya-testing";
+        version = "0.6.0-alpha.2";
+        edition = "2024";
+        sha256 = "0f3sw80y3rc9cll8bljmj8nwpvgb4lqmlnhl60a6rkqi2pq3mpnx";
+        libName = "freya_testing";
+        authors = [
+          "Marc Espín <mespinsanz@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "accesskit";
+            packageId = "accesskit";
+          }
+          {
+            name = "freya-clipboard";
+            packageId = "freya-clipboard";
+          }
+          {
+            name = "freya-components";
+            packageId = "freya-components";
+          }
+          {
+            name = "freya-core";
+            packageId = "freya-core";
+            features = [ "debug-integrity" ];
+          }
+          {
+            name = "freya-engine";
+            packageId = "freya-engine";
+          }
+          {
+            name = "futures-channel";
+            packageId = "futures-channel";
+          }
+          {
+            name = "ragnarok";
+            packageId = "ragnarok";
+          }
+          {
+            name = "torin";
+            packageId = "torin";
           }
         ];
 
@@ -17471,6 +17518,13 @@ rec {
           {
             name = "istmo-build";
             packageId = "istmo-build";
+          }
+        ];
+        devDependencies = [
+          {
+            name = "freya-testing";
+            packageId = "freya-testing";
+            target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
           }
         ];
 

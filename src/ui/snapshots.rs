@@ -1,0 +1,346 @@
+//! Renders every screen of the Penpot design headless, to compare layouts
+//! without a window:
+//!
+//! ```text
+//! cargo test -p sendling snapshots -- --ignored
+//! ```
+//!
+//! PNGs land in `target/snapshots/`.
+
+use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant, SystemTime};
+
+use freya::radio::RadioStation;
+use freya_testing::prelude::*;
+use istmo::{Runtime, RuntimeConfig, RuntimeInit};
+use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
+use istmo_file_picker::{DesktopFilePicker, FilePickerClient, FilePickerHost};
+use istmo_opener::{DesktopOpener, OpenerClient, OpenerHost};
+use sendling_share::{Decline, DeviceType, Progress};
+
+use crate::controller::Controller;
+use crate::memory::{Memory, Remembered};
+use crate::service::{
+    Device, IncomingFile, IncomingRequest, ItemKind, Outcome, PreparedItem, Radio, Service,
+    Visibility,
+};
+use crate::settings::{Settings, SettingsStore, ThemeMode};
+use crate::state::{
+    AppState, Draft, Incoming, NetworkStatus, Outgoing, Page, Phase, RecentEntry, RecentKind,
+};
+
+const WIDTH: f32 = 960.;
+const HEIGHT: f32 = 640.;
+
+/// The istmo runtime and tokio, once per test process.
+struct Shared {
+    runtime: Arc<Runtime>,
+    tokio: tokio::runtime::Runtime,
+}
+
+fn shared() -> &'static Shared {
+    static SHARED: OnceLock<Shared> = OnceLock::new();
+    SHARED.get_or_init(|| {
+        let RuntimeInit { runtime, .. } =
+            Runtime::init(RuntimeConfig::inline()).expect("istmo runtime");
+        runtime.register_host(DataStoreHost::new(DesktopDataStoreFactory));
+        runtime.register_host(FilePickerHost::new(DesktopFilePicker::new()));
+        runtime.register_host(OpenerHost::new(DesktopOpener::default()));
+        let tokio = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build()
+            .expect("tokio");
+        Shared { runtime, tokio }
+    })
+}
+
+fn render(name: &str, state: AppState) {
+    let shared = shared();
+    let _tokio = shared.tokio.enter();
+    let store = shared
+        .tokio
+        .block_on(SettingsStore::open(&shared.runtime))
+        .expect("settings store");
+    let memory = shared
+        .tokio
+        .block_on(Memory::open(&shared.runtime))
+        .expect("memory");
+    let picker = FilePickerClient::from_runtime(&shared.runtime).expect("picker");
+    let opener = OpenerClient::from_runtime(&shared.runtime).expect("opener");
+    let (service, _events) = Service::start();
+
+    let (mut test, ()) = TestingRunner::new(
+        super::app,
+        (WIDTH, HEIGHT).into(),
+        move |runner| {
+            let station = runner.provide_root_context(|| RadioStation::create(state));
+            runner.provide_root_context(|| {
+                Controller::new(station, service, store, memory, picker, opener)
+            });
+        },
+        1.0,
+    );
+    test.set_fonts(
+        std::iter::once((sendling_tokens::font::FAMILY_UI, crate::shell::FIGTREE)).collect(),
+    );
+    test.set_default_fonts(&[sendling_tokens::font::FAMILY_UI.into()]);
+    test.sync_and_update();
+    test.sync_and_update();
+
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/snapshots");
+    std::fs::create_dir_all(&dir).expect("snapshot dir");
+    test.render_to_file(dir.join(format!("{name}.png")));
+}
+
+fn settings() -> Settings {
+    Settings {
+        device_name: "Sergio's ThinkPad".to_owned(),
+        save_dir: PathBuf::from("/home/sergio/Downloads"),
+        theme: ThemeMode::Light,
+        ..Settings::default()
+    }
+}
+
+fn base() -> AppState {
+    let mut state = AppState::new(settings(), Remembered::default());
+    state.network = NetworkStatus::Listening(41233);
+    state.bluetooth = Radio::On;
+    state
+}
+
+fn ago(minutes: u64) -> SystemTime {
+    SystemTime::now()
+        .checked_sub(Duration::from_secs(minutes * 60))
+        .unwrap_or(SystemTime::UNIX_EPOCH)
+}
+
+fn recent() -> Vec<RecentEntry> {
+    vec![
+        RecentEntry {
+            id: Service::new_transfer_id(),
+            title: "IMG_2041.jpg and 4 more".to_owned(),
+            peer: "Tablet de Sergio".to_owned(),
+            size: 24_300_000,
+            kind: RecentKind::Received {
+                files: vec![PathBuf::from("/home/sergio/Downloads/IMG_2041.jpg")],
+            },
+            at: ago(2),
+        },
+        RecentEntry {
+            id: Service::new_transfer_id(),
+            title: "https://github.com/SergioRibera/sendling".to_owned(),
+            peer: "POCO X6".to_owned(),
+            size: 40,
+            kind: RecentKind::Text("https://github.com/SergioRibera/sendling".to_owned()),
+            at: ago(60),
+        },
+        RecentEntry {
+            id: Service::new_transfer_id(),
+            title: "report-q3.pdf".to_owned(),
+            peer: "Tablet de Sergio".to_owned(),
+            size: 1_200_000,
+            kind: RecentKind::Sent,
+            at: ago(60 * 26),
+        },
+    ]
+}
+
+fn item(name: &str, size: u64, kind: ItemKind, mime: &str) -> PreparedItem {
+    PreparedItem {
+        path: PathBuf::from(format!("/home/sergio/{name}")),
+        name: name.to_owned(),
+        kind,
+        size,
+        mime_type: mime.to_owned(),
+        error: None,
+    }
+}
+
+fn draft() -> Draft {
+    Draft {
+        items: vec![
+            item("IMG_2041.jpg", 4_800_000, ItemKind::File, "image/jpeg"),
+            item("IMG_2042.jpg", 5_100_000, ItemKind::File, "image/jpeg"),
+            item("holidays", 14_400_000, ItemKind::Folder { files: 3 }, ""),
+            item("notes.txt", 2_000, ItemKind::File, "text/plain"),
+        ],
+        texts: vec!["https://sergioribera.rs".to_owned()],
+        preparing: 0,
+    }
+}
+
+fn device(id: &str, name: &str, kind: DeviceType, reachable: bool) -> Device {
+    Device {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        kind,
+        addresses: if reachable {
+            vec!["192.168.1.20:41233".parse().expect("address")]
+        } else {
+            Vec::new()
+        },
+    }
+}
+
+fn outgoing(phase: Phase) -> Outgoing {
+    Outgoing {
+        id: Service::new_transfer_id(),
+        device: device("ABCD", "Tablet de Sergio", DeviceType::Tablet, true),
+        draft: draft(),
+        phase,
+        started: Instant::now(),
+        last_fraction: 0.64,
+    }
+}
+
+fn request() -> IncomingRequest {
+    let file = |name: &str, size| IncomingFile {
+        name: name.to_owned(),
+        size,
+        mime_type: "image/jpeg".to_owned(),
+    };
+    IncomingRequest {
+        sender: "Tablet de Sergio".to_owned(),
+        device: DeviceType::Tablet,
+        pin: "4821".to_owned(),
+        files: vec![
+            file("IMG_2041.jpg", 4_800_000),
+            file("IMG_2042.jpg", 5_100_000),
+            file("IMG_2043.jpg", 4_900_000),
+            file("IMG_2044.jpg", 4_700_000),
+            file("IMG_2045.jpg", 4_800_000),
+        ],
+        texts: Vec::new(),
+        unsupported: 0,
+        total: 24_300_000,
+    }
+}
+
+fn incoming(phase: Phase) -> Incoming {
+    Incoming {
+        id: Service::new_transfer_id(),
+        request: request(),
+        phase,
+        save_dir: PathBuf::from("/home/sergio/Downloads"),
+        dismissed: false,
+    }
+}
+
+#[test]
+#[ignore = "renders PNGs for layout review"]
+fn screens() {
+    let mut home = base();
+    home.recent = recent();
+    render("a1-home", home.clone());
+
+    let mut empty = base();
+    empty.bluetooth = Radio::Off;
+    render("a6-home-empty", empty);
+
+    let mut hidden = base();
+    hidden.settings.visibility = Visibility::Hidden;
+    hidden.network = NetworkStatus::Hidden;
+    hidden.nearby_sharing = true;
+    render("a5-hidden-nearby", hidden);
+
+    let mut dark = home.clone();
+    dark.settings.theme = ThemeMode::Dark;
+    render("a4-home-dark", dark);
+
+    let mut choose = base();
+    choose.page = Page::Send;
+    choose.draft = draft();
+    choose.devices = vec![
+        device("ABCD", "Tablet de Sergio", DeviceType::Tablet, true),
+        device("EFGH", "POCO X6", DeviceType::Phone, true),
+        device("IJKL", "Pixel 8 Pro", DeviceType::Phone, false),
+        device("MNOP", "Work laptop", DeviceType::Laptop, true),
+    ];
+    render("b1-choose-device", choose);
+
+    let mut many = base();
+    many.page = Page::Send;
+    many.draft = Draft {
+        items: (0..26)
+            .map(|n| {
+                item(
+                    &format!("IMG_20261121_1900{n:02}_edit.jpg"),
+                    880_000 + n * 1000,
+                    ItemKind::File,
+                    "image/jpeg",
+                )
+            })
+            .collect(),
+        texts: Vec::new(),
+        preparing: 0,
+    };
+    many.devices = vec![device("ABCD", "Tablet de Sergio", DeviceType::Tablet, true)];
+    render("b1-many-items", many);
+
+    let mut waiting = base();
+    waiting.page = Page::Send;
+    waiting.outgoing = Some(outgoing(Phase::Waiting {
+        pin: "4821".to_owned(),
+    }));
+    render("b3-waiting", waiting);
+
+    let mut sending = base();
+    sending.page = Page::Send;
+    sending.outgoing = Some(outgoing(Phase::Moving {
+        progress: Progress {
+            transferred: 14_100_000,
+            total: 24_302_000,
+        },
+        started: Instant::now(),
+    }));
+    render("b4-sending", sending);
+
+    for (name, outcome) in [
+        ("b5-sent", Outcome::Delivered),
+        ("b5-declined", Outcome::Declined(Decline::Rejected)),
+        ("b5-no-space", Outcome::Declined(Decline::NotEnoughSpace)),
+        (
+            "b7-failed",
+            Outcome::Failed("The connection was lost.".to_owned()),
+        ),
+    ] {
+        let mut done = base();
+        done.page = Page::Send;
+        done.outgoing = Some(outgoing(Phase::Done {
+            outcome,
+            elapsed: Duration::from_secs(2),
+        }));
+        render(name, done);
+    }
+
+    let mut asking = home;
+    asking.incoming = vec![incoming(Phase::Asking)];
+    render("c1-request", asking);
+
+    let mut receiving = base();
+    receiving.incoming = vec![incoming(Phase::Moving {
+        progress: Progress {
+            transferred: 9_000_000,
+            total: 24_300_000,
+        },
+        started: Instant::now(),
+    })];
+    render("c3-receiving", receiving);
+
+    let mut received = base();
+    received.incoming = vec![incoming(Phase::Done {
+        outcome: Outcome::Received {
+            files: (1..=5)
+                .map(|n| PathBuf::from(format!("/home/sergio/Downloads/IMG_204{n}.jpg")))
+                .collect(),
+            texts: vec!["https://github.com/SergioRibera/sendling".to_owned()],
+        },
+        elapsed: Duration::from_secs(2),
+    })];
+    render("c4-received", received);
+
+    let mut settings_page = base();
+    settings_page.page = Page::Settings;
+    render("d1-settings", settings_page);
+}

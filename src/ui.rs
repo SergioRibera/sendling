@@ -6,6 +6,8 @@ mod receive;
 mod send;
 mod settings;
 mod sidebar;
+#[cfg(test)]
+mod snapshots;
 pub(crate) mod theme;
 mod widgets;
 

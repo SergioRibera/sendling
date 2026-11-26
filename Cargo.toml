@@ -121,6 +121,10 @@ tracing-subscriber.workspace   = true
 # through x11rb; Windows and Unix in one call).
 gethostname                    = "1.1"
 
+# Headless renders of every screen (src/ui/snapshots.rs).
+[target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]
+freya-testing = "0.6.0-alpha.2"
+
 # Folder dialogs: istmo-file-picker has no folder mode yet. Same version
 # and features as the one it pulls in, so it is one crate in the build.
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]

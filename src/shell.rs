@@ -23,7 +23,7 @@ const ICON: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/design/logo/kit/export/app-icon.png"
 ));
-const FIGTREE: &[u8] = include_bytes!(concat!(
+pub(crate) const FIGTREE: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/design/logo/fonts/Figtree.ttf"
 ));
