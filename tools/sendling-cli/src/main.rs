@@ -267,6 +267,10 @@ async fn handle_incoming(
             println!("Canceled.");
             return Ok(());
         }
+        Err(ShareError::Canceled) => {
+            println!("Canceled by the sender.");
+            return Ok(());
+        }
         other => other?,
     };
     for path in received.files {
@@ -423,7 +427,14 @@ async fn send_to(socket: TcpStream, name: &str, share: &Share) -> Result<(), Cli
     )
     .await;
     line.finish();
-    match outcome? {
+    let outcome = match outcome {
+        Err(ShareError::Canceled) => {
+            println!("Canceled by the receiver.");
+            return Ok(());
+        }
+        other => other?,
+    };
+    match outcome {
         SendOutcome::Delivered => println!("Delivered."),
         SendOutcome::Declined(why) => println!("Declined ({why:?})."),
         SendOutcome::Canceled => println!("Canceled."),
