@@ -70,6 +70,9 @@ impl FrameReader {
         let raw = self.read_raw().await?;
         let Some(opener) = self.opener.as_mut() else {
             let frame = OfflineFrame::decode(raw.as_slice())
+                .inspect_err(|_| {
+                    tracing::debug!(len = raw.len(), bytes = %Hex(&raw), "undecodable plain frame");
+                })
                 .map_err(ConnectionError::decode("OfflineFrame"))?;
             return Ok((frame, Encryption::Plain));
         };
@@ -176,5 +179,21 @@ impl std::fmt::Debug for FrameWriter {
         f.debug_struct("FrameWriter")
             .field("encrypted", &self.sealer.is_some())
             .finish_non_exhaustive()
+    }
+}
+
+/// The first bytes of a frame in hex, for logs.
+struct Hex<'a>(&'a [u8]);
+
+impl std::fmt::Display for Hex<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        const SHOWN: usize = 512;
+        for byte in self.0.iter().take(SHOWN) {
+            write!(f, "{byte:02x}")?;
+        }
+        if self.0.len() > SHOWN {
+            f.write_str("…")?;
+        }
+        Ok(())
     }
 }
