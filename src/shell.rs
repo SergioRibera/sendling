@@ -140,7 +140,8 @@ impl Controller {
             self.follow_theme(),
             self.follow_network(),
             self.follow_launches(),
-            self.follow_drops()
+            self.follow_drops(),
+            self.sync_open_at_login()
         );
     }
 

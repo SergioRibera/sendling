@@ -19,6 +19,11 @@ single_instance = true
 # ios_app_dir     = "SendlingApp"   # default: the single ios/* app dir
 # auto_register   = true          # false → empty IstmoPluginRegistry
 
+# Open at login starts Sendling with this argument: a login start opens
+# to the tray where the OS cannot say so itself.
+[app.autostart]
+marker = "--autostart"
+
 # Launcher icons, from the logo kit (design/logo; regenerate with build.py).
 [app.icon]
 image   = "design/logo/kit/export/app-icon.png"  # 1024 px: Ember + white on an Ink tile

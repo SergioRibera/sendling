@@ -23,13 +23,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .init();
 
-    // Launch at login starts Sendling with `--minimized`: tray only.
-    let minimized = std::env::args().any(|arg| arg == "--minimized");
     let Some(desktop) = desktop::start()? else {
         // Already running: that instance took this launch.
         return Ok(());
     };
-    App::new(std::sync::Arc::clone(&desktop.runtime)).run_desktop(minimized)?;
+    // A login start opens to the tray only.
+    App::new(std::sync::Arc::clone(&desktop.runtime)).run_desktop(desktop.at_login)?;
     drop(desktop);
     Ok(())
 }

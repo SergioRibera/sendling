@@ -411,7 +411,7 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
             features = [ "async-io" ];
           }
@@ -1048,6 +1048,75 @@ rec {
         ];
 
       };
+      "ashpd" = rec {
+        crateName = "ashpd";
+        version = "0.14.3";
+        edition = "2024";
+        sha256 = "1b7qrlm2vsvadrivzcx8hxcnzqqcpn9mha2dxhiab9nbzgs022mn";
+        authors = [
+          "Bilal Elmoussaoui <bil.elmoussaoui@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "bitflags";
+            packageId = "bitflags 2.13.2";
+          }
+          {
+            name = "futures-util";
+            packageId = "futures-util";
+          }
+          {
+            name = "getrandom";
+            packageId = "getrandom 0.4.3";
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 6.5.0";
+            usesDefaultFeatures = false;
+            features = [ "proxy" "service" "object-manager" ];
+          }
+        ];
+        features = {
+          "async-io" = [ "zbus/default-rt" "futures-util/io" ];
+          "backend" = [ "dep:async-trait" ];
+          "default" = [ "tokio" ];
+          "documents" = [ "dep:serde_repr" ];
+          "dynamic_launcher" = [ "dep:serde_repr" ];
+          "file_chooser" = [ "dep:serde_repr" ];
+          "flatpak" = [ "dep:serde_repr" ];
+          "frontend" = [ "account" "background" "camera" "clipboard" "dynamic_launcher" "email" "file_chooser" "game_mode" "global_shortcuts" "inhibit" "input_capture" "location" "memory_monitor" "network_monitor" "notification" "open_uri" "power_profile_monitor" "print" "proxy_resolver" "realtime" "remote_desktop" "screencast" "screenshot" "secret" "settings" "trash" "usb" "wallpaper" "flatpak" "documents" ];
+          "game_mode" = [ "dep:serde_repr" ];
+          "gdk4wayland" = [ "dep:gdk4wayland" ];
+          "gdk4x11" = [ "dep:gdk4x11" ];
+          "glib" = [ "dep:glib" ];
+          "gtk4" = [ "gtk4_x11" "gtk4_wayland" ];
+          "gtk4_wayland" = [ "gdk4wayland" "glib" "dep:gtk4" "dep:futures-channel" ];
+          "gtk4_x11" = [ "gdk4x11" "glib" "dep:gtk4" "dep:futures-channel" ];
+          "inhibit" = [ "dep:serde_repr" ];
+          "input_capture" = [ "dep:serde_repr" ];
+          "location" = [ "dep:serde_repr" ];
+          "network_monitor" = [ "dep:serde_repr" ];
+          "pipewire" = [ "dep:pipewire" "dep:futures-channel" ];
+          "raw-window-handle" = [ "dep:raw-window-handle" ];
+          "raw_handle" = [ "raw-window-handle" ];
+          "remote_desktop" = [ "dep:serde_repr" ];
+          "screencast" = [ "dep:serde_repr" ];
+          "screenshot" = [ "dep:serde_repr" ];
+          "tokio" = [ "zbus/tokio" "dep:tokio" ];
+          "tracing" = [ "dep:tracing" ];
+          "trash" = [ "dep:serde_repr" ];
+          "wayland" = [ "wayland-client" "wayland-protocols" "wayland-backend" "dep:futures-channel" ];
+          "wayland-backend" = [ "dep:wayland-backend" ];
+          "wayland-client" = [ "dep:wayland-client" ];
+          "wayland-protocols" = [ "dep:wayland-protocols" ];
+        };
+        resolvedDefaultFeatures = [ "async-io" "background" ];
+      };
       "async-broadcast" = rec {
         crateName = "async-broadcast";
         version = "0.7.2";
@@ -1547,7 +1616,7 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             optional = true;
             usesDefaultFeatures = false;
             features = [ "async-io" ];
@@ -1577,7 +1646,7 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
             features = [ "async-io" ];
           }
@@ -1607,7 +1676,7 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
             features = [ "async-io" ];
           }
@@ -8542,6 +8611,101 @@ rec {
         };
         resolvedDefaultFeatures = [ "game-activity" ];
       };
+      "istmo-autostart" = rec {
+        crateName = "istmo-autostart";
+        version = "0.1.1-alpha.7";
+        edition = "2024";
+        links = "istmo_autostart";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/plugins/autostart; };
+        libName = "istmo_autostart";
+        authors = [
+          "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
+          "istmo contributors"
+        ];
+        dependencies = [
+          {
+            name = "ashpd";
+            packageId = "ashpd";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "async-io" "background" ];
+          }
+          {
+            name = "flume";
+            packageId = "flume 0.11.1";
+            usesDefaultFeatures = false;
+            features = [ "async" "select" ];
+          }
+          {
+            name = "istmo-core";
+            packageId = "istmo-core";
+          }
+          {
+            name = "istmo-macros";
+            packageId = "istmo-macros";
+          }
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            target = { target, features }: ("macos" == target."os" or null);
+          }
+          {
+            name = "objc2-foundation";
+            packageId = "objc2-foundation 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "NSError" "NSString" ];
+          }
+          {
+            name = "objc2-service-management";
+            packageId = "objc2-service-management";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "SMAppService" "objc2" "objc2-foundation" ];
+          }
+          {
+            name = "pollster";
+            packageId = "pollster";
+            optional = true;
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "windows";
+            packageId = "windows";
+            target = { target, features }: ("windows" == target."os" or null);
+            features = [ "ApplicationModel" "ApplicationModel_Activation" "Foundation" "Win32_System_WinRT" ];
+          }
+          {
+            name = "windows-registry";
+            packageId = "windows-registry";
+            target = { target, features }: ("windows" == target."os" or null);
+          }
+        ];
+        buildDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+        ];
+        devDependencies = [
+          {
+            name = "pollster";
+            packageId = "pollster";
+          }
+        ];
+        features = {
+          "default" = [ "linux-portal" ];
+          "linux-portal" = [ "dep:ashpd" "dep:pollster" ];
+        };
+        resolvedDefaultFeatures = [ "default" "linux-portal" ];
+      };
       "istmo-build" = rec {
         crateName = "istmo-build";
         version = "0.1.1-alpha.7";
@@ -8815,7 +8979,7 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
             target = { target, features }: ("linux" == target."os" or null);
             features = [ "blocking-api" "async-io" ];
@@ -9060,7 +9224,7 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
             target = { target, features }: ("linux" == target."os" or null);
             features = [ "blocking-api" "async-io" ];
@@ -9544,14 +9708,14 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
           }
         ];
         devDependencies = [
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
             features = [ "blocking-api" ];
           }
@@ -10637,7 +10801,7 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus";
+            packageId = "zbus 5.19.0";
             usesDefaultFeatures = false;
             target = { target, features }: ("linux" == target."os" or null);
           }
@@ -13681,6 +13845,128 @@ rec {
           "std" = [ "alloc" ];
         };
         resolvedDefaultFeatures = [ "CAAnimation" "CABase" "CAConstraintLayoutManager" "CADisplayLink" "CAEAGLLayer" "CAEDRMetadata" "CAEmitterCell" "CAEmitterLayer" "CAFrameRateRange" "CAGradientLayer" "CALayer" "CAMediaTiming" "CAMediaTimingFunction" "CAMetalDisplayLink" "CAMetalLayer" "CAOpenGLLayer" "CARemoteLayerClient" "CARemoteLayerServer" "CARenderer" "CAReplicatorLayer" "CAScrollLayer" "CAShapeLayer" "CATextLayer" "CATiledLayer" "CATransaction" "CATransform3D" "CATransformLayer" "CAValueFunction" "CoreAnimation" "alloc" "bitflags" "block2" "default" "libc" "objc2-core-foundation" "objc2-core-graphics" "objc2-core-video" "objc2-metal" "std" ];
+      };
+      "objc2-security" = rec {
+        crateName = "objc2-security";
+        version = "0.3.2";
+        edition = "2021";
+        sha256 = "0nl9dnnjj0z6yaw5s70szkd62acbgmxgg44km6syilcv20vy37vh";
+        libName = "objc2_security";
+        dependencies = [
+          {
+            name = "bitflags";
+            packageId = "bitflags 2.13.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "objc2-core-foundation";
+            packageId = "objc2-core-foundation";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "AuthSession" = [ "bitflags" ];
+          "Authorization" = [ "bitflags" ];
+          "AuthorizationDB" = [ "objc2-core-foundation/CFBundle" "objc2-core-foundation/CFDictionary" ];
+          "AuthorizationPlugin" = [ "bitflags" "objc2-core-foundation/CFArray" ];
+          "CMSDecoder" = [ "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDate" ];
+          "CMSEncoder" = [ "bitflags" "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDate" ];
+          "CSCommon" = [ "bitflags" ];
+          "SecACL" = [ "bitflags" "objc2-core-foundation/CFArray" ];
+          "SecAccess" = [ "objc2-core-foundation/CFArray" "objc2-core-foundation/CFError" ];
+          "SecAccessControl" = [ "bitflags" "objc2-core-foundation/CFError" ];
+          "SecCertificate" = [ "bitflags" "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDate" "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFError" ];
+          "SecCode" = [ "objc2-core-foundation/CFData" "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFError" "objc2-core-foundation/CFURL" ];
+          "SecCodeHost" = [ "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFURL" ];
+          "SecCustomTransform" = [ "objc2-core-foundation/CFError" ];
+          "SecDecodeTransform" = [ "objc2-core-foundation/CFError" ];
+          "SecDigestTransform" = [ "objc2-core-foundation/CFError" ];
+          "SecEncodeTransform" = [ "objc2-core-foundation/CFError" ];
+          "SecEncryptTransform" = [ "objc2-core-foundation/CFError" ];
+          "SecIdentity" = [ "objc2-core-foundation/CFArray" ];
+          "SecImportExport" = [ "bitflags" "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDictionary" ];
+          "SecItem" = [ "objc2-core-foundation/CFDictionary" ];
+          "SecKey" = [ "bitflags" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFError" ];
+          "SecKeychain" = [ "bitflags" "objc2-core-foundation/CFArray" ];
+          "SecKeychainItem" = [ "objc2-core-foundation/CFData" ];
+          "SecPolicy" = [ "objc2-core-foundation/CFDictionary" ];
+          "SecProtocolTypes" = [ "objc2-core-foundation/CFArray" ];
+          "SecRequirement" = [ "objc2-core-foundation/CFData" "objc2-core-foundation/CFError" ];
+          "SecSharedCredential" = [ "objc2-core-foundation/CFArray" "objc2-core-foundation/CFError" ];
+          "SecSignVerifyTransform" = [ "objc2-core-foundation/CFData" "objc2-core-foundation/CFError" ];
+          "SecStaticCode" = [ "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFError" "objc2-core-foundation/CFURL" ];
+          "SecTask" = [ "objc2-core-foundation/CFArray" "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFError" ];
+          "SecTransform" = [ "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFError" ];
+          "SecTransformReadTransform" = [ "objc2-core-foundation/CFStream" ];
+          "SecTrust" = [ "bitflags" "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDate" "objc2-core-foundation/CFDictionary" "objc2-core-foundation/CFError" ];
+          "SecTrustSettings" = [ "bitflags" "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDate" ];
+          "SecTrustedApplication" = [ "objc2-core-foundation/CFData" ];
+          "SecureDownload" = [ "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" "objc2-core-foundation/CFDate" "objc2-core-foundation/CFURL" ];
+          "SecureTransport" = [ "objc2-core-foundation/CFArray" "objc2-core-foundation/CFData" ];
+          "bitflags" = [ "dep:bitflags" ];
+          "block2" = [ "dep:block2" ];
+          "default" = [ "std" "AuthSession" "Authorization" "AuthorizationDB" "AuthorizationPlugin" "AuthorizationTags" "CMSDecoder" "CMSEncoder" "CSCommon" "CipherSuite" "CodeSigning" "SecACL" "SecAccess" "SecAccessControl" "SecAsn1Coder" "SecAsn1Templates" "SecAsn1Types" "SecBase" "SecCertificate" "SecCertificateOIDs" "SecCode" "SecCodeHost" "SecCustomTransform" "SecDecodeTransform" "SecDigestTransform" "SecEncodeTransform" "SecEncryptTransform" "SecIdentity" "SecIdentitySearch" "SecImportExport" "SecItem" "SecKey" "SecKeychain" "SecKeychainItem" "SecKeychainSearch" "SecPolicy" "SecPolicySearch" "SecProtocolMetadata" "SecProtocolObject" "SecProtocolOptions" "SecProtocolTypes" "SecRandom" "SecReadTransform" "SecRequirement" "SecSharedCredential" "SecSignVerifyTransform" "SecStaticCode" "SecTask" "SecTransform" "SecTransformReadTransform" "SecTrust" "SecTrustSettings" "SecTrustedApplication" "SecureDownload" "SecureTransport" "bitflags" "block2" "certextensions" "cssm" "cssmaci" "cssmapi" "cssmapple" "cssmcli" "cssmconfig" "cssmcspi" "cssmdli" "cssmerr" "cssmkrapi" "cssmkrspi" "cssmspi" "cssmtpi" "cssmtype" "eisl" "emmspi" "emmtype" "libc" "mds" "mds_schema" "objc2" "oids" "oidsalg" "oidsattr" "oidsbase" "oidscert" "oidscrl" "x509defs" ];
+          "libc" = [ "dep:libc" ];
+          "objc2" = [ "dep:objc2" "objc2-core-foundation/objc2" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "Authorization" "bitflags" "objc2" ];
+      };
+      "objc2-service-management" = rec {
+        crateName = "objc2-service-management";
+        version = "0.3.2";
+        edition = "2021";
+        sha256 = "1s35zq8vdjh3q4km3sac16w0kbzajnjpl8dirqin1k2rd4nn84xj";
+        libName = "objc2_service_management";
+        dependencies = [
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "objc2-core-foundation";
+            packageId = "objc2-core-foundation";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "CFArray" "CFDictionary" "CFError" ];
+          }
+          {
+            name = "objc2-foundation";
+            packageId = "objc2-foundation 0.3.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "NSError" "NSString" "NSURL" "alloc" ];
+          }
+          {
+            name = "objc2-security";
+            packageId = "objc2-security";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "Authorization" ];
+          }
+        ];
+        features = {
+          "block2" = [ "dep:block2" ];
+          "default" = [ "std" "SMAppService" "SMErrors" "SMLoginItem" "block2" "objc2" "objc2-core-foundation" "objc2-foundation" "objc2-security" ];
+          "objc2" = [ "dep:objc2" "objc2-core-foundation?/objc2" "objc2-security?/objc2" ];
+          "objc2-core-foundation" = [ "dep:objc2-core-foundation" ];
+          "objc2-foundation" = [ "dep:objc2-foundation" ];
+          "objc2-security" = [ "dep:objc2-security" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "SMAppService" "alloc" "objc2" "objc2-foundation" "std" ];
       };
       "objc2-symbols" = rec {
         crateName = "objc2-symbols";
@@ -17591,6 +17877,10 @@ rec {
             packageId = "istmo";
             usesDefaultFeatures = false;
             features = [ "game-activity" ];
+          }
+          {
+            name = "istmo-autostart";
+            packageId = "istmo-autostart";
           }
           {
             name = "istmo-data-store";
@@ -22945,7 +23235,7 @@ rec {
           "default" = [ "std" ];
           "std" = [ "windows-collections/std" "windows-core/std" "windows-future/std" "windows-numerics/std" ];
         };
-        resolvedDefaultFeatures = [ "Devices" "Devices_Bluetooth" "Devices_Bluetooth_Advertisement" "Devices_Bluetooth_GenericAttributeProfile" "Devices_Enumeration" "Devices_Radios" "Foundation" "Foundation_Collections" "Storage" "Storage_Streams" "UI" "UI_ViewManagement" "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_System" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_LibraryLoader" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_SystemServices" "Win32_System_Threading" "Win32_System_Variant" "Win32_System_WinRT" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Input" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_WindowsAndMessaging" "default" "std" ];
+        resolvedDefaultFeatures = [ "ApplicationModel" "ApplicationModel_Activation" "Devices" "Devices_Bluetooth" "Devices_Bluetooth_Advertisement" "Devices_Bluetooth_GenericAttributeProfile" "Devices_Enumeration" "Devices_Radios" "Foundation" "Foundation_Collections" "Storage" "Storage_Streams" "UI" "UI_ViewManagement" "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_System" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_LibraryLoader" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_SystemServices" "Win32_System_Threading" "Win32_System_Variant" "Win32_System_WinRT" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Input" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_WindowsAndMessaging" "default" "std" ];
       };
       "windows-collections" = rec {
         crateName = "windows-collections";
@@ -23119,6 +23409,35 @@ rec {
           "std" = [ "windows-core/std" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "windows-registry" = rec {
+        crateName = "windows-registry";
+        version = "0.6.1";
+        edition = "2021";
+        sha256 = "082p7l615qk8a4g8g15yipc5lghga6cgfhm74wm7zknwzgvjnx82";
+        libName = "windows_registry";
+        dependencies = [
+          {
+            name = "windows-link";
+            packageId = "windows-link";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "windows-result";
+            packageId = "windows-result";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "windows-strings";
+            packageId = "windows-strings";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "std" = [ "windows-result/std" "windows-strings/std" ];
+        };
+        resolvedDefaultFeatures = [ "default" "std" ];
       };
       "windows-result" = rec {
         crateName = "windows-result";
@@ -26350,7 +26669,7 @@ rec {
         ];
 
       };
-      "zbus" = rec {
+      "zbus 5.19.0" = rec {
         crateName = "zbus";
         version = "5.19.0";
         edition = "2024";
@@ -26482,7 +26801,7 @@ rec {
           }
           {
             name = "zbus_macros";
-            packageId = "zbus_macros";
+            packageId = "zbus_macros 5.19.0";
           }
           {
             name = "zbus_names";
@@ -26518,6 +26837,165 @@ rec {
           "vsock" = [ "dep:vsock" "async-io" ];
         };
         resolvedDefaultFeatures = [ "async-executor" "async-fs" "async-io" "async-lock" "async-process" "async-task" "blocking" "blocking-api" ];
+      };
+      "zbus 6.5.0" = rec {
+        crateName = "zbus";
+        version = "6.5.0";
+        edition = "2024";
+        sha256 = "0s065graxxslr0bj6m789myzf1wfshswp89b430jg9bzv5fryzws";
+        authors = [
+          "Zeeshan Ali Khan <zeeshanak@gnome.org>"
+        ];
+        dependencies = [
+          {
+            name = "async-trait";
+            packageId = "async-trait";
+            optional = true;
+          }
+          {
+            name = "bitflags";
+            packageId = "bitflags 2.13.2";
+            optional = true;
+          }
+          {
+            name = "endi";
+            packageId = "endi";
+          }
+          {
+            name = "futures-core";
+            packageId = "futures-core";
+            optional = true;
+          }
+          {
+            name = "hex";
+            packageId = "hex";
+            optional = true;
+          }
+          {
+            name = "libc";
+            packageId = "libc";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (target."unix" or false);
+          }
+          {
+            name = "ordered-stream";
+            packageId = "ordered-stream";
+            optional = true;
+          }
+          {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: ((target."unix" or false) || ("wasi" == target."os" or null));
+            features = [ "net" "process" "std" ];
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          {
+            name = "serde_repr";
+            packageId = "serde_repr";
+            optional = true;
+          }
+          {
+            name = "socket2";
+            packageId = "socket2";
+            optional = true;
+            target = { target, features }: (!("wasi" == target."os" or null));
+          }
+          {
+            name = "uds_windows";
+            packageId = "uds_windows";
+            optional = true;
+            target = { target, features }: (target."windows" or false);
+          }
+          {
+            name = "uuid";
+            packageId = "uuid";
+            optional = true;
+            features = [ "serde" ];
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.61.2";
+            optional = true;
+            target = { target, features }: (target."windows" or false);
+            features = [ "Win32_Foundation" "Win32_Security_Authorization" "Win32_System_Memory" "Win32_System_WindowsProgramming" "Win32_Networking" "Win32_Networking_WinSock" "Win32_NetworkManagement" "Win32_NetworkManagement_IpHelper" "Win32_System_IO" "Win32_System_Threading" ];
+          }
+          {
+            name = "winnow";
+            packageId = "winnow";
+          }
+          {
+            name = "zbus_macros";
+            packageId = "zbus_macros 6.5.0";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "zbus_utils";
+            packageId = "zbus_utils";
+          }
+          {
+            name = "zcheapstr";
+            packageId = "zcheapstr";
+            features = [ "serde" ];
+          }
+          {
+            name = "zruntime";
+            packageId = "zruntime";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        devDependencies = [
+          {
+            name = "bitflags";
+            packageId = "bitflags 2.13.2";
+          }
+          {
+            name = "libc";
+            packageId = "libc";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "serde_repr";
+            packageId = "serde_repr";
+          }
+          {
+            name = "socket2";
+            packageId = "socket2";
+          }
+        ];
+        features = {
+          "arrayvec" = [ "dep:arrayvec" ];
+          "bus-impl" = [ "p2p" ];
+          "camino" = [ "dep:camino" ];
+          "chrono" = [ "dep:chrono" ];
+          "comms" = [ "dep:bitflags" "zbus_macros/comms" "dep:serde_repr" "dep:futures-core" "dep:hex" "dep:ordered-stream" "dep:zruntime" "zruntime/broadcast" "zruntime/lock" "zruntime/unblock" "dep:async-trait" "dep:rustix" "dep:libc" "dep:windows-sys" "dep:uds_windows" "dep:socket2" "dep:uuid" ];
+          "default" = [ "default-rt" "proxy" "service" "object-manager" "tracing" ];
+          "default-rt" = [ "comms" "zruntime/runtime" "zruntime/helper" "zruntime/tcp" "zruntime/unix" "zruntime/process" ];
+          "handover" = [ "comms" "dep:zoter" ];
+          "heapless" = [ "dep:heapless" ];
+          "ibus" = [ "comms" "tokio?/process" ];
+          "jiff" = [ "dep:jiff" ];
+          "object-manager" = [ "service" ];
+          "p2p" = [ "comms" "uuid?/v4" ];
+          "proxy" = [ "comms" "zbus_macros/proxy" ];
+          "serde_bytes" = [ "dep:serde_bytes" ];
+          "service" = [ "comms" "zbus_macros/service" ];
+          "time" = [ "dep:time" ];
+          "tokio" = [ "comms" "dep:tokio" ];
+          "tokio-multithread" = [ "tokio" "tokio/rt-multi-thread" ];
+          "tracing" = [ "dep:tracing" "tokio?/tracing" "zruntime?/tracing" ];
+          "unixexec" = [ "comms" "tokio?/process" ];
+          "url" = [ "dep:url" ];
+          "uuid" = [ "dep:uuid" ];
+        };
+        resolvedDefaultFeatures = [ "comms" "default-rt" "object-manager" "proxy" "service" ];
       };
       "zbus-lockstep" = rec {
         crateName = "zbus-lockstep";
@@ -26579,7 +27057,7 @@ rec {
         ];
 
       };
-      "zbus_macros" = rec {
+      "zbus_macros 5.19.0" = rec {
         crateName = "zbus_macros";
         version = "5.19.0";
         edition = "2024";
@@ -26625,6 +27103,43 @@ rec {
         };
         resolvedDefaultFeatures = [ "blocking-api" "default" ];
       };
+      "zbus_macros 6.5.0" = rec {
+        crateName = "zbus_macros";
+        version = "6.5.0";
+        edition = "2024";
+        sha256 = "1r232wqjfdrs2wk88b7qskclv96inkyzxfi6zg6bg0gaqkrafnig";
+        procMacro = true;
+        authors = [
+          "Marc-André Lureau <marcandre.lureau@redhat.com>"
+          "Zeeshan Ali Khan <zeeshanak@gnome.org>"
+        ];
+        dependencies = [
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+          }
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
+            features = [ "extra-traits" "full" "extra-traits" "full" ];
+          }
+          {
+            name = "zbus_utils";
+            packageId = "zbus_utils";
+          }
+        ];
+        features = {
+          "comms" = [ "syn/fold" ];
+          "default" = [ "comms" "proxy" "service" ];
+          "proxy" = [ "comms" ];
+          "service" = [ "comms" ];
+        };
+        resolvedDefaultFeatures = [ "comms" "proxy" "service" ];
+      };
       "zbus_names" = rec {
         crateName = "zbus_names";
         version = "4.3.5";
@@ -26650,6 +27165,43 @@ rec {
           }
         ];
 
+      };
+      "zbus_utils" = rec {
+        crateName = "zbus_utils";
+        version = "6.1.0";
+        edition = "2024";
+        sha256 = "1ivfwwc94f6ff00kc814gbljh3h23wiaxg25ihv1nccml8nyamdg";
+        authors = [
+          "Zeeshan Ali Khan <zeeshanak@gnome.org>"
+          "turbocooler <turbocooler@cocaine.ninja>"
+        ];
+        dependencies = [
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
+            features = [ "extra-traits" "full" ];
+          }
+          {
+            name = "winnow";
+            packageId = "winnow";
+          }
+        ];
+        features = {
+        };
+        resolvedDefaultFeatures = [ "default" ];
       };
       "zbus_xml" = rec {
         crateName = "zbus_xml";
@@ -26976,6 +27528,85 @@ rec {
         features = {
           "no-panic" = [ "dep:no-panic" ];
         };
+      };
+      "zruntime" = rec {
+        crateName = "zruntime";
+        version = "0.2.4";
+        edition = "2024";
+        sha256 = "17jxma9rayja1rmm0smnqiwdp2hpnrmxnx26ih8441y0jxmhjrxc";
+        authors = [
+          "Zeeshan Ali Khan <zeeshanak@gnome.org>"
+        ];
+        dependencies = [
+          {
+            name = "futures-core";
+            packageId = "futures-core";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "futures-io";
+            packageId = "futures-io";
+            optional = true;
+          }
+          {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: ((target."unix" or false) || ("wasi" == target."os" or null));
+            features = [ "event" "pipe" "std" "time" ];
+          }
+          {
+            name = "socket2";
+            packageId = "socket2";
+            optional = true;
+            target = { target, features }: (!(("wasi" == target."os" or null) && ("p1" == target."env" or null)));
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.61.2";
+            optional = true;
+            target = { target, features }: (target."windows" or false);
+            features = [ "Win32_Networking_WinSock" ];
+          }
+        ];
+        devDependencies = [
+          {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "thread" ];
+          }
+          {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            target = { target, features }: (target."unix" or false);
+            features = [ "process" ];
+          }
+          {
+            name = "socket2";
+            packageId = "socket2";
+            features = [ "all" ];
+          }
+        ];
+        features = {
+          "broadcast" = [ "event" "dep:futures-core" ];
+          "default" = [ "runtime" "event" "tracing" ];
+          "fs" = [ "dep:futures-io" "dep:futures-core" ];
+          "helper" = [ "runtime" ];
+          "lock" = [ "event" ];
+          "mpmc" = [ "event" "dep:futures-core" ];
+          "process" = [ "runtime" "unblock" "rustix?/process" "windows-sys?/Win32_Foundation" "windows-sys?/Win32_System_Threading" ];
+          "runtime" = [ "dep:rustix" "dep:windows-sys" "dep:futures-core" "dep:futures-io" ];
+          "signal" = [ "runtime" "dep:errno" "dep:libc" "windows-sys?/Win32_Foundation" "windows-sys?/Win32_System_Console" ];
+          "tcp" = [ "runtime" "dep:socket2" "rustix?/net" ];
+          "tracing" = [ "dep:tracing" ];
+          "udp" = [ "runtime" ];
+          "unblock" = [ "dep:futures-io" "dep:futures-core" ];
+          "unix" = [ "runtime" "dep:socket2" "rustix?/net" ];
+        };
+        resolvedDefaultFeatures = [ "broadcast" "event" "helper" "lock" "process" "runtime" "tcp" "unblock" "unix" ];
       };
       "zune-core" = rec {
         crateName = "zune-core";

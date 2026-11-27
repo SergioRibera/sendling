@@ -9,6 +9,7 @@ use std::time::Instant;
 use freya::prelude::*;
 use freya::radio::{ChannelSelection, DataReducer, RadioStation};
 
+use istmo_autostart::{AutostartClient, AutostartError, AutostartOptions, AutostartState};
 use istmo_file_picker::{FilePickerClient, PickConfig};
 use istmo_opener::{OpenerClient, SchemePolicy};
 
@@ -149,11 +150,55 @@ impl Controller {
             || after.visibility != before.visibility
             || after.port != before.port
             || after.notify_nearby != before.notify_nearby;
-        self.dispatch(Action::SetSettings(after.clone()));
-        let store = self.store.clone();
-        tokio::spawn(async move { store.save(after).await });
+        let open_at_login =
+            (after.open_at_login != before.open_at_login).then_some(after.open_at_login);
+        self.save_settings(after);
         if readvertise {
             self.advertise();
+        }
+        if let Some(on) = open_at_login {
+            self.set_open_at_login(on);
+        }
+    }
+
+    fn save_settings(&self, settings: Settings) {
+        self.dispatch(Action::SetSettings(settings.clone()));
+        let store = self.store.clone();
+        tokio::spawn(async move { store.save(settings).await });
+    }
+
+    /// Register with the OS or unregister, then show what the OS answers:
+    /// a login item the user turned off in the system settings stays off
+    /// (the OS opens its settings page instead).
+    fn set_open_at_login(&self, on: bool) {
+        let this = self.clone();
+        spawn(async move {
+            let asked = if on { Login::Enable } else { Login::Disable };
+            match asked.call().await {
+                Ok(state) => this.reflect_open_at_login(state.is_enabled()),
+                Err(err) => {
+                    log::warn!("open at login: {err}");
+                    this.reflect_open_at_login(!on);
+                }
+            }
+        });
+    }
+
+    /// The switch follows the OS, which the user can change on their own.
+    #[expect(clippy::future_not_send, reason = "joined into the startup task")]
+    pub(crate) async fn sync_open_at_login(&self) {
+        match Login::Status.call().await {
+            Ok(AutostartState::Unsupported) => {}
+            Ok(state) => self.reflect_open_at_login(state.is_enabled()),
+            Err(err) => log::warn!("open at login: {err}"),
+        }
+    }
+
+    fn reflect_open_at_login(&self, on: bool) {
+        let mut settings = self.settings();
+        if settings.open_at_login != on {
+            settings.open_at_login = on;
+            self.save_settings(settings);
         }
     }
 
@@ -442,6 +487,31 @@ impl Controller {
         if let Some(launcher) = self.launcher.peek().clone() {
             drop(launcher.post_callback(|renderer: &mut RendererContext| renderer.exit()));
         }
+    }
+}
+
+/// What to ask the OS about "Open at login".
+#[derive(Debug, Clone, Copy)]
+enum Login {
+    Status,
+    Enable,
+    Disable,
+}
+
+impl Login {
+    /// The plugin call, on tokio like every other one.
+    async fn call(self) -> Result<AutostartState, AutostartError> {
+        let answer = tokio::spawn(async move {
+            let client = AutostartClient::acquire()?;
+            match self {
+                Self::Status => client.status().await,
+                Self::Enable => client.enable(AutostartOptions::default()).await,
+                Self::Disable => client.disable().await,
+            }
+        })
+        .await
+        .map_err(|err| AutostartError::Backend(err.to_string()))?;
+        answer.map_err(AutostartError::from)
     }
 }
 

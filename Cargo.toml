@@ -100,6 +100,8 @@ log   = "0.4"
 # Plugin crates. Their build scripts hand their manifest to `build.rs`,
 # so `istmo::runtime!()` wires the clients and the native projects get
 # the backends without further setup.
+# Open at login: registers with the OS and tells a login start apart.
+istmo-autostart   = "0.1.1-alpha.7"
 istmo-data-store  = "0.1.1-alpha.7"
 # Drops on Wayland, where winit delivers none (the compositor talks to
 # its own wl_data_device).

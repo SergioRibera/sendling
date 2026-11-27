@@ -8,6 +8,9 @@ use istmo::plugins::{
     DocumentsPublisher, NetworkStatePublisher, Startup, ThemePreferencePublisher,
 };
 use istmo::{Envelope, Frame, Runtime, RuntimeConfig, RuntimeInit};
+use istmo_autostart::{
+    AutostartHost, AutostartPublisher, DesktopAutostart, LaunchReason, LaunchReasonClient,
+};
 use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerHost};
 use istmo_opener::{DesktopOpener, OpenerHost, SchemePolicy};
@@ -20,6 +23,8 @@ const SAMPLE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
 #[derive(Debug)]
 pub struct Desktop {
     pub runtime: Arc<Runtime>,
+    /// Started by "Open at login": open to the tray.
+    pub at_login: bool,
     /// Hands later launches (and the files they name) to this process
     /// while it lives.
     _instance: DocumentsPublisher,
@@ -43,19 +48,24 @@ pub struct Desktop {
 pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     let RuntimeInit { runtime, outbound } = Runtime::init(RuntimeConfig::inline())?;
 
-    // Before anything else: a second launch hands its files to the first
-    // and quits (`[app] single_instance` in istmo.toml).
-    let instance = match DocumentsPublisher::start(
-        &runtime,
-        std::env::args_os().skip(1),
-        istmo::single_instance!().as_ref(),
-    )? {
-        Startup::Primary(publisher) => publisher,
-        Startup::Forwarded => return Ok(None),
-    };
+    // First, so the login marker never reaches the files of this launch.
+    let autostart = istmo_autostart::autostart_config!();
+    let args = AutostartPublisher::install(&runtime, &autostart, std::env::args_os().skip(1))?;
+    let at_login = LaunchReasonClient::from_runtime(&runtime)?
+        .current()?
+        .is_some_and(LaunchReason::is_login);
+
+    // A second launch hands its files to the first and quits
+    // (`[app] single_instance` in istmo.toml).
+    let instance =
+        match DocumentsPublisher::start(&runtime, args, istmo::single_instance!().as_ref())? {
+            Startup::Primary(publisher) => publisher,
+            Startup::Forwarded => return Ok(None),
+        };
 
     // Local hosts answer in-process; their calls never reach `outbound`.
     runtime.register_host(DataStoreHost::new(DesktopDataStoreFactory));
+    runtime.register_host(AutostartHost::new(DesktopAutostart::new(autostart)));
     let file_picker = DesktopFilePicker::new();
     // Forgets a picked file's path once the client drops its handle.
     file_picker.install_release_hook(&runtime);
@@ -86,6 +96,7 @@ pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     }
     Ok(Some(Desktop {
         runtime,
+        at_login,
         _instance: instance,
         _drops: drops,
     }))
