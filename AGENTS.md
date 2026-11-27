@@ -58,19 +58,29 @@ protocol lives in `crates/`, development tools in `tools/`.
   events all go through it). State lives outside the window, so closing
   the window to the tray destroys only the view: Wayland cannot hide a
   window, and reopening rebuilds it from the station.
-- **Tray is Freya's (`tray-icon`, ksni on Linux)**: plain menu items, no
-  check marks, so the menu never shows stale visibility.
+- **Tray is istmo-tray** (StatusNotifierItem over D-Bus on Linux, the
+  notification area, the menu bar): a click opens the window, and the
+  visibility radios follow the setting because the controller wakes the
+  tray on every visibility change, wherever it came from.
+- **"Open at login" shows the OS's state**: the switch registers through
+  istmo-autostart and then shows what the OS answers (an entry the user
+  turned off in the system settings stays off), and the app reads the
+  OS status at start. A login start (the OS says so, else the
+  `--autostart` marker from `istmo.toml`) opens to the tray.
+- **istmo comes from the local checkout** (`[patch.crates-io]` →
+  `../istmo/istmo`) until istmo-tray and istmo-autostart are released:
+  `nix build` and CI cannot reach it meanwhile.
 - **istmo plugins in use**: data-store (settings and memory), file-picker
-  (files), opener (links and `file:` folders), dnd (drops on Wayland,
+  (files), opener (links and `file:` folders), tray, autostart (open at
+  login), dnd (drops on Wayland,
   where winit delivers none; the window is registered with istmo-window;
   X11, Windows and macOS keep Freya's drop events), and the built-ins
   single instance + documents (a second launch hands its files to the
   first and quits), theme preference and network state (sampled on a
   desktop thread; a link change re-advertises). The file picker has no
   folder mode, so folders go through rfd directly (same version and
-  features). Notifications, launch at login and window control have no
-  istmo backend yet: an incoming request raises the window instead of
-  notifying, and "Open at login" is stored but not registered with the OS.
+  features). Notifications and window control have no istmo backend
+  yet: an incoming request raises the window instead of notifying.
 - **One endpoint id per process**: every advertisement, BLE announcement
   and outgoing connection uses it, and discovery skips it. A fresh id per
   re-advertisement made Android list the computer twice (the old id
