@@ -30,6 +30,11 @@ pub enum ConnectionError {
     Timeout(std::time::Duration),
     #[error("the connection is closed")]
     Closed,
+    /// The peer opened the socket and closed it without a
+    /// `ConnectionRequest`. Quick Share for Windows does this around every
+    /// share it sends; it is not a failure.
+    #[error("the peer closed the connection without a request")]
+    ClosedWithoutRequest,
 }
 
 impl ConnectionError {

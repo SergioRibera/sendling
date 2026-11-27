@@ -150,6 +150,10 @@ async fn incoming(socket: TcpStream, events: Events, controls: Controls) {
     let id = TransferId::next();
     let pending = match accept(socket).await {
         Ok(pending) => pending,
+        Err(err @ sendling_connections::ConnectionError::ClosedWithoutRequest) => {
+            tracing::debug!("{err}");
+            return;
+        }
         Err(err) => {
             tracing::warn!("connection handshake failed: {err}");
             return;

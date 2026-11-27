@@ -93,3 +93,18 @@ async fn rejection_reaches_the_dialer() {
         Err(sendling_connections::ConnectionError::PeerRejected)
     ));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_socket_closed_without_a_request_is_not_a_failure() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (socket, _) = listener.accept().await.unwrap();
+        accept(socket).await
+    });
+    drop(TcpStream::connect(address).await.unwrap());
+    assert!(matches!(
+        server.await.unwrap(),
+        Err(sendling_connections::ConnectionError::ClosedWithoutRequest)
+    ));
+}

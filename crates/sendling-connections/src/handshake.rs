@@ -93,7 +93,14 @@ pub async fn accept(transport: impl Transport) -> Result<PendingConnection, Conn
     let (mut reader, mut writer) = (FrameReader::new(reader), FrameWriter::new(writer));
 
     let (peer, handshake) = timeout(HANDSHAKE_TIMEOUT, async {
-        let (frame, _) = reader.read_frame().await?;
+        let (frame, _) = reader.read_frame().await.map_err(|err| match err {
+            ConnectionError::Io { ref source, .. }
+                if source.kind() == std::io::ErrorKind::UnexpectedEof =>
+            {
+                ConnectionError::ClosedWithoutRequest
+            }
+            other => other,
+        })?;
         let request = expect_connection_request(frame)?;
         let peer = PeerEndpoint::try_from(request)?;
 

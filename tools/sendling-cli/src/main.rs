@@ -221,8 +221,12 @@ async fn receive_loop(name: &str, port: u16, options: &ReceiveOptions) -> Result
         };
         tracing::info!(%peer, "incoming connection");
         // One share at a time: the prompt reads stdin.
-        if let Err(err) = handle_incoming(socket, options, &mut stdin).await {
-            eprintln!("share from {peer} failed: {err}");
+        match handle_incoming(socket, options, &mut stdin).await {
+            Ok(()) => {}
+            Err(err @ CliError::Connection(ConnectionError::ClosedWithoutRequest)) => {
+                tracing::debug!(%peer, "{err}");
+            }
+            Err(err) => eprintln!("share from {peer} failed: {err}"),
         }
     }
 }
