@@ -36,6 +36,8 @@ pub(crate) struct Controller {
     picker: Arc<FilePickerClient>,
     opener: Arc<OpenerClient>,
     launcher: State<Option<LaunchHandle>>,
+    /// Wakes the tray when the visibility changed.
+    visibility: Arc<tokio::sync::Notify>,
 }
 
 impl PartialEq for Controller {
@@ -68,6 +70,7 @@ impl Controller {
             picker: Arc::new(picker),
             opener: Arc::new(opener),
             launcher: State::create_global(None),
+            visibility: Arc::new(tokio::sync::Notify::new()),
         }
     }
 
@@ -80,7 +83,13 @@ impl Controller {
     /// is remembered when it changed.
     pub(crate) fn dispatch(&self, action: Action) {
         let mut station = self.station;
-        let revisions = |state: &AppState| (state.recent_rev, state.devices_rev);
+        let revisions = |state: &AppState| {
+            (
+                state.recent_rev,
+                state.devices_rev,
+                state.settings.visibility,
+            )
+        };
         let before = revisions(&station.peek());
         let selection = station.write_channel(Channel::Quiet).reduce(action);
         if let ChannelSelection::Select(channel) = selection {
@@ -97,6 +106,15 @@ impl Controller {
             let memory = self.memory.clone();
             tokio::spawn(async move { memory.save_devices(devices).await });
         }
+        if after.2 != before.2 {
+            self.visibility.notify_one();
+        }
+    }
+
+    /// Returns once the visibility changed since the last call.
+    #[expect(clippy::future_not_send, reason = "awaited in the startup task")]
+    pub(crate) async fn visibility_changed(&self) {
+        self.visibility.notified().await;
     }
 
     /// The window size to open with next time.

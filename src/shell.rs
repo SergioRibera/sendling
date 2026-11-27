@@ -6,15 +6,16 @@
 //! and opened again without losing anything.
 
 use freya::prelude::*;
-use freya::tray::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
-use freya::tray::{TrayEvent, TrayIconBuilder};
 use tokio::sync::mpsc::UnboundedReceiver;
 
+use istmo::StreamItem;
 use istmo::plugins::{
     ColorScheme, Documents, LinkKind, NetworkStateClient, ThemePreference, ThemePreferenceClient,
 };
 
 use istmo_dnd::{DragAndDropClient, DragState, DropInbox, DropOptions};
+use istmo_tray::istmo_menu::{IconImage, ImageData, ItemId, MenuBuilder, MenuNode, RadioGroupId};
+use istmo_tray::{PrimaryAction, TrayClient, TrayEvent, TraySpec};
 
 use crate::controller::Controller;
 use crate::memory::WindowSize;
@@ -33,11 +34,20 @@ pub(crate) const FIGTREE: &[u8] = include_bytes!(concat!(
 /// The main window in istmo's window registry (istmo-dnd binds to it).
 const WINDOW: istmo_window::WindowId = istmo_window::WindowId(1);
 
-const MENU_OPEN: &str = "open";
-const MENU_EVERYONE: &str = "visibility-everyone";
-const MENU_TEMPORARY: &str = "visibility-temporary";
-const MENU_HIDDEN: &str = "visibility-hidden";
-const MENU_QUIT: &str = "quit";
+/// The tray icon: the app icon drawn at the size the tray asks for.
+const TRAY_ICON: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/design/logo/kit/app-icon.svg"
+));
+
+const MENU_OPEN: u32 = 1;
+const MENU_VISIBILITY: u32 = 2;
+const MENU_EVERYONE: u32 = 3;
+const MENU_TEMPORARY: u32 = 4;
+const MENU_HIDDEN: u32 = 5;
+const MENU_SEPARATOR: u32 = 6;
+const MENU_QUIT: u32 = 7;
+const VISIBILITY_GROUP: RadioGroupId = RadioGroupId { value: 1 };
 
 /// The main window. Closing it keeps Sendling in the tray unless the user
 /// turned that off.
@@ -94,16 +104,12 @@ pub(crate) fn launch_config(
     start_minimized: bool,
 ) -> LaunchConfig {
     let startup = controller.clone();
-    let tray = controller.clone();
     let config = LaunchConfig::new()
         .with_font(sendling_tokens::font::FAMILY_UI, FIGTREE)
         .with_default_font(sendling_tokens::font::FAMILY_UI)
         // The tray keeps the app alive with no window.
         .with_exit_on_close(false)
-        .with_task(move |launcher| startup.run(launcher, events))
-        .with_tray(tray_icon, move |event, mut renderer| {
-            on_tray(&tray, &event, &mut renderer);
-        });
+        .with_task(move |launcher| startup.run(launcher, events));
     if start_minimized {
         config
     } else {
@@ -141,8 +147,77 @@ impl Controller {
             self.follow_network(),
             self.follow_launches(),
             self.follow_drops(),
+            self.follow_tray(),
             self.sync_open_at_login()
         );
+    }
+
+    /// The tray icon, for the life of the app. Its visibility radios
+    /// follow the setting, whoever changes it.
+    #[expect(clippy::future_not_send, reason = "joined into the startup task")]
+    async fn follow_tray(&self) {
+        let created = async {
+            let tray = TrayClient::acquire()?;
+            let spec = TraySpec::new(
+                "sendling",
+                IconImage::new(ImageData::Svg(TRAY_ICON.to_vec()))
+                    .or(ImageData::Png(ICON.to_vec())),
+            )
+            .with_tooltip("Sendling")
+            .with_primary(PrimaryAction::Activate)
+            .with_menu(tray_menu(self.station().peek().settings.visibility));
+            let item = tray.create_owned(spec).await?;
+            let events = tray.events(item.tray.id())?;
+            Ok::<_, Box<dyn std::error::Error>>((tray, item, events))
+        };
+        let (tray, item, events) = match created.await {
+            Ok(created) => created,
+            Err(err) => {
+                log::warn!("tray unavailable: {err}");
+                return;
+            }
+        };
+        let id = item.tray.id();
+        let clicks = async {
+            while let Ok(StreamItem::Event(event)) = events.recv_async().await {
+                self.on_tray(&event);
+            }
+        };
+        let radios = async {
+            let mut shown = self.station().peek().settings.visibility;
+            loop {
+                self.visibility_changed().await;
+                let visibility = self.station().peek().settings.visibility;
+                if visibility != shown {
+                    shown = visibility;
+                    if let Err(err) = tray.set_menu(id, tray_menu(visibility)).await {
+                        log::warn!("tray menu: {err}");
+                    }
+                }
+            }
+        };
+        tokio::join!(clicks, radios);
+    }
+
+    fn on_tray(&self, event: &TrayEvent) {
+        let item = match event {
+            TrayEvent::Activate(_) => MENU_OPEN,
+            TrayEvent::ItemActivated(ItemId { value }) => *value,
+            _ => return,
+        };
+        match item {
+            MENU_OPEN => self.show_window(),
+            MENU_EVERYONE => self.set_visibility(Visibility::Everyone),
+            MENU_TEMPORARY => self.set_visibility(Visibility::Temporary),
+            MENU_HIDDEN => self.set_visibility(Visibility::Hidden),
+            MENU_QUIT if self.station().peek().is_transferring() => {
+                // Asks first: the window shows the confirmation.
+                self.show_window();
+                self.dispatch(Action::AskQuit(true));
+            }
+            MENU_QUIT => self.quit(),
+            other => log::debug!("unknown tray menu item {other}"),
+        }
     }
 
     #[expect(clippy::future_not_send, reason = "joined into the startup task")]
@@ -273,51 +348,32 @@ fn register_window(window: &dyn freya::winit::window::Window) {
     }
 }
 
-fn tray_icon() -> freya::tray::TrayIcon {
-    let menu = Menu::new();
-    let visibility = Submenu::new("Visible to", true);
-    let items = [
-        (MENU_EVERYONE, "Everyone"),
-        (MENU_TEMPORARY, "Everyone for 10 minutes"),
-        (MENU_HIDDEN, "No one"),
-    ];
-    for (id, label) in items {
-        if let Err(err) = visibility.append(&MenuItem::with_id(id, label, true, None)) {
-            log::warn!("tray menu: {err}");
-        }
-    }
-    let open = MenuItem::with_id(MENU_OPEN, "Open Sendling", true, None);
-    let separator = PredefinedMenuItem::separator();
-    let quit = MenuItem::with_id(MENU_QUIT, "Quit", true, None);
-    if let Err(err) = menu.append_items(&[&open, &visibility, &separator, &quit]) {
-        log::warn!("tray menu: {err}");
-    }
-    TrayIconBuilder::new()
-        .with_menu(Box::new(menu))
-        .with_tooltip("Sendling")
-        .with_icon(LaunchConfig::tray_icon(ICON))
-        .build()
-        .expect("invariant: the tray icon is built from a valid embedded PNG")
-}
-
-fn on_tray(controller: &Controller, event: &TrayEvent, renderer: &mut RendererContext) {
-    let TrayEvent::Menu(MenuEvent { id }) = event else {
-        return;
-    };
-    match id.as_ref() {
-        MENU_OPEN => controller.show_window_in(renderer),
-        MENU_EVERYONE => controller.set_visibility(Visibility::Everyone),
-        MENU_TEMPORARY => controller.set_visibility(Visibility::Temporary),
-        MENU_HIDDEN => controller.set_visibility(Visibility::Hidden),
-        MENU_QUIT => {
-            if controller.station().peek().is_transferring() {
-                // Asks first: the window shows the confirmation.
-                controller.show_window_in(renderer);
-                controller.dispatch(crate::state::Action::AskQuit(true));
-            } else {
-                renderer.exit();
-            }
-        }
-        other => log::debug!("unknown tray menu item {other}"),
-    }
+/// Open, the visibility radios with `visibility` selected, and Quit.
+fn tray_menu(visibility: Visibility) -> Vec<MenuNode> {
+    MenuBuilder::default()
+        .action(MENU_OPEN, "&Open Sendling")
+        .default_item()
+        .submenu(MENU_VISIBILITY, "&Visible to", |menu| {
+            menu.radio(
+                MENU_EVERYONE,
+                "&Everyone",
+                VISIBILITY_GROUP,
+                visibility == Visibility::Everyone,
+            )
+            .radio(
+                MENU_TEMPORARY,
+                "Everyone for &10 minutes",
+                VISIBILITY_GROUP,
+                visibility == Visibility::Temporary,
+            )
+            .radio(
+                MENU_HIDDEN,
+                "&No one",
+                VISIBILITY_GROUP,
+                visibility == Visibility::Hidden,
+            )
+        })
+        .separator(MENU_SEPARATOR)
+        .action(MENU_QUIT, "&Quit")
+        .into_nodes()
 }

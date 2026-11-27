@@ -885,26 +885,6 @@ rec {
           "derive_arbitrary" = [ "dep:derive_arbitrary" ];
         };
       };
-      "arc-swap" = rec {
-        crateName = "arc-swap";
-        version = "1.9.5";
-        edition = "2018";
-        sha256 = "199jy040f53mq2a2mr13i2l8vjqa68yv781p7pl6v7r0a5fjp8l4";
-        libName = "arc_swap";
-        authors = [
-          "Michal 'vorner' Vaner <vorner@vorner.cz>"
-        ];
-        dependencies = [
-          {
-            name = "rustversion";
-            packageId = "rustversion";
-          }
-        ];
-        features = {
-          "internal-test-strategies" = [ "rwlock-strategy" ];
-          "serde" = [ "dep:serde" ];
-        };
-      };
       "arg_enum_proc_macro" = rec {
         crateName = "arg_enum_proc_macro";
         version = "0.3.4";
@@ -1862,7 +1842,21 @@ rec {
         };
         resolvedDefaultFeatures = [ "alloc" ];
       };
-      "base64" = rec {
+      "base64 0.22.1" = rec {
+        crateName = "base64";
+        version = "0.22.1";
+        edition = "2018";
+        sha256 = "1imqzgh7bxcikp5vx3shqvw9j09g9ly0xr0jma0q66i52r7jbcvj";
+        authors = [
+          "Marshall Pierce <marshall@mpierce.org>"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" "default" "std" ];
+      };
+      "base64 0.23.1" = rec {
         crateName = "base64";
         version = "0.23.1";
         edition = "2021";
@@ -3557,25 +3551,6 @@ rec {
         };
         resolvedDefaultFeatures = [ "default" "std" ];
       };
-      "crossbeam-channel" = rec {
-        crateName = "crossbeam-channel";
-        version = "0.5.17";
-        edition = "2021";
-        sha256 = "1wcy7y77hw7z5m140114iqxb90gsq062djd9zpkndisvgcrcrc4q";
-        libName = "crossbeam_channel";
-        dependencies = [
-          {
-            name = "crossbeam-utils";
-            packageId = "crossbeam-utils";
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "default" = [ "std" ];
-          "std" = [ "crossbeam-utils/std" ];
-        };
-        resolvedDefaultFeatures = [ "default" "std" ];
-      };
       "crossbeam-deque" = rec {
         crateName = "crossbeam-deque";
         version = "0.8.8";
@@ -3621,26 +3596,6 @@ rec {
           "std" = [ "alloc" "crossbeam-utils/std" ];
         };
         resolvedDefaultFeatures = [ "alloc" "std" ];
-      };
-      "crossbeam-queue" = rec {
-        crateName = "crossbeam-queue";
-        version = "0.3.14";
-        edition = "2021";
-        sha256 = "1bizbcv98anbink3gr3xhnb757d9vj6pcv7df2f4hybl5xvbvs03";
-        libName = "crossbeam_queue";
-        dependencies = [
-          {
-            name = "crossbeam-utils";
-            packageId = "crossbeam-utils";
-            usesDefaultFeatures = false;
-          }
-        ];
-        features = {
-          "default" = [ "std" ];
-          "nightly" = [ "crossbeam-utils/nightly" ];
-          "std" = [ "alloc" "crossbeam-utils/std" ];
-        };
-        resolvedDefaultFeatures = [ "alloc" "default" "std" ];
       };
       "crossbeam-utils" = rec {
         crateName = "crossbeam-utils";
@@ -4115,6 +4070,21 @@ rec {
           "serde" = [ "dep:serde" ];
           "typesize" = [ "dep:typesize" ];
         };
+      };
+      "data-url" = rec {
+        crateName = "data-url";
+        version = "0.3.2";
+        edition = "2018";
+        sha256 = "0xl30jidc8s3kh2z3nvnn1nyzhbq5b2wpiqwzj9gjdrndk50n7my";
+        libName = "data_url";
+        authors = [
+          "Simon Sapin <simon.sapin@exyr.org>"
+        ];
+        features = {
+          "default" = [ "std" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" "default" "std" ];
       };
       "dbus" = rec {
         crateName = "dbus";
@@ -5334,6 +5304,22 @@ rec {
         };
         resolvedDefaultFeatures = [ "any_impl" "default" "miniz_oxide" "runtime_detection" "rust_backend" ];
       };
+      "float-cmp" = rec {
+        crateName = "float-cmp";
+        version = "0.9.0";
+        edition = "2018";
+        sha256 = "1i799ksbq7fj9rm9m82g1yqgm6xi3jnrmylddmqknmksajylpplq";
+        libName = "float_cmp";
+        authors = [
+          "Mike Dilger <mike@mikedilger.com>"
+        ];
+        features = {
+          "default" = [ "ratio" ];
+          "num-traits" = [ "dep:num-traits" ];
+          "ratio" = [ "num-traits" ];
+        };
+        resolvedDefaultFeatures = [ "std" ];
+      };
       "flume 0.11.1" = rec {
         crateName = "flume";
         version = "0.11.1";
@@ -5647,7 +5633,7 @@ rec {
           "winit" = [ "dep:freya-winit" "dep:freya-metrics-plugin" ];
           "zoom-shortcuts" = [ "freya-components/zoom-shortcuts" ];
         };
-        resolvedDefaultFeatures = [ "accessibility" "default" "gpu" "icons" "icons-lucide" "platform-text-gamma" "radio" "tray" "winit" ];
+        resolvedDefaultFeatures = [ "accessibility" "default" "gpu" "icons" "icons-lucide" "platform-text-gamma" "radio" "winit" ];
       };
       "freya-android" = rec {
         crateName = "freya-android";
@@ -6221,7 +6207,7 @@ rec {
         dependencies = [
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.23.1";
             optional = true;
           }
           {
@@ -6548,13 +6534,6 @@ rec {
             packageId = "tracing";
           }
           {
-            name = "tray-icon";
-            packageId = "tray-icon";
-            optional = true;
-            usesDefaultFeatures = false;
-            features = [ "ksni" ];
-          }
-          {
             name = "url";
             packageId = "url";
           }
@@ -6591,7 +6570,7 @@ rec {
           "hotreload" = [ "freya-core/hotreload" ];
           "tray" = [ "dep:tray-icon" ];
         };
-        resolvedDefaultFeatures = [ "accessibility" "gpu" "platform-text-gamma" "tray" ];
+        resolvedDefaultFeatures = [ "accessibility" "gpu" "platform-text-gamma" ];
       };
       "fs4" = rec {
         crateName = "fs4";
@@ -8373,6 +8352,19 @@ rec {
         features = {
         };
       };
+      "imagesize" = rec {
+        crateName = "imagesize";
+        version = "0.14.0";
+        edition = "2021";
+        sha256 = "1725g398w4v35qrv9s3gl8gl5cqj5cwkamn7mvvl12y4niblxr89";
+        authors = [
+          "Maid Dog <maiddogsrl@gmail.com>"
+        ];
+        features = {
+          "default" = [ "aesprite" "bmp" "dds" "exr" "farbfeld" "gif" "hdr" "ico" "ilbm" "jpeg" "jxl" "ktx2" "mod" "png" "pnm" "psd" "qoi" "tga" "tiff" "vtf" "webp" "heif" ];
+        };
+        resolvedDefaultFeatures = [ "aesprite" "bmp" "dds" "default" "exr" "farbfeld" "gif" "hdr" "heif" "ico" "ilbm" "jpeg" "jxl" "ktx2" "mod" "png" "pnm" "psd" "qoi" "tga" "tiff" "vtf" "webp" ];
+      };
       "imgref" = rec {
         crateName = "imgref";
         version = "1.12.3";
@@ -9119,6 +9111,35 @@ rec {
         ];
 
       };
+      "istmo-menu" = rec {
+        crateName = "istmo-menu";
+        version = "0.1.1-alpha.7";
+        edition = "2024";
+        links = "istmo_menu";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/menu; };
+        libName = "istmo_menu";
+        authors = [
+          "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
+          "istmo contributors"
+        ];
+        dependencies = [
+          {
+            name = "istmo-core";
+            packageId = "istmo-core";
+          }
+          {
+            name = "istmo-macros";
+            packageId = "istmo-macros";
+          }
+        ];
+        buildDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+        ];
+
+      };
       "istmo-opener" = rec {
         crateName = "istmo-opener";
         version = "0.1.1-alpha.7";
@@ -9271,6 +9292,171 @@ rec {
           }
         ];
 
+      };
+      "istmo-tray" = rec {
+        crateName = "istmo-tray";
+        version = "0.1.1-alpha.7";
+        edition = "2024";
+        links = "istmo_tray";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/plugins/tray; };
+        libName = "istmo_tray";
+        authors = [
+          "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
+          "istmo contributors"
+        ];
+        dependencies = [
+          {
+            name = "block2";
+            packageId = "block2 0.6.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" ];
+          }
+          {
+            name = "dispatch2";
+            packageId = "dispatch2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "objc2" ];
+          }
+          {
+            name = "flume";
+            packageId = "flume 0.11.1";
+            usesDefaultFeatures = false;
+            features = [ "async" "select" ];
+          }
+          {
+            name = "flume";
+            packageId = "flume 0.11.1";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+            features = [ "async" "select" ];
+          }
+          {
+            name = "istmo-core";
+            packageId = "istmo-core";
+          }
+          {
+            name = "istmo-macros";
+            packageId = "istmo-macros";
+          }
+          {
+            name = "istmo-menu";
+            packageId = "istmo-menu";
+          }
+          {
+            name = "js-sys";
+            packageId = "js-sys";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            target = { target, features }: ("macos" == target."os" or null);
+          }
+          {
+            name = "objc2-app-kit";
+            packageId = "objc2-app-kit 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "block2" "NSApplication" "NSButton" "NSButtonCell" "NSCell" "NSControl" "NSEvent" "NSGraphics" "NSImage" "NSMenu" "NSMenuItem" "NSMenuItemBadge" "NSResponder" "NSRunningApplication" "NSScreen" "NSStatusBar" "NSStatusBarButton" "NSStatusItem" "NSView" "NSWindow" "objc2-core-foundation" ];
+          }
+          {
+            name = "objc2-foundation";
+            packageId = "objc2-foundation 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "NSArray" "NSData" "NSGeometry" "NSObject" "NSString" ];
+          }
+          {
+            name = "oneshot";
+            packageId = "oneshot";
+            usesDefaultFeatures = false;
+            features = [ "std" "async" ];
+          }
+          {
+            name = "png";
+            packageId = "png";
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+          }
+          {
+            name = "resvg";
+            packageId = "resvg";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "wasm-bindgen";
+            packageId = "wasm-bindgen";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "web-sys";
+            packageId = "web-sys";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("wasm32" == target."arch" or null);
+            features = [ "Blob" "BlobPropertyBag" "Document" "Element" "HtmlHeadElement" "Node" "Url" "Window" ];
+          }
+          {
+            name = "windows-sys";
+            packageId = "windows-sys 0.61.2";
+            target = { target, features }: ("windows" == target."os" or null);
+            features = [ "Win32_Foundation" "Win32_Graphics_Gdi" "Win32_System_LibraryLoader" "Win32_UI_HiDpi" "Win32_UI_Shell" "Win32_UI_WindowsAndMessaging" ];
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 5.19.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "blocking-api" "async-io" ];
+          }
+          {
+            name = "zune-jpeg";
+            packageId = "zune-jpeg";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+            features = [ "std" ];
+          }
+        ];
+        buildDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+        ];
+        devDependencies = [
+          {
+            name = "flume";
+            packageId = "flume 0.11.1";
+            usesDefaultFeatures = false;
+            features = [ "async" "select" ];
+          }
+          {
+            name = "png";
+            packageId = "png";
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 5.19.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "blocking-api" "async-io" ];
+          }
+        ];
+        features = {
+          "default" = [ "svg" "jpeg" ];
+          "jpeg" = [ "dep:zune-jpeg" ];
+          "svg" = [ "dep:resvg" ];
+        };
+        resolvedDefaultFeatures = [ "default" "jpeg" "svg" ];
       };
       "istmo-window" = rec {
         crateName = "istmo-window";
@@ -9646,86 +9832,44 @@ rec {
         ];
 
       };
-      "ksni" = rec {
-        crateName = "ksni";
-        version = "0.3.8";
-        edition = "2021";
-        sha256 = "10559wq33qqgqnzznqyx47k2la4fghzaqsszsw0pz4akk347m6nl";
-        authors = [
-          "iovxw <iovxw@outlook.com>"
-        ];
+      "kurbo" = rec {
+        crateName = "kurbo";
+        version = "0.13.1";
+        edition = "2024";
+        sha256 = "1qjhhjgwr9admlz6r1s7kp38dl8nbd95abhryrnr4av55z1xyq2b";
         dependencies = [
           {
-            name = "arc-swap";
-            packageId = "arc-swap";
-          }
-          {
-            name = "async-executor";
-            packageId = "async-executor";
-            optional = true;
-          }
-          {
-            name = "async-io";
-            packageId = "async-io";
-            optional = true;
-          }
-          {
-            name = "async-lock";
-            packageId = "async-lock";
-            optional = true;
-          }
-          {
-            name = "crossbeam-queue";
-            packageId = "crossbeam-queue";
-          }
-          {
-            name = "futures-channel";
-            packageId = "futures-channel";
-            optional = true;
-          }
-          {
-            name = "futures-lite";
-            packageId = "futures-lite";
-            optional = true;
-          }
-          {
-            name = "futures-util";
-            packageId = "futures-util";
-          }
-          {
-            name = "pastey";
-            packageId = "pastey 0.2.3";
-          }
-          {
-            name = "serde";
-            packageId = "serde";
-            features = [ "derive" ];
-          }
-          {
-            name = "task-local";
-            packageId = "task-local";
-            optional = true;
-          }
-          {
-            name = "zbus";
-            packageId = "zbus 5.19.0";
+            name = "arrayvec";
+            packageId = "arrayvec";
             usesDefaultFeatures = false;
           }
-        ];
-        devDependencies = [
           {
-            name = "zbus";
-            packageId = "zbus 5.19.0";
+            name = "euclid";
+            packageId = "euclid";
+            optional = true;
             usesDefaultFeatures = false;
-            features = [ "blocking-api" ];
+          }
+          {
+            name = "polycool";
+            packageId = "polycool";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "smallvec";
+            packageId = "smallvec";
+            features = [ "const_new" ];
           }
         ];
         features = {
-          "async-io" = [ "dep:async-io" "dep:async-lock" "dep:async-executor" "dep:futures-lite" "dep:futures-channel" "dep:task-local" "zbus/async-io" ];
-          "default" = [ "tokio" ];
-          "tokio" = [ "dep:tokio" "zbus/tokio" ];
+          "default" = [ "std" ];
+          "euclid" = [ "dep:euclid" ];
+          "libm" = [ "dep:libm" "polycool/libm" "euclid?/libm" ];
+          "mint" = [ "dep:mint" ];
+          "schemars" = [ "schemars/smallvec" "dep:schemars" ];
+          "serde" = [ "smallvec/serde" "dep:serde" ];
+          "std" = [ "polycool/std" "euclid?/std" ];
         };
-        resolvedDefaultFeatures = [ "async-io" "blocking" ];
+        resolvedDefaultFeatures = [ "default" "std" ];
       };
       "lazy_static" = rec {
         crateName = "lazy_static";
@@ -10552,74 +10696,6 @@ rec {
           "sse_shaper_paths" = [ "sse" ];
         };
         resolvedDefaultFeatures = [ "avx" "avx_luts" "avx_shaper_fixed_point_paths" "avx_shaper_paths" "default" "lut" "neon" "neon_luts" "neon_shaper_fixed_point_paths" "neon_shaper_paths" "sse" "sse_luts" "sse_shaper_fixed_point_paths" "sse_shaper_paths" ];
-      };
-      "muda" = rec {
-        crateName = "muda";
-        version = "0.21.2";
-        edition = "2021";
-        sha256 = "00xwp28wx0v9i8brdr0kwjdkc6chd5znphy5g4lfc5l92yffhh23";
-        dependencies = [
-          {
-            name = "crossbeam-channel";
-            packageId = "crossbeam-channel";
-          }
-          {
-            name = "dpi";
-            packageId = "dpi";
-          }
-          {
-            name = "keyboard-types";
-            packageId = "keyboard-types";
-          }
-          {
-            name = "objc2";
-            packageId = "objc2 0.6.5";
-            target = { target, features }: ("macos" == target."os" or null);
-          }
-          {
-            name = "objc2-app-kit";
-            packageId = "objc2-app-kit 0.3.2";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("macos" == target."os" or null);
-            features = [ "std" "objc2-core-foundation" "NSApplication" "NSAttributedString" "NSCell" "NSEvent" "NSImage" "NSMenu" "NSMenuItem" "NSResponder" "NSRunningApplication" "NSScreen" "NSView" "NSWindow" ];
-          }
-          {
-            name = "objc2-core-foundation";
-            packageId = "objc2-core-foundation";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("macos" == target."os" or null);
-            features = [ "std" "CFCGTypes" ];
-          }
-          {
-            name = "objc2-foundation";
-            packageId = "objc2-foundation 0.3.2";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("macos" == target."os" or null);
-            features = [ "std" "NSAttributedString" "NSData" "NSDictionary" "NSGeometry" "NSString" "NSThread" ];
-          }
-          {
-            name = "png";
-            packageId = "png";
-            target = { target, features }: ("macos" == target."os" or null);
-          }
-          {
-            name = "thiserror";
-            packageId = "thiserror 2.0.21";
-          }
-          {
-            name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
-            target = { target, features }: ("windows" == target."os" or null);
-            features = [ "Win32_UI_WindowsAndMessaging" "Win32_Foundation" "Win32_Graphics_Gdi" "Win32_UI_Shell" "Win32_Globalization" "Win32_UI_Input_KeyboardAndMouse" "Win32_System_SystemServices" "Win32_UI_Accessibility" "Win32_UI_HiDpi" "Win32_System_LibraryLoader" "Win32_UI_Controls" ];
-          }
-        ];
-        features = {
-          "default" = [ "gtk3" ];
-          "gtk3" = [ "dep:gtk" "dep:libc" ];
-          "gtk4" = [ "dep:gtk4" "dep:libc" ];
-          "serde" = [ "dep:serde" "dpi/serde" "keyboard-types/serde" ];
-        };
-        resolvedDefaultFeatures = [ "snapshot" ];
       };
       "multimap" = rec {
         crateName = "multimap";
@@ -15503,6 +15579,19 @@ rec {
         };
         resolvedDefaultFeatures = [ "std" ];
       };
+      "pico-args" = rec {
+        crateName = "pico-args";
+        version = "0.5.0";
+        edition = "2018";
+        sha256 = "05d30pvxd6zlnkg2i3ilr5a70v3f3z2in18m67z25vinmykngqav";
+        libName = "pico_args";
+        authors = [
+          "Yevhenii Reizner <razrfalcon@gmail.com>"
+        ];
+        features = {
+        };
+        resolvedDefaultFeatures = [ "default" "eq-separator" ];
+      };
       "pin-project" = rec {
         crateName = "pin-project";
         version = "1.2.0";
@@ -15650,7 +15739,7 @@ rec {
         dependencies = [
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.23.1";
           }
           {
             name = "indexmap";
@@ -15767,6 +15856,25 @@ rec {
           "macro" = [ "pollster-macro" ];
           "pollster-macro" = [ "dep:pollster-macro" ];
         };
+      };
+      "polycool" = rec {
+        crateName = "polycool";
+        version = "0.4.0";
+        edition = "2024";
+        sha256 = "19m52bzlr779l2ci8vpqp9qxyrlfaq4h5m5cbkvxanpb17f6snah";
+        dependencies = [
+          {
+            name = "arrayvec";
+            packageId = "arrayvec";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" ];
+          "default" = [ "std" ];
+          "libm" = [ "dep:libm" ];
+        };
+        resolvedDefaultFeatures = [ "std" ];
       };
       "potential_utf" = rec {
         crateName = "potential_utf";
@@ -17205,6 +17313,50 @@ rec {
         };
         resolvedDefaultFeatures = [ "default" "std" "unicode" "unicode-age" "unicode-bool" "unicode-case" "unicode-gencat" "unicode-perl" "unicode-script" "unicode-segment" ];
       };
+      "resvg" = rec {
+        crateName = "resvg";
+        version = "0.47.0";
+        edition = "2024";
+        crateBin = [];
+        sha256 = "10cfzm1ldb2vmwcrsdfjdzmb7f4814xh7j746dpsjsi1danq7qcv";
+        dependencies = [
+          {
+            name = "log";
+            packageId = "log";
+          }
+          {
+            name = "pico-args";
+            packageId = "pico-args";
+            features = [ "eq-separator" ];
+          }
+          {
+            name = "rgb";
+            packageId = "rgb";
+          }
+          {
+            name = "svgtypes";
+            packageId = "svgtypes";
+          }
+          {
+            name = "tiny-skia";
+            packageId = "tiny-skia";
+          }
+          {
+            name = "usvg";
+            packageId = "usvg";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "text" "system-fonts" "memmap-fonts" "raster-images" ];
+          "gif" = [ "dep:gif" ];
+          "image-webp" = [ "dep:image-webp" ];
+          "memmap-fonts" = [ "usvg/memmap-fonts" ];
+          "raster-images" = [ "gif" "image-webp" "dep:zune-jpeg" ];
+          "system-fonts" = [ "usvg/system-fonts" ];
+          "text" = [ "usvg/text" ];
+        };
+      };
       "rfc6979" = rec {
         crateName = "rfc6979";
         version = "0.6.0";
@@ -17379,6 +17531,13 @@ rec {
           "Kornel Lesiński <kornel@geekhood.net>"
           "James Forster <james.forsterer@gmail.com>"
         ];
+        dependencies = [
+          {
+            name = "bytemuck";
+            packageId = "bytemuck";
+            optional = true;
+          }
+        ];
         features = {
           "as-bytes" = [ "bytemuck" ];
           "bytemuck" = [ "dep:bytemuck" ];
@@ -17386,6 +17545,7 @@ rec {
           "defmt-03" = [ "dep:defmt" ];
           "serde" = [ "dep:serde" ];
         };
+        resolvedDefaultFeatures = [ "argb" "as-bytes" "bytemuck" "default" "grb" ];
       };
       "ropey" = rec {
         crateName = "ropey";
@@ -17412,6 +17572,27 @@ rec {
           "unicode_lines" = [ "cr_lines" ];
         };
         resolvedDefaultFeatures = [ "cr_lines" "default" "simd" "unicode_lines" ];
+      };
+      "roxmltree" = rec {
+        crateName = "roxmltree";
+        version = "0.21.2";
+        edition = "2021";
+        sha256 = "01srvmbc48n5yp0c0hzvg8ahzmgs4n4h3qgyh6qhb55h529zb9wx";
+        authors = [
+          "Yevhenii Reizner <razrfalcon@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "memchr";
+            packageId = "memchr";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "std" "positions" ];
+          "std" = [ "memchr/std" ];
+        };
+        resolvedDefaultFeatures = [ "default" "positions" "std" ];
       };
       "rustc-hash" = rec {
         crateName = "rustc-hash";
@@ -17859,7 +18040,7 @@ rec {
             name = "freya";
             packageId = "freya";
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
-            features = [ "radio" "icons-lucide" "tray" ];
+            features = [ "radio" "icons-lucide" ];
           }
           {
             name = "fs4";
@@ -17897,6 +18078,10 @@ rec {
           {
             name = "istmo-opener";
             packageId = "istmo-opener";
+          }
+          {
+            name = "istmo-tray";
+            packageId = "istmo-tray";
           }
           {
             name = "istmo-window";
@@ -18116,7 +18301,7 @@ rec {
         dependencies = [
           {
             name = "base64";
-            packageId = "base64";
+            packageId = "base64 0.23.1";
           }
           {
             name = "mdns-sd";
@@ -18782,6 +18967,24 @@ rec {
         };
         resolvedDefaultFeatures = [ "std" ];
       };
+      "simplecss" = rec {
+        crateName = "simplecss";
+        version = "0.2.2";
+        edition = "2021";
+        sha256 = "0v0kid7b2602kcka2x2xs9wwfjf8lnvpgpl8x287qg4wra1ni73s";
+        dependencies = [
+          {
+            name = "log";
+            packageId = "log";
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "std" = [ "log/std" ];
+        };
+        resolvedDefaultFeatures = [ "default" "std" ];
+      };
       "siphasher" = rec {
         crateName = "siphasher";
         version = "1.0.4";
@@ -19319,11 +19522,21 @@ rec {
         authors = [
           "Yevhenii Reizner <razrfalcon@gmail.com>"
         ];
+        dependencies = [
+          {
+            name = "float-cmp";
+            packageId = "float-cmp";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+        ];
         features = {
           "approx-eq" = [ "float-cmp" ];
           "default" = [ "approx-eq" ];
           "float-cmp" = [ "dep:float-cmp" ];
         };
+        resolvedDefaultFeatures = [ "approx-eq" "default" "float-cmp" ];
       };
       "strsim" = rec {
         crateName = "strsim";
@@ -19412,6 +19625,29 @@ rec {
           "default" = [ "std" "i128" ];
         };
         resolvedDefaultFeatures = [ "const-generics" "default" "i128" "std" ];
+      };
+      "svgtypes" = rec {
+        crateName = "svgtypes";
+        version = "0.16.2";
+        edition = "2024";
+        sha256 = "03hjj5rmv2n50xgnfsvhdxm2yc35rsqsq7wcc5q8qqz3jllv24lz";
+        dependencies = [
+          {
+            name = "kurbo";
+            packageId = "kurbo";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "siphasher";
+            packageId = "siphasher";
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "libm" = [ "kurbo/libm" ];
+          "std" = [ "kurbo/std" ];
+        };
+        resolvedDefaultFeatures = [ "default" "std" ];
       };
       "syn 2.0.119" = rec {
         crateName = "syn";
@@ -19582,20 +19818,6 @@ rec {
         libName = "target_features";
         authors = [
           "Caleb Zulawski <caleb.zulawski@gmail.com>"
-        ];
-
-      };
-      "task-local" = rec {
-        crateName = "task-local";
-        version = "0.1.1";
-        edition = "2021";
-        sha256 = "09k6cvwa0dcqqn7sa639rps8wvan7g8g1xkzd988li2ykr508wi9";
-        libName = "task_local";
-        dependencies = [
-          {
-            name = "pin-project-lite";
-            packageId = "pin-project-lite";
-          }
         ];
 
       };
@@ -19998,6 +20220,11 @@ rec {
             packageId = "log";
           }
           {
+            name = "png";
+            packageId = "png";
+            optional = true;
+          }
+          {
             name = "tiny-skia-path";
             packageId = "tiny-skia-path";
             usesDefaultFeatures = false;
@@ -20009,7 +20236,7 @@ rec {
           "png-format" = [ "std" "dep:png" ];
           "std" = [ "tiny-skia-path/std" ];
         };
-        resolvedDefaultFeatures = [ "simd" "std" ];
+        resolvedDefaultFeatures = [ "default" "png-format" "simd" "std" ];
       };
       "tiny-skia-path" = rec {
         crateName = "tiny-skia-path";
@@ -20040,7 +20267,7 @@ rec {
           "libm" = [ "dep:libm" ];
           "no-std-float" = [ "libm" ];
         };
-        resolvedDefaultFeatures = [ "std" ];
+        resolvedDefaultFeatures = [ "default" "std" ];
       };
       "tiny-xlib" = rec {
         crateName = "tiny-xlib";
@@ -20834,96 +21061,6 @@ rec {
         };
         resolvedDefaultFeatures = [ "alloc" "ansi" "default" "env-filter" "fmt" "matchers" "nu-ansi-term" "once_cell" "registry" "sharded-slab" "smallvec" "std" "thread_local" "tracing" "tracing-log" ];
       };
-      "tray-icon" = rec {
-        crateName = "tray-icon";
-        version = "0.26.1";
-        edition = "2021";
-        sha256 = "1jfxsqzlp63ljf5y909b9mrggmpzywpjl0zhv3fp95fgis2wap2g";
-        libName = "tray_icon";
-        dependencies = [
-          {
-            name = "crossbeam-channel";
-            packageId = "crossbeam-channel";
-          }
-          {
-            name = "ksni";
-            packageId = "ksni";
-            optional = true;
-            usesDefaultFeatures = false;
-            target = { target, features }: (("linux" == target."os" or null) || ("dragonfly" == target."os" or null) || ("freebsd" == target."os" or null) || ("netbsd" == target."os" or null) || ("openbsd" == target."os" or null));
-            features = [ "async-io" "blocking" ];
-          }
-          {
-            name = "muda";
-            packageId = "muda";
-            usesDefaultFeatures = false;
-          }
-          {
-            name = "objc2";
-            packageId = "objc2 0.6.5";
-            target = { target, features }: ("macos" == target."os" or null);
-          }
-          {
-            name = "objc2-app-kit";
-            packageId = "objc2-app-kit 0.3.2";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("macos" == target."os" or null);
-            features = [ "std" "objc2-core-foundation" "NSButton" "NSCell" "NSControl" "NSEvent" "NSImage" "NSMenu" "NSResponder" "NSStatusBar" "NSStatusBarButton" "NSStatusItem" "NSTrackingArea" "NSView" "NSWindow" ];
-          }
-          {
-            name = "objc2-core-foundation";
-            packageId = "objc2-core-foundation";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("macos" == target."os" or null);
-            features = [ "std" "CFCGTypes" "CFRunLoop" ];
-          }
-          {
-            name = "objc2-core-graphics";
-            packageId = "objc2-core-graphics";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("macos" == target."os" or null);
-            features = [ "std" "CGDirectDisplay" ];
-          }
-          {
-            name = "objc2-foundation";
-            packageId = "objc2-foundation 0.3.2";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("macos" == target."os" or null);
-            features = [ "std" "block2" "objc2-core-foundation" "NSArray" "NSData" "NSEnumerator" "NSGeometry" "NSString" "NSThread" ];
-          }
-          {
-            name = "once_cell";
-            packageId = "once_cell";
-          }
-          {
-            name = "png";
-            packageId = "png";
-            target = { target, features }: (("linux" == target."os" or null) || ("macos" == target."os" or null) || ("dragonfly" == target."os" or null) || ("freebsd" == target."os" or null) || ("netbsd" == target."os" or null) || ("openbsd" == target."os" or null));
-          }
-          {
-            name = "thiserror";
-            packageId = "thiserror 2.0.21";
-          }
-          {
-            name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
-            target = { target, features }: ("windows" == target."os" or null);
-            features = [ "Win32_UI_WindowsAndMessaging" "Win32_Foundation" "Win32_System_SystemServices" "Win32_Graphics_Gdi" "Win32_UI_Shell" ];
-          }
-        ];
-        features = {
-          "default" = [ "libappindicator" ];
-          "ksni" = [ "dep:ksni" "muda-snapshot" ];
-          "libappindicator" = [ "dep:dirs" "dep:libappindicator" "muda-gtk3" ];
-          "muda-common-controls-v6" = [ "muda/common-controls-v6" ];
-          "muda-gtk3" = [ "muda/gtk3" ];
-          "muda-gtk4" = [ "muda/gtk4" ];
-          "muda-serde" = [ "muda/serde" ];
-          "muda-snapshot" = [ "muda/snapshot" ];
-          "serde" = [ "dep:serde" "muda-serde" ];
-        };
-        resolvedDefaultFeatures = [ "ksni" "muda-snapshot" ];
-      };
       "ttf-parser" = rec {
         crateName = "ttf-parser";
         version = "0.25.1";
@@ -21072,6 +21209,86 @@ rec {
           "std" = [ "idna/std" "percent-encoding/std" "form_urlencoded/std" "serde?/std" ];
         };
         resolvedDefaultFeatures = [ "default" "std" ];
+      };
+      "usvg" = rec {
+        crateName = "usvg";
+        version = "0.47.0";
+        edition = "2024";
+        crateBin = [];
+        sha256 = "1ph7khq3vp5h94i1pml964qbj2sw0ykwcfv9m6vkd3a9bxngjv6l";
+        dependencies = [
+          {
+            name = "base64";
+            packageId = "base64 0.22.1";
+          }
+          {
+            name = "data-url";
+            packageId = "data-url";
+          }
+          {
+            name = "flate2";
+            packageId = "flate2";
+            usesDefaultFeatures = false;
+            features = [ "rust_backend" ];
+          }
+          {
+            name = "imagesize";
+            packageId = "imagesize";
+          }
+          {
+            name = "kurbo";
+            packageId = "kurbo";
+          }
+          {
+            name = "log";
+            packageId = "log";
+          }
+          {
+            name = "pico-args";
+            packageId = "pico-args";
+            features = [ "eq-separator" ];
+          }
+          {
+            name = "roxmltree";
+            packageId = "roxmltree";
+          }
+          {
+            name = "simplecss";
+            packageId = "simplecss";
+          }
+          {
+            name = "siphasher";
+            packageId = "siphasher";
+          }
+          {
+            name = "strict-num";
+            packageId = "strict-num";
+          }
+          {
+            name = "svgtypes";
+            packageId = "svgtypes";
+          }
+          {
+            name = "tiny-skia-path";
+            packageId = "tiny-skia-path";
+          }
+          {
+            name = "xmlwriter";
+            packageId = "xmlwriter";
+          }
+        ];
+        features = {
+          "default" = [ "text" "system-fonts" "memmap-fonts" ];
+          "fontdb" = [ "dep:fontdb" ];
+          "memmap-fonts" = [ "fontdb/memmap" ];
+          "rustybuzz" = [ "dep:rustybuzz" ];
+          "system-fonts" = [ "fontdb/fs" "fontdb/fontconfig" ];
+          "text" = [ "fontdb" "rustybuzz" "ttf-parser" "unicode-bidi" "unicode-script" "unicode-vo" ];
+          "ttf-parser" = [ "dep:ttf-parser" ];
+          "unicode-bidi" = [ "dep:unicode-bidi" ];
+          "unicode-script" = [ "dep:unicode-script" ];
+          "unicode-vo" = [ "dep:unicode-vo" ];
+        };
       };
       "utf8_iter" = rec {
         crateName = "utf8_iter";
@@ -22390,7 +22607,7 @@ rec {
           "default" = [ "std" ];
           "std" = [ "wasm-bindgen/std" "js-sys/std" ];
         };
-        resolvedDefaultFeatures = [ "AbortController" "AbortSignal" "Blob" "BlobPropertyBag" "CanvasRenderingContext2d" "CharacterData" "Comment" "CssStyleDeclaration" "Document" "DomException" "DomRect" "DomRectReadOnly" "Element" "Event" "EventTarget" "File" "FileList" "FileReader" "FocusEvent" "HtmlAnchorElement" "HtmlButtonElement" "HtmlCanvasElement" "HtmlElement" "HtmlHtmlElement" "HtmlImageElement" "HtmlInputElement" "ImageBitmap" "ImageBitmapOptions" "ImageBitmapRenderingContext" "ImageData" "IntersectionObserver" "IntersectionObserverEntry" "KeyboardEvent" "MediaQueryList" "MediaQueryListEvent" "MessageChannel" "MessagePort" "MouseEvent" "Navigator" "Node" "OffscreenCanvas" "OffscreenCanvasRenderingContext2d" "OrientationLockType" "OrientationType" "PageTransitionEvent" "PermissionState" "PermissionStatus" "Permissions" "PointerEvent" "PremultiplyAlpha" "ResizeObserver" "ResizeObserverBoxOptions" "ResizeObserverEntry" "ResizeObserverOptions" "ResizeObserverSize" "Screen" "ScreenOrientation" "TransitionEvent" "UiEvent" "Url" "UserActivation" "VisibilityState" "WheelEvent" "Window" "Worker" "console" "css" "default" "std" ];
+        resolvedDefaultFeatures = [ "AbortController" "AbortSignal" "Blob" "BlobPropertyBag" "CanvasRenderingContext2d" "CharacterData" "Comment" "CssStyleDeclaration" "Document" "DomException" "DomRect" "DomRectReadOnly" "Element" "Event" "EventTarget" "File" "FileList" "FileReader" "FocusEvent" "HtmlAnchorElement" "HtmlButtonElement" "HtmlCanvasElement" "HtmlElement" "HtmlHeadElement" "HtmlHtmlElement" "HtmlImageElement" "HtmlInputElement" "ImageBitmap" "ImageBitmapOptions" "ImageBitmapRenderingContext" "ImageData" "IntersectionObserver" "IntersectionObserverEntry" "KeyboardEvent" "MediaQueryList" "MediaQueryListEvent" "MessageChannel" "MessagePort" "MouseEvent" "Navigator" "Node" "OffscreenCanvas" "OffscreenCanvasRenderingContext2d" "OrientationLockType" "OrientationType" "PageTransitionEvent" "PermissionState" "PermissionStatus" "Permissions" "PointerEvent" "PremultiplyAlpha" "ResizeObserver" "ResizeObserverBoxOptions" "ResizeObserverEntry" "ResizeObserverOptions" "ResizeObserverSize" "Screen" "ScreenOrientation" "TransitionEvent" "UiEvent" "Url" "UserActivation" "VisibilityState" "WheelEvent" "Window" "Worker" "console" "css" "default" "std" ];
       };
       "web-time" = rec {
         crateName = "web-time";
@@ -26590,6 +26807,16 @@ rec {
         libName = "xml";
         authors = [
           "Vladimir Matveev <vmatveev@citrine.cc>"
+        ];
+
+      };
+      "xmlwriter" = rec {
+        crateName = "xmlwriter";
+        version = "0.1.0";
+        edition = "2018";
+        sha256 = "1fg0ldmkgiis6hnxpi1c9gy7v23y0lpi824bp8yp12fi3r82lypc";
+        authors = [
+          "Evgeniy Reizner <razrfalcon@gmail.com>"
         ];
 
       };

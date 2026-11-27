@@ -20,7 +20,8 @@ let
       # `[app.icon]` in istmo.toml: build.rs embeds the window icon; the
       # tray and the window use it too.
       ../design/logo/kit/export/app-icon.png
-      # Embedded by the UI: the sidebar logo and the UI font.
+      # Embedded by the UI: the sidebar logo, the tray icon and the UI font.
+      ../design/logo/kit/app-icon.svg
       ../design/logo/kit/symbol-color.svg
       ../design/logo/kit/symbol-reversed.svg
       ../design/logo/fonts/Figtree.ttf

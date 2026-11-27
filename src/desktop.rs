@@ -14,6 +14,7 @@ use istmo_autostart::{
 use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerHost};
 use istmo_opener::{DesktopOpener, OpenerHost, SchemePolicy};
+use istmo_tray::{DesktopTray, TrayHost};
 
 /// How often the theme and network samplers run. The theme sampler runs
 /// `gsettings` / `defaults` and caps itself at once every two seconds.
@@ -66,6 +67,7 @@ pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     // Local hosts answer in-process; their calls never reach `outbound`.
     runtime.register_host(DataStoreHost::new(DesktopDataStoreFactory));
     runtime.register_host(AutostartHost::new(DesktopAutostart::new(autostart)));
+    runtime.register_host(TrayHost::new(DesktopTray::default()));
     let file_picker = DesktopFilePicker::new();
     // Forgets a picked file's path once the client drops its handle.
     file_picker.install_release_hook(&runtime);
