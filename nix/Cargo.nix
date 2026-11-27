@@ -8446,7 +8446,7 @@ rec {
         crateName = "istmo";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "1c5y7inpr6abvn9pfmyc73hpd0gl93vp31ys87xyh3xkij6xmxfw";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo; };
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
           "istmo contributors"
@@ -8488,7 +8488,7 @@ rec {
         crateName = "istmo-android";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "0pblzf6dswkckg29pxwpg131f2wvwsvriwqln7il5wnz3n7av1d4";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/android; };
         libName = "istmo_android";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8537,6 +8537,7 @@ rec {
         features = {
           "default" = [ "native-activity" ];
           "game-activity" = [ "android-activity/game-activity" ];
+          "latency-probe" = [ "dep:libc" ];
           "native-activity" = [ "android-activity/native-activity" ];
         };
         resolvedDefaultFeatures = [ "game-activity" ];
@@ -8546,7 +8547,7 @@ rec {
         version = "0.1.1-alpha.7";
         edition = "2024";
         crateBin = [];
-        sha256 = "0l9imqd8a2r7r1wrkwp1l0mxnjgg489aj5svi7azddn2hvwffp0l";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/build; };
         libName = "istmo_build";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8621,7 +8622,7 @@ rec {
         crateName = "istmo-core";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "0jxjgxqfd1kr6nh1y5nd35v5r9ps2m1y91n7b0arpg6lxlxf7qsb";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/core; };
         libName = "istmo_core";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8635,6 +8636,11 @@ rec {
             features = [ "async" "select" ];
           }
           {
+            name = "futures-core";
+            packageId = "futures-core";
+            usesDefaultFeatures = false;
+          }
+          {
             name = "oneshot";
             packageId = "oneshot";
             usesDefaultFeatures = false;
@@ -8643,6 +8649,13 @@ rec {
           {
             name = "pollster";
             packageId = "pollster";
+          }
+          {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            usesDefaultFeatures = false;
+            target = { target, features }: (target."unix" or false);
+            features = [ "std" ];
           }
           {
             name = "tracing";
@@ -8669,7 +8682,7 @@ rec {
         version = "0.1.1-alpha.7";
         edition = "2024";
         links = "istmo_data_store";
-        sha256 = "19h1x6jcbr1xwfzazy0py02wfb4knpxvqmma5c1dzqda845aldw7";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/plugins/data-store; };
         libName = "istmo_data_store";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8720,7 +8733,7 @@ rec {
         version = "0.1.1-alpha.7";
         edition = "2024";
         links = "istmo_dnd";
-        sha256 = "182p489s6dxgiqi4k908v21w8dzqpy8h8aqq3hqqiypkrk3drzs1";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/plugins/dnd; };
         libName = "istmo_dnd";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8832,7 +8845,7 @@ rec {
         version = "0.1.1-alpha.7";
         edition = "2024";
         links = "istmo_file_picker";
-        sha256 = "1a585qnxd4y295apk3764pklwlp0aa3l27il0wy5g4yl700zh55a";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/plugins/file-picker; };
         libName = "istmo_file_picker";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8873,7 +8886,7 @@ rec {
         crateName = "istmo-ios";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "1bx5qhnzldqmrzza9d5r2ni34hz5n1ykhfqwbhyg1ki8l9vqzyga";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/ios; };
         libName = "istmo_ios";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8915,7 +8928,7 @@ rec {
         crateName = "istmo-macros";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "05rfs5f5lha8hl05kqjml3qqcdqb9ikmf19qxks0ssc35cy4c1vw";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/macros; };
         procMacro = true;
         libName = "istmo_macros";
         authors = [
@@ -8947,7 +8960,7 @@ rec {
         version = "0.1.1-alpha.7";
         edition = "2024";
         links = "istmo_opener";
-        sha256 = "1l2g8jicxhd4n1gjh6lwpkxzafw5wyqn7krrczs8jhkbm3fpvflp";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/plugins/opener; };
         libName = "istmo_opener";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8981,7 +8994,7 @@ rec {
         crateName = "istmo-plugins";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "0kgial69kk1v01w0iw1h86b92cf1jd54dnw8mjnxc2png7h8h5a2";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/plugins; };
         libName = "istmo_plugins";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9081,7 +9094,7 @@ rec {
         crateName = "istmo-plugins-schema";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "131crj3lz5g63yr1a6zybngdamzbymxj4qzxqm3h2cbxn73hrdsk";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/plugins-schema; };
         libName = "istmo_plugins_schema";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9099,7 +9112,7 @@ rec {
         crateName = "istmo-window";
         version = "0.1.1-alpha.7";
         edition = "2024";
-        sha256 = "1q9jmhhxw3lzd41qxh3myw0z2q731la12in3vxa4n6dxjlrc552m";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/crates/window; };
         libName = "istmo_window";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"

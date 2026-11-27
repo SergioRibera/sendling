@@ -173,3 +173,23 @@ too_many_lines = "allow"
 # Thin LTO keeps most of fat LTO's gains while the link stays parallel.
 [profile.release]
 lto = "thin"
+
+# istmo-tray and istmo-autostart are not on crates.io yet: every istmo
+# crate comes from the local checkout until the next release.
+[patch.crates-io]
+istmo                = { path = "../istmo/istmo" }
+istmo-android        = { path = "../istmo/istmo/crates/android" }
+istmo-autostart      = { path = "../istmo/istmo/plugins/autostart" }
+istmo-build          = { path = "../istmo/istmo/crates/build" }
+istmo-core           = { path = "../istmo/istmo/crates/core" }
+istmo-data-store     = { path = "../istmo/istmo/plugins/data-store" }
+istmo-dnd            = { path = "../istmo/istmo/plugins/dnd" }
+istmo-file-picker    = { path = "../istmo/istmo/plugins/file-picker" }
+istmo-ios            = { path = "../istmo/istmo/crates/ios" }
+istmo-macros         = { path = "../istmo/istmo/crates/macros" }
+istmo-menu           = { path = "../istmo/istmo/crates/menu" }
+istmo-opener         = { path = "../istmo/istmo/plugins/opener" }
+istmo-plugins        = { path = "../istmo/istmo/crates/plugins" }
+istmo-plugins-schema = { path = "../istmo/istmo/crates/plugins-schema" }
+istmo-tray           = { path = "../istmo/istmo/plugins/tray" }
+istmo-window         = { path = "../istmo/istmo/crates/window" }
