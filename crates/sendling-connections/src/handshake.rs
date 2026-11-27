@@ -177,7 +177,11 @@ impl TryFrom<ConnectionRequestFrame> for PeerEndpoint {
         let id = request.endpoint_id.unwrap_or_default();
         Ok(Self {
             id: EndpointId::try_from(id.as_bytes()).map_err(ConnectionError::BadEndpointId)?,
-            name: request.endpoint_name,
+            // Not UTF-8 from some senders (see the schema); the name
+            // Quick Share shows comes from `info` anyway.
+            name: request
+                .endpoint_name
+                .and_then(|name| String::from_utf8(name).ok()),
             info: request.endpoint_info.unwrap_or_default(),
         })
     }

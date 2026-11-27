@@ -29,7 +29,7 @@ pub(crate) fn connection_request(local: &LocalEndpoint) -> OfflineFrame {
     offline(FrameType::ConnectionRequest, |v1| {
         v1.connection_request = Some(ConnectionRequestFrame {
             endpoint_id: Some(local.id.to_wire_string()),
-            endpoint_name: Some(local.name.clone()),
+            endpoint_name: Some(local.name.clone().into_bytes()),
             endpoint_info: Some(local.info.clone()),
             nonce: Some(rand::random()),
             mediums: vec![connection_request_frame::Medium::WifiLan.into()],
