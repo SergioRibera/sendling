@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use sendling_connections::{EndpointId, LocalEndpoint, PendingConnection, accept, connect};
 use sendling_share::{
     Advertisement, Decline, DeviceType, IncomingShare, Progress, SendOutcome, Share, ShareError,
-    receive, send,
+    WifiNetwork, WifiSecurity, receive, send,
 };
 use tokio::net::{TcpListener, TcpStream};
 
@@ -262,4 +262,36 @@ async fn a_share_larger_than_the_disk_is_declined_for_space() {
         SendOutcome::Declined(Decline::NotEnoughSpace)
     ));
     assert!(std::fs::read_dir(&target_dir).unwrap().next().is_none());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wifi_network_reaches_the_receiver_with_its_password() {
+    let network = WifiNetwork {
+        ssid: "Casa 5G".into(),
+        security: WifiSecurity::Sae,
+        password: "correct horse battery".into(),
+        hidden: true,
+    };
+    let share = Share {
+        wifi: vec![network.clone()],
+        ..Share::default()
+    };
+    let target_dir = scratch("wifi");
+    let (connection, receiver) = pair(|share| async move {
+        let offer = share.offer().clone();
+        let received = share.accept(&target_dir, |_| {}, pending()).await.unwrap();
+        (offer, received)
+    })
+    .await;
+
+    let outcome = send(connection, &share, |_| {}, |_| {}, pending())
+        .await
+        .unwrap();
+    let (offer, delivered) = receiver.await.unwrap();
+
+    assert!(matches!(outcome, SendOutcome::Delivered));
+    assert_eq!(offer.wifi.len(), 1);
+    assert_eq!(offer.wifi[0].ssid, "Casa 5G");
+    assert_eq!(offer.wifi[0].security, WifiSecurity::Sae);
+    assert_eq!(delivered.wifi, [network]);
 }

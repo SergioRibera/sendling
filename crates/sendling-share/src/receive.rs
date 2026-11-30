@@ -11,12 +11,15 @@ use sendling_connections::{
 use sendling_proto::Message;
 use sendling_proto::sharing::{
     ConnectionResponseFrame, Frame, IntroductionFrame, WifiCredentials, connection_response_frame,
-    v1_frame::FrameType, wifi_credentials_metadata::SecurityType,
+    v1_frame::FrameType,
 };
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
-use crate::{Advertisement, Decline, DeviceType, Progress, ShareError, frames, paired_key, pin};
+use crate::{
+    Advertisement, Decline, DeviceType, Progress, ShareError, WifiNetwork, WifiSecurity, frames,
+    paired_key, pin,
+};
 
 /// How long the sender has to introduce what it sends.
 const INTRODUCTION_TIMEOUT: Duration = Duration::from_secs(15);
@@ -61,55 +64,12 @@ pub struct OfferedWifi {
     payload_id: PayloadId,
 }
 
-/// How a Wi-Fi network is secured.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum WifiSecurity {
-    Open,
-    WpaPsk,
-    Wep,
-    /// WPA3 personal.
-    Sae,
-    Unknown,
-}
-
-impl From<i32> for WifiSecurity {
-    fn from(value: i32) -> Self {
-        match SecurityType::try_from(value) {
-            Ok(SecurityType::Open) => Self::Open,
-            Ok(SecurityType::WpaPsk) => Self::WpaPsk,
-            Ok(SecurityType::Wep) => Self::Wep,
-            Ok(SecurityType::Sae) => Self::Sae,
-            Ok(SecurityType::UnknownSecurityType) | Err(_) => Self::Unknown,
-        }
-    }
-}
-
-/// A Wi-Fi network received with its password.
-#[derive(Clone, PartialEq, Eq)]
-pub struct ReceivedWifi {
-    pub ssid: String,
-    pub security: WifiSecurity,
-    pub password: String,
-    pub hidden: bool,
-}
-
-/// The password stays out of logs.
-impl std::fmt::Debug for ReceivedWifi {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ReceivedWifi")
-            .field("ssid", &self.ssid)
-            .field("security", &self.security)
-            .field("hidden", &self.hidden)
-            .finish_non_exhaustive()
-    }
-}
-
 /// What an accepted share produced.
 #[derive(Debug, Default)]
 pub struct Received {
     pub files: Vec<PathBuf>,
     pub texts: Vec<String>,
-    pub wifi: Vec<ReceivedWifi>,
+    pub wifi: Vec<WifiNetwork>,
 }
 
 /// A share waiting for the user's decision.
@@ -410,7 +370,7 @@ async fn receive_payloads(
                 Some(Target::Wifi { ssid, security }) => {
                     let credentials =
                         WifiCredentials::decode(data.as_slice()).map_err(ShareError::Decode)?;
-                    received.wifi.push(ReceivedWifi {
+                    received.wifi.push(WifiNetwork {
                         ssid,
                         security,
                         password: credentials.password.unwrap_or_default(),
@@ -573,6 +533,7 @@ impl std::fmt::Debug for Target {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sendling_proto::sharing::wifi_credentials_metadata::SecurityType;
 
     fn name(offered: &str) -> String {
         let last = offered.rsplit(['/', '\\']).next().unwrap_or_default();
@@ -601,7 +562,7 @@ mod tests {
         assert_eq!(network.payload_id, PayloadId(7));
         assert_eq!(WifiSecurity::from(42), WifiSecurity::Unknown);
 
-        let received = ReceivedWifi {
+        let received = WifiNetwork {
             ssid: "Home".to_owned(),
             security: WifiSecurity::Sae,
             password: "hunter2".to_owned(),

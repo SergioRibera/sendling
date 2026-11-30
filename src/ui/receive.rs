@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use freya::prelude::*;
 use freya::radio::use_radio;
-use sendling_share::{Decline, ReceivedWifi};
+use sendling_share::{Decline, WifiNetwork};
 
 use super::format;
 use super::send::{device_glyph, progress_rows, progress_summary, transfer_header};
@@ -784,14 +784,14 @@ fn thumbnails(files: &[PathBuf], palette: &Palette) -> Option<Rect> {
 struct Contents<'a> {
     files: &'a [std::path::PathBuf],
     texts: &'a [String],
-    wifi: &'a [ReceivedWifi],
+    wifi: &'a [WifiNetwork],
 }
 
 /// A received Wi-Fi network. The password is only on this card: Recent
 /// keeps the name alone.
 #[derive(PartialEq)]
 struct WifiCard {
-    network: ReceivedWifi,
+    network: WifiNetwork,
     sender: String,
 }
 

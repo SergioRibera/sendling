@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use sendling_connections::EndpointId;
-use sendling_share::{Decline, DeviceType, Progress, ReceivedWifi};
+use sendling_share::{Decline, DeviceType, Progress, WifiNetwork};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 pub use transfer::{ItemKind, PreparedItem};
@@ -111,7 +111,7 @@ pub enum Outcome {
     Received {
         files: Vec<PathBuf>,
         texts: Vec<String>,
-        wifi: Vec<ReceivedWifi>,
+        wifi: Vec<WifiNetwork>,
     },
     Declined(Decline),
     /// Canceled on this side.

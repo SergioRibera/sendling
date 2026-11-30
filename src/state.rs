@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use freya::radio::{ChannelSelection, DataReducer, RadioChannel};
 use istmo::plugins::NetworkState;
-use sendling_share::{DeviceType, Progress, ReceivedWifi};
+use sendling_share::{DeviceType, Progress, WifiNetwork};
 
 use crate::memory::{DEVICES_LIMIT, RECENT_LIMIT, Remembered, WindowSize};
 use crate::service::{
@@ -678,7 +678,7 @@ fn received_entries(
     incoming: &Incoming,
     files: Vec<PathBuf>,
     texts: Vec<String>,
-    wifi: &[ReceivedWifi],
+    wifi: &[WifiNetwork],
 ) -> Vec<RecentEntry> {
     let peer = incoming.request.sender.clone();
     let mut entries = Vec::new();

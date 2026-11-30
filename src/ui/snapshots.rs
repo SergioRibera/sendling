@@ -17,7 +17,7 @@ use istmo::{Runtime, RuntimeConfig, RuntimeInit};
 use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerClient, FilePickerHost};
 use istmo_opener::{DesktopOpener, OpenerClient, OpenerHost};
-use sendling_share::{Decline, DeviceType, Progress, ReceivedWifi, WifiSecurity};
+use sendling_share::{Decline, DeviceType, Progress, WifiNetwork, WifiSecurity};
 
 use crate::controller::Controller;
 use crate::memory::{Memory, Remembered};
@@ -396,7 +396,7 @@ fn screens() {
         outcome: Outcome::Received {
             files: Vec::new(),
             texts: Vec::new(),
-            wifi: vec![ReceivedWifi {
+            wifi: vec![WifiNetwork {
                 ssid: "Casa 5G".to_owned(),
                 security: WifiSecurity::WpaPsk,
                 password: "correct horse battery".to_owned(),

@@ -19,15 +19,16 @@ pub mod pin;
 mod receive;
 mod send;
 mod transfer;
+mod wifi;
 
 pub use advertisement::{Advertisement, AdvertisementError, DeviceType};
 pub use error::ShareError;
 pub use receive::{
-    IncomingShare, Offer, OfferedFile, OfferedText, OfferedWifi, Received, ReceivedWifi, Space,
-    WifiSecurity, receive,
+    IncomingShare, Offer, OfferedFile, OfferedText, OfferedWifi, Received, Space, receive,
 };
 pub use send::{FileToSend, SendOutcome, Share, send};
 pub use transfer::{Decline, Progress};
+pub use wifi::{WifiNetwork, WifiSecurity};
 
 /// The README examples, compiled as doc tests.
 #[cfg(doctest)]

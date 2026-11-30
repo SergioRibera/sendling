@@ -9,11 +9,12 @@ use sendling_connections::{
 };
 use sendling_proto::Message;
 use sendling_proto::sharing::{
-    FileMetadata, Frame, IntroductionFrame, TextMetadata, connection_response_frame, file_metadata,
-    introduction_frame::SharingUseCase, text_metadata, v1_frame::FrameType,
+    FileMetadata, Frame, IntroductionFrame, TextMetadata, WifiCredentialsMetadata,
+    connection_response_frame, file_metadata, introduction_frame::SharingUseCase, text_metadata,
+    v1_frame::FrameType, wifi_credentials_metadata::SecurityType,
 };
 
-use crate::{Decline, Progress, ShareError, frames, paired_key, pin};
+use crate::{Decline, Progress, ShareError, WifiNetwork, frames, paired_key, pin};
 
 /// How long the receiver has to accept on its screen (Nearby's
 /// `kReadResponseFrameTimeout`).
@@ -39,6 +40,7 @@ pub struct FileToSend {
 pub struct Share {
     pub files: Vec<FileToSend>,
     pub texts: Vec<String>,
+    pub wifi: Vec<WifiNetwork>,
 }
 
 impl FileToSend {
@@ -207,10 +209,10 @@ pub async fn send(
     Ok(SendOutcome::Delivered)
 }
 
-/// Payload ids, files first then texts, derived once so the introduction and
-/// the transfer agree.
+/// Payload ids, files first, then texts, then Wi-Fi networks, derived once
+/// so the introduction and the transfer agree.
 fn offered_ids(share: &Share) -> Vec<PayloadId> {
-    (0..share.files.len() + share.texts.len())
+    (0..share.files.len() + share.texts.len() + share.wifi.len())
         .map(|_| PayloadId::random())
         .collect()
 }
@@ -222,7 +224,8 @@ async fn offer(
 ) -> Result<Result<Vec<PayloadId>, Decline>, ShareError> {
     paired_key::exchange(connection, handle).await?;
     let ids = offered_ids(share);
-    let (file_ids, text_ids) = ids.split_at(share.files.len());
+    let (file_ids, rest) = ids.split_at(share.files.len());
+    let (text_ids, wifi_ids) = rest.split_at(share.texts.len());
     let introduction = frames::v1(FrameType::Introduction, |v1| {
         v1.introduction = Some(IntroductionFrame {
             file_metadata: share
@@ -251,6 +254,17 @@ async fn offer(
                     size: Some(i64::try_from(text.len()).unwrap_or(i64::MAX)),
                     id: Some(PayloadId::random().0),
                     ..TextMetadata::default()
+                })
+                .collect(),
+            wifi_credentials_metadata: share
+                .wifi
+                .iter()
+                .zip(wifi_ids)
+                .map(|(network, payload)| WifiCredentialsMetadata {
+                    ssid: Some(network.ssid.clone()),
+                    security_type: Some(SecurityType::from(network.security).into()),
+                    payload_id: Some(payload.0),
+                    id: Some(PayloadId::random().0),
                 })
                 .collect(),
             start_transfer: Some(true),
@@ -283,7 +297,8 @@ async fn transfer(
     total: u64,
     on_progress: &mut impl FnMut(Progress),
 ) -> Result<(), ShareError> {
-    let (file_ids, text_ids) = ids.split_at(share.files.len());
+    let (file_ids, rest) = ids.split_at(share.files.len());
+    let (text_ids, wifi_ids) = rest.split_at(share.texts.len());
     let mut done = 0;
     for (file, payload) in share.files.iter().zip(file_ids) {
         let source =
@@ -313,6 +328,11 @@ async fn transfer(
             transferred: done,
             total,
         });
+    }
+    for (network, payload) in share.wifi.iter().zip(wifi_ids) {
+        handle
+            .send_bytes_as(*payload, network.credentials().encode_to_vec())
+            .await?;
     }
     Ok(())
 }
