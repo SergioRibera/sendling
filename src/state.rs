@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use freya::radio::{ChannelSelection, DataReducer, RadioChannel};
 use istmo::plugins::NetworkState;
-use sendling_share::{DeviceType, Progress};
+use sendling_share::{DeviceType, Progress, ReceivedWifi};
 
 use crate::memory::{DEVICES_LIMIT, RECENT_LIMIT, Remembered, WindowSize};
 use crate::service::{
@@ -155,9 +155,15 @@ impl Incoming {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RecentKind {
-    Received { files: Vec<PathBuf> },
+    Received {
+        files: Vec<PathBuf>,
+    },
     Sent,
     Text(String),
+    /// A Wi-Fi network; its password is never kept.
+    Wifi {
+        ssid: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -592,8 +598,8 @@ impl AppState {
             _ => Instant::now(),
         };
         match advance(&mut incoming.phase, started, update) {
-            Some(Outcome::Received { files, texts }) => {
-                let entries = received_entries(incoming, files, texts);
+            Some(Outcome::Received { files, texts, wifi }) => {
+                let entries = received_entries(incoming, files, texts, &wifi);
                 for entry in entries {
                     self.push_recent(entry);
                 }
@@ -672,6 +678,7 @@ fn received_entries(
     incoming: &Incoming,
     files: Vec<PathBuf>,
     texts: Vec<String>,
+    wifi: &[ReceivedWifi],
 ) -> Vec<RecentEntry> {
     let peer = incoming.request.sender.clone();
     let mut entries = Vec::new();
@@ -697,6 +704,18 @@ fn received_entries(
             peer: peer.clone(),
             size: text.len() as u64,
             kind: RecentKind::Text(text),
+            at: SystemTime::now(),
+        });
+    }
+    for network in wifi {
+        entries.push(RecentEntry {
+            id: incoming.id,
+            title: network.ssid.clone(),
+            peer: peer.clone(),
+            size: 0,
+            kind: RecentKind::Wifi {
+                ssid: network.ssid.clone(),
+            },
             at: SystemTime::now(),
         });
     }

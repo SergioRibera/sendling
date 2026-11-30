@@ -292,6 +292,7 @@ async fn accept(
         Ok(received) => Outcome::Received {
             files: received.files,
             texts: received.texts,
+            wifi: received.wifi,
         },
         Err(err) => outcome_of(err),
     }
@@ -324,6 +325,11 @@ fn request_of(share: &IncomingShare) -> IncomingRequest {
         pin: share.pin().to_owned(),
         files,
         texts,
+        networks: offer
+            .wifi
+            .iter()
+            .map(|network| network.ssid.clone())
+            .collect(),
         unsupported: offer.unsupported,
         total,
     }

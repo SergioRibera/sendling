@@ -52,6 +52,7 @@ enum StoredKind {
     Received { files: Vec<String> },
     Sent,
     Text(String),
+    Wifi { ssid: String },
 }
 
 impl Record for StoredRecent {
@@ -212,6 +213,7 @@ impl From<&RecentEntry> for StoredEntry {
             },
             RecentKind::Sent => StoredKind::Sent,
             RecentKind::Text(text) => StoredKind::Text(text.clone()),
+            RecentKind::Wifi { ssid } => StoredKind::Wifi { ssid: ssid.clone() },
         };
         Self {
             title: entry.title.clone(),
@@ -231,6 +233,7 @@ impl From<StoredEntry> for RecentEntry {
             },
             StoredKind::Sent => RecentKind::Sent,
             StoredKind::Text(text) => RecentKind::Text(text),
+            StoredKind::Wifi { ssid } => RecentKind::Wifi { ssid },
         };
         Self {
             id: crate::service::Service::new_transfer_id(),
@@ -268,5 +271,22 @@ mod tests {
         assert_eq!(restored.title, entry.title);
         assert_eq!(restored.kind, entry.kind);
         assert_eq!(restored.at, entry.at);
+    }
+
+    #[test]
+    fn wifi_entries_round_trip_by_name() {
+        let entry = RecentEntry {
+            id: crate::service::Service::new_transfer_id(),
+            title: "Casa 5G".to_owned(),
+            peer: "Tablet".to_owned(),
+            size: 0,
+            kind: RecentKind::Wifi {
+                ssid: "Casa 5G".to_owned(),
+            },
+            at: from_millis(1_790_000_000_000),
+        };
+        let bytes = istmo::codec::encode(&StoredEntry::from(&entry)).expect("encode");
+        let back: StoredEntry = istmo::codec::decode_exact(&bytes).expect("decode");
+        assert_eq!(RecentEntry::from(back).kind, entry.kind);
     }
 }

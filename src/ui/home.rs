@@ -267,6 +267,14 @@ impl Component for RecentRow {
                 Glyph::file_text(),
                 format!("Text from {} · {}", entry.peer, format::ago(entry.at)),
             ),
+            RecentKind::Wifi { .. } => (
+                Glyph::wifi(),
+                format!(
+                    "Wi-Fi network from {} · {}",
+                    entry.peer,
+                    format::ago(entry.at)
+                ),
+            ),
         };
 
         let actions: Vec<Element> = match &entry.kind {
@@ -282,7 +290,7 @@ impl Component for RecentRow {
                 })
                 .into_iter()
                 .collect(),
-            RecentKind::Sent => Vec::new(),
+            RecentKind::Sent | RecentKind::Wifi { .. } => Vec::new(),
             RecentKind::Text(text) => {
                 let mut actions = Vec::new();
                 if format::is_link(text) {
@@ -422,6 +430,14 @@ fn context_actions(
             push(
                 Glyph::copy(),
                 "Copy",
+                Box::new(move || Controller::copy(copied.clone())),
+            );
+        }
+        RecentKind::Wifi { ssid } => {
+            let copied = ssid.clone();
+            push(
+                Glyph::copy(),
+                "Copy network name",
                 Box::new(move || Controller::copy(copied.clone())),
             );
         }

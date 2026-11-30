@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use freya::prelude::*;
 use freya::radio::use_radio;
-use sendling_share::Decline;
+use sendling_share::{Decline, ReceivedWifi};
 
 use super::format;
 use super::send::{device_glyph, progress_rows, progress_summary, transfer_header};
@@ -39,10 +39,16 @@ fn offer_summary(incoming: &Incoming) -> String {
         1 => Some("a text".to_owned()),
         n => Some(format!("{n} texts")),
     };
-    match (files, texts) {
-        (Some(files), Some(texts)) => format!("{files} and {texts}"),
-        (Some(one), None) | (None, Some(one)) => one,
-        (None, None) => "nothing".to_owned(),
+    let networks = match request.networks.len() {
+        0 => None,
+        1 => Some("a Wi-Fi network".to_owned()),
+        n => Some(format!("{n} Wi-Fi networks")),
+    };
+    let parts: Vec<String> = [files, texts, networks].into_iter().flatten().collect();
+    match parts.as_slice() {
+        [] => "nothing".to_owned(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
     }
 }
 
@@ -135,6 +141,25 @@ impl Component for RequestSheet {
                             .max_lines(4)
                             .text_overflow(TextOverflow::Ellipsis),
                         )
+                        .into_element()
+                }))
+                .children(request.networks.iter().enumerate().map(|(index, ssid)| {
+                    rect()
+                        .key(index + 2000)
+                        .width(Size::fill())
+                        .horizontal()
+                        .content(Content::flex())
+                        .cross_align(Alignment::Center)
+                        .spacing(space::S3)
+                        .child(Glyph::wifi().view(18., palette.muted))
+                        .child(
+                            rect().width(Size::flex(1.)).child(
+                                body(ssid.clone(), &palette)
+                                    .max_lines(1)
+                                    .text_overflow(TextOverflow::Ellipsis),
+                            ),
+                        )
+                        .child(caption("Wi-Fi network", &palette))
                         .into_element()
                 }));
 
@@ -245,11 +270,15 @@ impl Component for RequestSheet {
                                     .font_weight(FontWeight::SEMI_BOLD),
                             )
                             .child(caption(
-                                format!(
-                                    "wants to share {} · {}",
-                                    offer_summary(&incoming),
-                                    format::bytes(request.total)
-                                ),
+                                if request.total == 0 {
+                                    format!("wants to share {}", offer_summary(&incoming))
+                                } else {
+                                    format!(
+                                        "wants to share {} · {}",
+                                        offer_summary(&incoming),
+                                        format::bytes(request.total)
+                                    )
+                                },
                                 &palette,
                             )),
                     ),
@@ -414,9 +443,17 @@ impl Component for Received {
         };
 
         match outcome {
-            Outcome::Received { files, texts } => {
-                received_view(&controller, &palette, &sender, incoming, &files, &texts)
-            }
+            Outcome::Received { files, texts, wifi } => received_view(
+                &controller,
+                &palette,
+                &sender,
+                incoming,
+                Contents {
+                    files: &files,
+                    texts: &texts,
+                    wifi: &wifi,
+                },
+            ),
             Outcome::NotEnoughSpace { needed, available } => failure(
                 Glyph::hard_drive(),
                 palette.warning,
@@ -466,9 +503,9 @@ fn received_view(
     palette: &Palette,
     sender: &str,
     incoming: &Incoming,
-    files: &[std::path::PathBuf],
-    texts: &[String],
+    contents: Contents<'_>,
 ) -> Element {
+    let Contents { files, texts, wifi } = contents;
     let id = incoming.id;
     let folder = incoming.save_dir.file_name().map_or_else(
         || incoming.save_dir.display().to_string(),
@@ -654,6 +691,16 @@ fn received_view(
         .spacing(space::S6)
         .maybe_child(files_block)
         .children(texts_block)
+        .children(wifi.iter().enumerate().map(|(index, network)| {
+            rect()
+                .key(index + 200)
+                .width(Size::fill())
+                .child(WifiCard {
+                    network: network.clone(),
+                    sender: sender.to_owned(),
+                })
+                .into_element()
+        }))
         .child(
             rect()
                 .width(Size::fill())
@@ -730,4 +777,113 @@ fn thumbnails(files: &[PathBuf], palette: &Palette) -> Option<Rect> {
                     .child(text(format!("+{rest}"), font::size::LG, palette.muted))
             })),
     )
+}
+
+/// What a finished share brought.
+#[derive(Clone, Copy)]
+struct Contents<'a> {
+    files: &'a [std::path::PathBuf],
+    texts: &'a [String],
+    wifi: &'a [ReceivedWifi],
+}
+
+/// A received Wi-Fi network. The password is only on this card: Recent
+/// keeps the name alone.
+#[derive(PartialEq)]
+struct WifiCard {
+    network: ReceivedWifi,
+    sender: String,
+}
+
+impl Component for WifiCard {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let mut revealed = use_state(|| false);
+        let network = &self.network;
+        let has_password = !network.password.is_empty();
+        let shown = if *revealed.read() {
+            network.password.clone()
+        } else {
+            "•".repeat(network.password.chars().count().min(16))
+        };
+        let password = network.password.clone();
+        let name = network.ssid.clone();
+        let detail = if has_password {
+            "Copy the password to join it. It is not kept after you close this."
+        } else {
+            "An open network: it has no password."
+        };
+
+        rect()
+            .width(Size::fill())
+            .spacing(space::S4)
+            .child(
+                rect()
+                    .horizontal()
+                    .content(Content::flex())
+                    .cross_align(Alignment::Center)
+                    .spacing(space::S4)
+                    .child(tile(Glyph::wifi(), palette.accent, &palette, 40.))
+                    .child(
+                        rect()
+                            .width(Size::flex(1.))
+                            .spacing(space::S1)
+                            .child(
+                                text(
+                                    format!("Wi-Fi network from {}", self.sender),
+                                    font::size::MD + 1.,
+                                    palette.text,
+                                )
+                                .font_weight(FontWeight::SEMI_BOLD),
+                            )
+                            .child(caption(detail, &palette)),
+                    ),
+            )
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .padding(space::S4)
+                    .spacing(space::S2)
+                    .corner_radius(radius::MD)
+                    .background(palette.surface)
+                    .child(field("Network", network.ssid.clone(), &palette))
+                    .maybe_child(has_password.then(|| field("Password", shown, &palette))),
+            )
+            .child(
+                rect()
+                    .horizontal()
+                    .content(Content::flex())
+                    .spacing(space::S2)
+                    .maybe_child(has_password.then(|| {
+                        Btn::new("Copy password")
+                            .icon(Glyph::copy())
+                            .primary()
+                            .on_press(move |()| Controller::copy(password.clone()))
+                    }))
+                    .maybe_child(has_password.then(|| {
+                        let now = *revealed.read();
+                        Btn::new(if now { "Hide" } else { "Show" })
+                            .icon(if now { Glyph::eye_off() } else { Glyph::eye() })
+                            .on_press(move |()| revealed.set(!now))
+                    }))
+                    .child(
+                        Btn::new("Copy name")
+                            .icon(Glyph::copy())
+                            .on_press(move |()| Controller::copy(name.clone())),
+                    ),
+            )
+    }
+}
+
+/// `label` over `value`, in a Wi-Fi card.
+fn field(label: &str, value: String, palette: &Palette) -> Rect {
+    rect()
+        .width(Size::fill())
+        .spacing(2.)
+        .child(caption(label.to_owned(), palette))
+        .child(
+            text(value, font::size::SM, palette.text)
+                .max_lines(1)
+                .text_overflow(TextOverflow::Ellipsis),
+        )
 }

@@ -17,7 +17,7 @@ use istmo::{Runtime, RuntimeConfig, RuntimeInit};
 use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerClient, FilePickerHost};
 use istmo_opener::{DesktopOpener, OpenerClient, OpenerHost};
-use sendling_share::{Decline, DeviceType, Progress};
+use sendling_share::{Decline, DeviceType, Progress, ReceivedWifi, WifiSecurity};
 
 use crate::controller::Controller;
 use crate::memory::{Memory, Remembered};
@@ -219,6 +219,7 @@ fn request() -> IncomingRequest {
             file("IMG_2045.jpg", 4_800_000),
         ],
         texts: Vec::new(),
+        networks: Vec::new(),
         unsupported: 0,
         total: 24_300_000,
     }
@@ -376,10 +377,35 @@ fn screens() {
                 .map(|n| PathBuf::from(format!("/home/sergio/Downloads/IMG_204{n}.jpg")))
                 .collect(),
             texts: vec!["https://github.com/SergioRibera/sendling".to_owned()],
+            wifi: Vec::new(),
         },
         elapsed: Duration::from_secs(2),
     })];
     render("receive-done", received);
+
+    let mut wifi_request = base();
+    let mut network = incoming(Phase::Asking);
+    network.request.files.clear();
+    network.request.networks = vec!["Casa 5G".to_owned()];
+    network.request.total = 0;
+    wifi_request.incoming = vec![network];
+    render("receive-wifi-request", wifi_request);
+
+    let mut wifi_done = base();
+    wifi_done.incoming = vec![incoming(Phase::Done {
+        outcome: Outcome::Received {
+            files: Vec::new(),
+            texts: Vec::new(),
+            wifi: vec![ReceivedWifi {
+                ssid: "Casa 5G".to_owned(),
+                security: WifiSecurity::WpaPsk,
+                password: "correct horse battery".to_owned(),
+                hidden: false,
+            }],
+        },
+        elapsed: Duration::from_secs(1),
+    })];
+    render("receive-wifi-done", wifi_done);
 
     let mut settings_page = base();
     settings_page.page = Page::Settings;
