@@ -22,11 +22,23 @@ let
   channel = (lib.importTOML ../rust-toolchain.toml).toolchain.channel;
   toolchain = pkgs.rust-bin.stable.${channel}.minimal;
 
+  # Crates with `links` get their exports fixed (nix/dep-env-fix.nix); the
+  # others keep the store paths they have.
   buildRustCrateForPkgs =
     p:
     p.buildRustCrate.override {
       rustc = toolchain;
       cargo = toolchain;
+      stdenv = p.stdenv // {
+        mkDerivation =
+          args:
+          p.stdenv.mkDerivation (
+            args
+            // lib.optionalAttrs ((args.crateLinks or "") != "") {
+              postInstall = (args.postInstall or "") + import ./dep-env-fix.nix;
+            }
+          );
+      };
     };
 
   crateOverrides = pkgs.defaultCrateOverrides // {
