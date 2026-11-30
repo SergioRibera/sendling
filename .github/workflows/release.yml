@@ -1,0 +1,334 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release (v0.1.0). Empty → build every artifact from the selected ref without publishing."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+# Signing runs only when its secrets exist; without them the bundles ship
+# unsigned and every signing step is skipped:
+#
+#   APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD
+#       Developer ID Application identity: signs the .app and the .dmg.
+#   APPLE_API_ISSUER_ID, APPLE_API_KEY_ID, APPLE_API_KEY_P8_BASE64
+#       App Store Connect API key: notarizes and staples them (needs the above).
+#   WINDOWS_CERTIFICATE_PFX_BASE64, WINDOWS_CERTIFICATE_PASSWORD
+#       Authenticode certificate: signs the installer, the MSI and the portable exe.
+#   GPG_PRIVATE_KEY, GPG_PASSPHRASE
+#       Armored private key: signs SHA256SUMS (SHA256SUMS.asc).
+#   ATTIC_TOKEN
+#       Pushes what the release built to cache.sergioribera.rs (main:main).
+
+jobs:
+  # Resolves what is being built and fans the desktop matrix out of
+  # nix/targets.nix (`nix run .#matrix`), so the workflow never lists
+  # platforms itself.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.r.outputs.ref }}
+      tag: ${{ steps.r.outputs.tag }}
+      version: ${{ steps.v.outputs.version }}
+      publish: ${{ steps.r.outputs.publish }}
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: r
+        name: Resolve ref
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          raw="${INPUT_TAG:-}"
+          if [ -z "$raw" ] && [ "$GITHUB_REF_TYPE" = tag ]; then raw="$GITHUB_REF_NAME"; fi
+          if [ -n "$raw" ]; then
+            tag="v${raw#v}"
+            {
+              echo "ref=refs/tags/$tag"
+              echo "tag=$tag"
+              echo "publish=true"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "ref=$GITHUB_SHA"
+              echo "publish=false"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.r.outputs.ref }}
+
+      # The workspace shares one version (`[workspace.package]`, the first
+      # `version =` line of Cargo.toml).
+      - id: v
+        name: Version (must match the tag)
+        env:
+          TAG: ${{ steps.r.outputs.tag }}
+        run: |
+          version=$(awk -F\" '/^version *= /{print $2; exit}' Cargo.toml)
+          if [ -n "$TAG" ] && [ "$version" != "${TAG#v}" ]; then
+            echo "::error::Cargo.toml version ($version) does not match tag ($TAG)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/setup-nix
+
+      - id: m
+        name: Generate matrix
+        run: |
+          matrix=$(nix run .#matrix --quiet)
+          echo "$matrix" | jq .
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    name: Desktop (${{ matrix.system }})
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix).nix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+
+      - id: nix
+        uses: ./.github/actions/setup-nix
+        with:
+          attic-token: ${{ secrets.ATTIC_TOKEN }}
+          watch-store: "true"
+
+      # The wrapped package doubles as the "Nix" release format: once in
+      # attic, `nix run github:SergioRibera/sendling/<tag>#sendling` is a
+      # download.
+      - name: Build Nix package
+        run: nix build -L .#sendling -o result-app
+
+      - name: Build bundles
+        run: nix build -L .#bundles -o result-bundles
+
+      - id: signing
+        name: Signing available
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+        run: |
+          if [ "$RUNNER_OS" = macOS ] && [ -n "$APPLE_CERTIFICATE_P12_BASE64" ]; then
+            echo "macos=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing for ${{ matrix.system }}: the bundles ship unsigned."
+          fi
+
+      - name: Sign and notarize (macOS)
+        if: steps.signing.outputs.macos == 'true'
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+        run: bash .github/scripts/sign-macos.sh result-bundles signed-bundles
+
+      - name: Stage artifacts
+        env:
+          BUNDLES: ${{ steps.signing.outputs.macos == 'true' && 'signed-bundles' || 'result-bundles' }}
+        run: bash .github/scripts/stage-bundles.sh "$BUNDLES" dist ${{ matrix.system }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.system }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Push closures to attic
+        if: always()
+        uses: ./.github/actions/attic-push
+        with:
+          push-enabled: ${{ steps.nix.outputs.push-enabled }}
+          paths: result-app result-bundles
+          closure-of: .#sendling
+
+  # Cross-built from Linux: LLVM links the MSVC target against the xwin SDK
+  # (nix/windows.nix), then nix-bundle-app packages it. No Windows runner.
+  windows:
+    name: Windows (${{ matrix.system }})
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix).cross }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+
+      - id: nix
+        uses: ./.github/actions/setup-nix
+        with:
+          attic-token: ${{ secrets.ATTIC_TOKEN }}
+          watch-store: "true"
+
+      - name: Build exe
+        run: nix build -L .#sendling-windows -o result-app
+
+      - name: Build NSIS / MSI / zip
+        run: nix build -L .#windows-bundles -o result-bundles
+
+      # The exe needs nothing next to it (static CRT, Skia linked in), so
+      # it is the portable download as is.
+      - name: Stage artifacts
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          bash .github/scripts/stage-bundles.sh result-bundles dist ${{ matrix.system }}
+          install -m644 result-app/bin/sendling.exe "dist/sendling-$VERSION-x86_64-windows-portable.exe"
+
+      - id: signing
+        name: Signing available
+        env:
+          WINDOWS_CERTIFICATE_PFX_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+        run: |
+          if [ -n "$WINDOWS_CERTIFICATE_PFX_BASE64" ]; then
+            echo "windows=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No WINDOWS_CERTIFICATE_PFX_BASE64: the Windows downloads ship unsigned."
+          fi
+
+      - name: Sign (Authenticode)
+        if: steps.signing.outputs.windows == 'true'
+        env:
+          WINDOWS_CERTIFICATE_PFX_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_PFX_BASE64 }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: bash .github/scripts/sign-windows.sh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.system }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Push closures to attic
+        if: always()
+        uses: ./.github/actions/attic-push
+        with:
+          push-enabled: ${{ steps.nix.outputs.push-enabled }}
+          paths: result-app result-bundles
+          closure-of: .#sendling-windows
+
+  publish:
+    name: Publish GitHub Release
+    needs: [plan, desktop, windows]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # Full history + tags: git-cliff needs the previous tag to cut the range.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "desktop-*"
+          path: dist
+          merge-multiple: true
+
+      # This release's section only (feat / fix / perf since the previous
+      # tag). A hand-written `release-notes/<tag>.md` replaces it: the first
+      # release would otherwise list every commit since the repo started.
+      - name: Changelog for this release
+        if: hashFiles(format('release-notes/{0}.md', needs.plan.outputs.tag)) == ''
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --current --strip header
+        env:
+          OUTPUT: CHANGES.md
+
+      - name: Curated notes for this release
+        if: hashFiles(format('release-notes/{0}.md', needs.plan.outputs.tag)) != ''
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: cp "release-notes/$TAG.md" CHANGES.md
+
+      - name: Full changelog
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --strip header
+        env:
+          OUTPUT: dist/CHANGELOG.md
+
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          find . -type f -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum -- > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Sign SHA256SUMS (GPG)
+        working-directory: dist
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "No GPG_PRIVATE_KEY: SHA256SUMS ships unsigned."
+            exit 0
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --import <<<"$GPG_PRIVATE_KEY"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --armor --detach-sign --output SHA256SUMS.asc SHA256SUMS <<<"${GPG_PASSPHRASE:-}"
+          gpg --batch --verify SHA256SUMS.asc SHA256SUMS
+          rm -rf "$GNUPGHOME"
+
+      - name: Release notes
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          {
+            cat CHANGES.md
+            cat <<EOF
+
+          ## Install
+
+          - **Linux**: AppImage, \`.deb\`, \`.rpm\` or \`.tar.gz\` (x86_64 and aarch64).
+          - **Nix**: \`nix run github:SergioRibera/sendling/$TAG#sendling\` (binary cache: \`cache.sergioribera.rs/main\`).
+          - **macOS** (Apple silicon): \`.dmg\` or the zipped \`.app\`. An unsigned build opens with right-click → Open the first time.
+          - **Windows**: \`-setup.exe\` (installer), \`.msi\`, or \`-portable.exe\` / \`.zip\` to run without installing.
+
+          \`SHA256SUMS\` lists every file's checksum (\`sha256sum -c SHA256SUMS --ignore-missing\`).
+          EOF
+          } > NOTES.md
+          head -60 NOTES.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.plan.outputs.tag }}
+          name: Sendling ${{ needs.plan.outputs.tag }}
+          prerelease: ${{ contains(needs.plan.outputs.tag, '-') }}
+          make_latest: ${{ !contains(needs.plan.outputs.tag, '-') }}
+          body_path: NOTES.md
+          fail_on_unmatched_files: true
+          files: dist/*
