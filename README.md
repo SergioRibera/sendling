@@ -76,9 +76,14 @@ the computer is on (Linux, Windows and macOS; reading it is tested on
 Linux) and joins a received one in one click. It only ever keeps the name
 of a received network: the password is shown once, to copy or connect.
 
-Not yet: contacts / "your devices" visibility (needs a Google account),
-transfers without a shared network (Wi-Fi Direct, hotspot, Bluetooth
-classic), notifications.
+Not yet: transfers without a shared network (Wi-Fi Direct, hotspot,
+Bluetooth classic), notifications.
+
+**Only "Everyone" visibility, by design.** Quick Share's "Contacts" and
+"Your devices" modes exchange device certificates through a private Google
+service that only Google's own apps may use. Sendling does not sign in to
+Google, so phones see it the way they see any device set to "Everyone":
+set the phone to "Everyone" (or open its share sheet) to share with it.
 
 ## Platforms
 

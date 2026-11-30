@@ -26,8 +26,8 @@ protocol lives in `crates/`, development tools in `tools/`.
 - **Transports are trait objects** (`Transport`): the medium is chosen at
   runtime; one `Connection` type for Wi-Fi LAN now, Bluetooth/BLE later.
 - **Only "everyone" visibility**: paired-key step sends random data and
-  `UNABLE`, as Quick Share does without an account. Contacts mode needs the
-  Google account + certificate flow (future, uses istmo login).
+  `UNABLE`, as Quick Share does without an account. Contacts and "your
+  devices" are out of scope (see Rejected).
 - **Bandwidth upgrade offers are ignored**: Nearby stays on the current
   medium when nobody answers.
 - **Received paths are sanitised component by component and never
@@ -130,6 +130,10 @@ protocol lives in `crates/`, development tools in `tools/`.
 ## Rejected (do not re-propose)
 
 - Basing the implementation on rquickshare or NearDrop.
+- Contacts / "your devices" visibility, by any sign-in route (istmo
+  Google sign-in, a webview login), behind a feature flag or not: the
+  certificates go through a private Google service that third-party apps
+  are not allowed to use.
 
 ## Gates
 
