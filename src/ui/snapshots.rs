@@ -250,6 +250,16 @@ fn screens() {
         });
     });
 
+    render_with("home-visibility-open", home.clone(), |test| {
+        test.click_cursor((128., 183.));
+    });
+
+    render_with("home-visibility-closed-outside", home.clone(), |test| {
+        test.click_cursor((128., 183.));
+        test.sync_and_update();
+        test.click_cursor((600., 500.));
+    });
+
     let mut empty = base();
     empty.bluetooth = Radio::Off;
     render("home-empty-bluetooth-off", empty);

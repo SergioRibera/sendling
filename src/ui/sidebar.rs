@@ -274,6 +274,15 @@ impl Component for VisibilityPicker {
             }
         };
 
+        // Under the list: a click anywhere else closes it.
+        let backdrop = open.read().then(|| {
+            rect()
+                .position(Position::new_global().top(0.).left(0.))
+                .width(Size::window_percent(100.))
+                .height(Size::window_percent(100.))
+                .layer(Layer::Overlay)
+                .on_press(move |_| open.set(false))
+        });
         let menu = open.read().then(|| {
             rect()
                 .position(Position::new_absolute().top(44.).left(0.))
@@ -356,6 +365,7 @@ impl Component for VisibilityPicker {
                             )))
                             .child(Glyph::chevron_down().view(16., palette.muted)),
                     )
+                    .maybe_child(backdrop)
                     .maybe_child(menu),
             )
             .child(caption(hint, &palette))
