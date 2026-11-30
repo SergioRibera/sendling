@@ -172,6 +172,8 @@ impl Component for ChooseDevice {
                     .child(caption(
                         if draft.preparing > 0 {
                             "Measuring…".to_owned()
+                        } else if draft.total() == 0 && draft.wifi.is_some() {
+                            "A Wi-Fi network and its password".to_owned()
                         } else {
                             format!("{} in total", format::bytes(draft.total()))
                         },
@@ -378,6 +380,15 @@ impl Component for Chips {
             .content(Content::wrap_spacing(space::S2))
             .spacing(space::S2)
             .children(items.chain(texts))
+            .maybe_child(self.draft.wifi.as_ref().map(|network| {
+                chip(
+                    Glyph::wifi(),
+                    network.ssid.clone(),
+                    None,
+                    Action::RemoveWifi,
+                    "wifi".to_owned(),
+                )
+            }))
             .maybe_child((self.draft.preparing > 0).then(|| spinner(16.)))
     }
 }
@@ -702,6 +713,14 @@ impl Component for Sending {
                 text.clone(),
                 "Text".to_owned(),
                 text.len() as u64,
+            )
+        }));
+        rows.extend(outgoing.draft.wifi.iter().map(|network| {
+            (
+                Glyph::wifi(),
+                network.ssid.clone(),
+                "Wi-Fi network".to_owned(),
+                0,
             )
         }));
         page(

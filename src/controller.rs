@@ -17,7 +17,7 @@ use crate::memory::{Memory, WindowSize};
 use crate::service::{Answer, Command, Device, Event, Service, TransferId, Visibility};
 use crate::settings::{Settings, SettingsStore};
 use crate::state::{Action, AppState, Channel, Incoming, Page, Phase};
-use sendling_share::Decline;
+use sendling_share::{Decline, WifiNetwork};
 
 pub(crate) type Station = RadioStation<AppState, Channel>;
 
@@ -324,6 +324,41 @@ impl Controller {
         self.navigate(Page::Home);
     }
 
+    /// Put this computer's Wi-Fi network, password included, in the draft.
+    /// The system may ask the user first (keychain, polkit).
+    pub(crate) fn share_wifi(&self) {
+        let this = self.clone();
+        spawn(async move {
+            match crate::wifi::current().await {
+                Ok(network) => this.dispatch(Action::AddWifi(network)),
+                Err(err) => this.dispatch(Action::Notice(err.to_string())),
+            }
+        });
+    }
+
+    /// Re-read which Wi-Fi network the computer is on.
+    #[expect(clippy::future_not_send, reason = "awaited on Freya's executor")]
+    pub(crate) async fn refresh_wifi(&self) {
+        let ssid = crate::wifi::current_ssid().await;
+        if self.station.peek().wifi_ssid != ssid {
+            self.dispatch(Action::WifiSsid(ssid));
+        }
+    }
+
+    /// Join a network someone shared.
+    ///
+    /// # Errors
+    /// The system refused or could not reach the network.
+    #[expect(clippy::future_not_send, reason = "awaited on Freya's executor")]
+    pub(crate) async fn connect_wifi(
+        &self,
+        network: WifiNetwork,
+    ) -> Result<(), crate::wifi::WifiError> {
+        crate::wifi::connect(network).await?;
+        self.refresh_wifi().await;
+        Ok(())
+    }
+
     pub(crate) fn pick_files(&self) {
         let this = self.clone();
         spawn(async move {
@@ -402,6 +437,7 @@ impl Controller {
             device,
             paths: draft.sendable().map(|item| item.path.clone()).collect(),
             texts: draft.texts,
+            wifi: draft.wifi.into_iter().collect(),
         });
     }
 

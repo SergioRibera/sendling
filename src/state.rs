@@ -81,6 +81,8 @@ pub(crate) enum Page {
 pub(crate) struct Draft {
     pub(crate) items: Vec<PreparedItem>,
     pub(crate) texts: Vec<String>,
+    /// This computer's Wi-Fi network, with its password.
+    pub(crate) wifi: Option<WifiNetwork>,
     /// Paths handed to the engine, not measured yet.
     pub(crate) preparing: usize,
 }
@@ -88,7 +90,7 @@ pub(crate) struct Draft {
 impl Draft {
     #[must_use]
     pub(crate) fn count(&self) -> usize {
-        self.sendable().count() + self.texts.len()
+        self.sendable().count() + self.texts.len() + usize::from(self.wifi.is_some())
     }
 
     #[must_use]
@@ -210,6 +212,8 @@ pub(crate) struct AppState {
     pub(crate) system_dark: Option<bool>,
     /// The link the OS reports for the default route.
     pub(crate) link: Option<NetworkState>,
+    /// The Wi-Fi network the computer is on, whatever the default route.
+    pub(crate) wifi_ssid: Option<String>,
     /// Endpoint ids sent to, most recent first: the device list puts
     /// them first.
     pub(crate) known_devices: Vec<String>,
@@ -249,6 +253,7 @@ impl AppState {
             draft: Draft {
                 items: Vec::new(),
                 texts: Vec::new(),
+                wifi: None,
                 preparing: 0,
             },
             outgoing: None,
@@ -258,6 +263,7 @@ impl AppState {
             asking_quit: false,
             system_dark: None,
             link: None,
+            wifi_ssid: None,
             known_devices: remembered.devices,
             window: remembered.window,
             pick_dir: remembered.pick_dir,
@@ -306,6 +312,13 @@ pub(crate) enum Action {
     AddText(String),
     RemoveText(usize),
     ClearDraft,
+    /// Send this computer's Wi-Fi network.
+    AddWifi(WifiNetwork),
+    RemoveWifi,
+    /// The Wi-Fi network the computer is on changed.
+    WifiSsid(Option<String>),
+    /// A short message at the bottom, without Undo.
+    Notice(String),
     StartSend {
         id: TransferId,
         device: Device,
@@ -388,6 +401,23 @@ impl DataReducer for AppState {
             Action::ClearDraft => {
                 self.draft = Draft::default();
                 Channel::Draft
+            }
+            Action::AddWifi(network) => {
+                self.draft.wifi = Some(network);
+                self.page = Page::Send;
+                Channel::Flow
+            }
+            Action::RemoveWifi => {
+                self.draft.wifi = None;
+                Channel::Draft
+            }
+            Action::WifiSsid(ssid) => {
+                self.wifi_ssid = ssid;
+                Channel::Status
+            }
+            Action::Notice(message) => {
+                self.show_toast(message, None);
+                Channel::Toast
             }
             Action::StartSend { id, device } => {
                 self.known_devices.retain(|known| *known != device.id);

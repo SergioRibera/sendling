@@ -3,6 +3,8 @@
 use freya::prelude::*;
 use freya::radio::use_radio;
 
+use istmo::plugins::LinkKind;
+
 use super::format;
 use super::theme::{Palette, font, radius, space, use_palette};
 use super::widgets::{Btn, Glyph, IconBtn, caption, plain_tile, text, tile};
@@ -84,8 +86,10 @@ impl Component for Home {
                         Btn::new("Text or link")
                             .icon(Glyph::file_text())
                             .on_press(move |()| on_text.call(())),
-                    ),
-            );
+                    )
+                    .child(ShareWifi),
+            )
+            .child(WifiHint);
 
         rect()
             .expanded()
@@ -527,5 +531,46 @@ impl Component for MenuRow {
             .on_press(move |_| on_press.call(()))
             .child(self.glyph.clone().view(16., palette.text))
             .child(text(self.label, font::size::SM, palette.text))
+    }
+}
+
+/// Sends this computer's Wi-Fi network; only on Wi-Fi.
+#[derive(PartialEq)]
+struct ShareWifi;
+
+impl Component for ShareWifi {
+    fn render(&self) -> impl IntoElement {
+        let controller = use_consume::<Controller>();
+        let status = use_radio::<AppState, Channel>(Channel::Status);
+        let on_wifi = status.read().wifi_ssid.is_some();
+        Btn::new("Share Wi-Fi")
+            .icon(Glyph::wifi())
+            .enabled(on_wifi)
+            .on_press(move |()| controller.share_wifi())
+    }
+}
+
+/// Which network "Share Wi-Fi" would send, or why there is none.
+#[derive(PartialEq)]
+struct WifiHint;
+
+impl Component for WifiHint {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let status = use_radio::<AppState, Channel>(Channel::Status);
+        let state = status.read();
+        let hint = match (&state.wifi_ssid, state.link.as_ref().map(|link| link.link)) {
+            (Some(ssid), _) => format!("Share Wi-Fi sends “{ssid}” and its password."),
+            (None, Some(LinkKind::Ethernet)) => {
+                "On a wired connection: there is no Wi-Fi network to share.".to_owned()
+            }
+            (None, Some(LinkKind::Cellular)) => {
+                "On mobile data: there is no Wi-Fi network to share.".to_owned()
+            }
+            (None, _) => "Not on a Wi-Fi network: there is none to share.".to_owned(),
+        };
+        rect()
+            .padding((space::S2, 0., 0., 0.))
+            .child(caption(hint, &palette))
     }
 }

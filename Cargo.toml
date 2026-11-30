@@ -135,6 +135,14 @@ fs4.workspace                  = true
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]
 freya-testing = "0.6.0-alpha.2"
 
+# The computer's Wi-Fi (src/wifi): the Native Wifi API.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_NetworkManagement_WiFi",
+] }
+
 # Folder dialogs: istmo-file-picker has no folder mode yet. Same version
 # and features as the one it pulls in, so it is one crate in the build.
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]

@@ -1,0 +1,102 @@
+//! The computer's own Wi-Fi: the network it is on (with its password, to
+//! share it) and joining a network someone shared.
+//!
+//! - Linux: `NetworkManager` through `nmcli`.
+//! - Windows: the Native Wifi API (`wlanapi.dll`), not `netsh`, whose
+//!   output is translated.
+//! - macOS: `networksetup`, `ipconfig` and the keychain (`security`), which
+//!   asks the user before handing the password over.
+//!
+//! Every call blocks (child processes, the Wi-Fi service), so it runs on
+//! tokio's blocking pool.
+
+#[cfg(target_os = "linux")]
+#[path = "wifi/linux.rs"]
+mod platform;
+#[cfg(target_os = "macos")]
+#[path = "wifi/macos.rs"]
+mod platform;
+#[cfg(windows)]
+#[path = "wifi/windows.rs"]
+mod platform;
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+#[path = "wifi/unsupported.rs"]
+mod platform;
+
+pub(crate) use sendling_share::{WifiNetwork, WifiSecurity};
+
+/// Why the computer's Wi-Fi could not be read or joined.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub(crate) enum WifiError {
+    #[error("This computer is not on a Wi-Fi network.")]
+    NotConnected,
+    #[error("Networks that sign in with an account (WPA Enterprise) cannot be shared.")]
+    Enterprise,
+    #[error("The system did not give out the Wi-Fi password.")]
+    NoPassword,
+    #[cfg_attr(
+        target_os = "linux",
+        allow(dead_code, reason = "only the other backends give up this way")
+    )]
+    #[error("Wi-Fi is not available on this system.")]
+    Unsupported,
+    #[error("{tool} failed: {message}")]
+    Tool { tool: &'static str, message: String },
+}
+
+/// The name of the Wi-Fi network the computer is on, if any. Cheap: no
+/// password is read.
+pub(crate) async fn current_ssid() -> Option<String> {
+    blocking(platform::current_ssid)
+        .await
+        .inspect_err(|err| log::debug!("Wi-Fi: {err}"))
+        .ok()
+        .flatten()
+}
+
+/// The network the computer is on, with its password.
+///
+/// # Errors
+/// Not on Wi-Fi, an enterprise network, or the system kept the password.
+pub(crate) async fn current() -> Result<WifiNetwork, WifiError> {
+    blocking(platform::current).await
+}
+
+/// Join `network`, saving it for next time.
+///
+/// # Errors
+/// The system refused or could not reach the network.
+pub(crate) async fn connect(network: WifiNetwork) -> Result<(), WifiError> {
+    blocking(move || platform::connect(&network)).await
+}
+
+async fn blocking<T: Send + 'static>(
+    call: impl FnOnce() -> Result<T, WifiError> + Send + 'static,
+) -> Result<T, WifiError> {
+    tokio::task::spawn_blocking(call)
+        .await
+        .map_err(|err| WifiError::Tool {
+            tool: "Wi-Fi",
+            message: err.to_string(),
+        })?
+}
+
+/// Run `tool` and return its standard output.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn run(tool: &'static str, args: &[&str]) -> Result<String, WifiError> {
+    let output = std::process::Command::new(tool)
+        .args(args)
+        .output()
+        .map_err(|err| WifiError::Tool {
+            tool,
+            message: err.to_string(),
+        })?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(WifiError::Tool {
+            tool,
+            message: stderr.trim().to_owned(),
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}

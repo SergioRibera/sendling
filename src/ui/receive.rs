@@ -795,11 +795,23 @@ struct WifiCard {
     sender: String,
 }
 
+/// Joining a received network from the card.
+#[derive(Debug, Clone, PartialEq)]
+enum Join {
+    Idle,
+    Joining,
+    Failed(String),
+}
+
 impl Component for WifiCard {
     fn render(&self) -> impl IntoElement {
         let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let status = use_radio::<AppState, Channel>(Channel::Status);
         let mut revealed = use_state(|| false);
+        let mut join = use_state(|| Join::Idle);
         let network = &self.network;
+        let joined = status.read().wifi_ssid.as_deref() == Some(network.ssid.as_str());
         let has_password = !network.password.is_empty();
         let shown = if *revealed.read() {
             network.password.clone()
@@ -808,10 +820,23 @@ impl Component for WifiCard {
         };
         let password = network.password.clone();
         let name = network.ssid.clone();
+        let target = network.clone();
         let detail = if has_password {
-            "Copy the password to join it. It is not kept after you close this."
+            "Connect to it, or copy the password. It is not kept after you close this."
         } else {
             "An open network: it has no password."
+        };
+        let joining = *join.read() == Join::Joining;
+        let (connect_label, connect_enabled) = if joined {
+            ("Connected", false)
+        } else if joining {
+            ("Connecting…", false)
+        } else {
+            ("Connect", true)
+        };
+        let failure = match &*join.read() {
+            Join::Failed(reason) => Some(reason.clone()),
+            Join::Idle | Join::Joining => None,
         };
 
         rect()
@@ -854,10 +879,30 @@ impl Component for WifiCard {
                     .horizontal()
                     .content(Content::flex())
                     .spacing(space::S2)
+                    .child(
+                        Btn::new(connect_label)
+                            .icon(if joined {
+                                Glyph::check()
+                            } else {
+                                Glyph::wifi()
+                            })
+                            .primary()
+                            .enabled(connect_enabled)
+                            .on_press(move |()| {
+                                join.set(Join::Joining);
+                                let controller = controller.clone();
+                                let network = target.clone();
+                                spawn(async move {
+                                    join.set(match controller.connect_wifi(network).await {
+                                        Ok(()) => Join::Idle,
+                                        Err(err) => Join::Failed(err.to_string()),
+                                    });
+                                });
+                            }),
+                    )
                     .maybe_child(has_password.then(|| {
                         Btn::new("Copy password")
                             .icon(Glyph::copy())
-                            .primary()
                             .on_press(move |()| Controller::copy(password.clone()))
                     }))
                     .maybe_child(has_password.then(|| {
@@ -872,6 +917,13 @@ impl Component for WifiCard {
                             .on_press(move |()| Controller::copy(name.clone())),
                     ),
             )
+            .maybe_child(failure.map(|reason| {
+                text(
+                    format!("Could not connect: {reason}"),
+                    font::size::SM,
+                    palette.danger,
+                )
+            }))
     }
 }
 

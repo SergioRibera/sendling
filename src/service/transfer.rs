@@ -4,7 +4,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use sendling_connections::{EndpointId, PendingConnection, connect};
-use sendling_share::{Decline, IncomingShare, Progress, SendOutcome, Share, ShareError};
+use sendling_share::{
+    Decline, IncomingShare, Progress, SendOutcome, Share, ShareError, WifiNetwork,
+};
 use tokio::net::TcpStream;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -147,6 +149,7 @@ pub(super) struct Outgoing {
     pub(super) device: Device,
     pub(super) paths: Vec<PathBuf>,
     pub(super) texts: Vec<String>,
+    pub(super) wifi: Vec<WifiNetwork>,
 }
 
 impl Outgoing {
@@ -165,6 +168,7 @@ impl Outgoing {
     async fn send(&self, events: &Events, control: &mut UnboundedReceiver<Control>) -> Outcome {
         let mut share = Share {
             texts: self.texts.clone(),
+            wifi: self.wifi.clone(),
             ..Share::default()
         };
         for path in &self.paths {

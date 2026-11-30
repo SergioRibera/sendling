@@ -74,6 +74,14 @@ mod state;
     target_os = "visionos"
 )))]
 mod ui;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
+mod wifi;
 
 // Every plugin crate this app depends on is wired automatically from its
 // manifest. List extra clients (built-in `istmo::plugins`, local plugin

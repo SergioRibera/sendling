@@ -13,6 +13,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use freya::radio::RadioStation;
 use freya_testing::prelude::*;
+use istmo::plugins::{LinkKind, NetworkState};
 use istmo::{Runtime, RuntimeConfig, RuntimeInit};
 use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerClient, FilePickerHost};
@@ -113,6 +114,7 @@ fn base() -> AppState {
     let mut state = AppState::new(settings(), Remembered::default());
     state.network = NetworkStatus::Listening(41233);
     state.bluetooth = Radio::On;
+    state.wifi_ssid = Some("Casa 5G".to_owned());
     state
 }
 
@@ -173,6 +175,7 @@ fn draft() -> Draft {
             item("notes.txt", 2_000, ItemKind::File, "text/plain"),
         ],
         texts: vec!["https://sergioribera.rs".to_owned()],
+        wifi: None,
         preparing: 0,
     }
 }
@@ -261,6 +264,17 @@ fn screens() {
         test.click_cursor((600., 500.));
     });
 
+    let mut wired = home.clone();
+    wired.wifi_ssid = None;
+    wired.link = Some(NetworkState {
+        online: true,
+        link: LinkKind::Ethernet,
+        metered: false,
+        expensive: false,
+        constrained: false,
+    });
+    render("home-wired", wired);
+
     let mut empty = base();
     empty.bluetooth = Radio::Off;
     render("home-empty-bluetooth-off", empty);
@@ -284,7 +298,20 @@ fn screens() {
         device("IJKL", "Pixel 8 Pro", DeviceType::Phone, false),
         device("MNOP", "Work laptop", DeviceType::Laptop, true),
     ];
+    let mut wifi_draft = base();
+    wifi_draft.page = Page::Send;
+    wifi_draft.draft = Draft {
+        wifi: Some(WifiNetwork {
+            ssid: "Casa 5G".to_owned(),
+            security: WifiSecurity::WpaPsk,
+            password: "correct horse battery".to_owned(),
+            hidden: false,
+        }),
+        ..Draft::default()
+    };
+    wifi_draft.devices = choose.devices.clone();
     render("send-choose-device", choose);
+    render("send-wifi", wifi_draft);
 
     let mut many = base();
     many.page = Page::Send;
@@ -300,6 +327,7 @@ fn screens() {
             })
             .collect(),
         texts: Vec::new(),
+        wifi: None,
         preparing: 0,
     };
     many.devices = vec![device("ABCD", "Tablet de Sergio", DeviceType::Tablet, true)];

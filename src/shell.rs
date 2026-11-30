@@ -131,6 +131,8 @@ impl Controller {
             loop {
                 tokio::time::sleep(crate::state::VISIBILITY_TICK).await;
                 self.tick_visibility();
+                // A Wi-Fi switch behind a wired default route changes no link.
+                self.refresh_wifi().await;
             }
         };
         let pump = async {
@@ -250,6 +252,7 @@ impl Controller {
         if let Ok(Some(state)) = client.current() {
             self.dispatch(Action::Link(state));
         }
+        self.refresh_wifi().await;
         let stream = client.stream();
         while let Ok(state) = stream.recv_async().await {
             let changed = self
@@ -261,6 +264,7 @@ impl Controller {
                 .is_some_and(|known| known.link != state.link);
             let online = state.link != LinkKind::None;
             self.dispatch(Action::Link(state));
+            self.refresh_wifi().await;
             if changed && online {
                 self.advertise();
             }

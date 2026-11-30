@@ -189,6 +189,7 @@ pub enum Command {
         device: Device,
         paths: Vec<PathBuf>,
         texts: Vec<String>,
+        wifi: Vec<WifiNetwork>,
     },
     Answer {
         id: TransferId,
@@ -359,6 +360,7 @@ impl Engine {
                 device,
                 paths,
                 texts,
+                wifi,
             } => {
                 let control = self.controls.register(id);
                 let outgoing = transfer::Outgoing {
@@ -368,6 +370,7 @@ impl Engine {
                     device,
                     paths,
                     texts,
+                    wifi,
                 };
                 tokio::spawn(outgoing.run(self.events.clone(), self.controls.clone(), control));
             }
