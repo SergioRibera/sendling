@@ -2313,7 +2313,7 @@ rec {
           "serde" = [ "uuid/serde" "dep:serde" ];
           "tokio-stream" = [ "dep:tokio-stream" ];
         };
-        resolvedDefaultFeatures = [ "bluetoothd" "custom_debug" "dbus" "dbus-crossroads" "dbus-tokio" "default" "displaydoc" "lazy_static" "pin-project" "tokio-stream" ];
+        resolvedDefaultFeatures = [ "bluetoothd" "custom_debug" "dbus" "dbus-crossroads" "dbus-tokio" "default" "displaydoc" "lazy_static" "pin-project" "rfcomm" "tokio-stream" ];
       };
       "bluez-async" = rec {
         crateName = "bluez-async";
@@ -18191,7 +18191,7 @@ rec {
             name = "bluer";
             packageId = "bluer";
             target = { target, features }: ("linux" == target."os" or null);
-            features = [ "bluetoothd" ];
+            features = [ "bluetoothd" "rfcomm" ];
           }
           {
             name = "btleplug";

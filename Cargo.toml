@@ -24,7 +24,7 @@ sendling-tokens      = { path = "crates/sendling-tokens", version = "0.1.0" }
 aes                = "0.9"
 base64             = "0.23"
 # BLE, one backend per desktop OS (crates/sendling-ble).
-bluer              = { version = "0.17", features = ["bluetoothd"] }
+bluer              = { version = "0.17", features = ["bluetoothd", "rfcomm"] }
 btleplug           = "0.13"
 futures-util       = "0.3"
 uuid               = "1.29"

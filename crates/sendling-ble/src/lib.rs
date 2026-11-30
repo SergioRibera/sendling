@@ -14,6 +14,7 @@
 //!
 //! Everything needs a tokio runtime and stops when dropped.
 
+mod classic;
 mod fast_init;
 mod header;
 mod nearby;
@@ -31,6 +32,9 @@ mod platform;
 #[path = "unsupported.rs"]
 mod platform;
 
+pub use classic::{
+    BluetoothAddress, NEARBY_SHARING_RFCOMM_UUID, NEARBY_SHARING_SERVICE_NAME, Rfcomm, RfcommStream,
+};
 pub use fast_init::{
     FastInit, FastInitError, FastInitType, MODEL_ID, SERVICE_UUID, SERVICE_UUID16,
 };
