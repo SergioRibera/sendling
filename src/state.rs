@@ -404,8 +404,7 @@ impl DataReducer for AppState {
             }
             Action::AddWifi(network) => {
                 self.draft.wifi = Some(network);
-                self.page = Page::Send;
-                Channel::Flow
+                Channel::Draft
             }
             Action::RemoveWifi => {
                 self.draft.wifi = None;

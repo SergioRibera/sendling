@@ -330,7 +330,11 @@ impl Controller {
         let this = self.clone();
         spawn(async move {
             match crate::wifi::current().await {
-                Ok(network) => this.dispatch(Action::AddWifi(network)),
+                Ok(network) => {
+                    this.dispatch(Action::AddWifi(network));
+                    // Through `navigate`, which starts discovery.
+                    this.navigate(Page::Send);
+                }
                 Err(err) => this.dispatch(Action::Notice(err.to_string())),
             }
         });
