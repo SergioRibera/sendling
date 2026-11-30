@@ -94,6 +94,18 @@ protocol lives in `crates/`, development tools in `tools/`.
 - **Wi-Fi passwords are never stored**: a received network shows its
   password on the result card only; Recent keeps the name, and the
   password stays out of `Debug` output.
+- **The computer's own Wi-Fi is read and joined in `src/wifi`**, one
+  backend per OS: `nmcli` on Linux (NetworkManager; `device wifi
+  connect` only takes the password on its command line), the Native Wifi
+  API on Windows (`netsh` output is translated; the key is read from the
+  saved profile and refused when Windows keeps it encrypted), and
+  `networksetup` / `ipconfig` / the keychain on macOS (the keychain asks
+  the user; macOS 14.4+ hides the network name without Location access,
+  so sharing reports "not on Wi-Fi" there). Not an istmo plugin yet.
+- **"Share Wi-Fi" follows the active Wi-Fi connection, not the default
+  route**: a computer on Ethernet can also be on Wi-Fi. The home screen
+  says why the button is off (wired, mobile data, no Wi-Fi); the sidebar
+  names the link and the Wi-Fi network.
 - **One endpoint id per process**: every advertisement, BLE announcement
   and outgoing connection uses it, and discovery skips it. A fresh id per
   re-advertisement made Android list the computer twice (the old id

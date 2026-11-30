@@ -56,7 +56,7 @@ tablet:
 | Cancel from either side, partial files removed | ✅ | ✅ |
 | Declines for "not enough space" | ✅ (loopback test) | ✅ |
 | Same PIN on both screens | ✅ | ✅ |
-| Wi-Fi networks (name and password) | not tested on a phone yet | — |
+| Wi-Fi networks (name and password) | ✅ | not tested yet |
 
 - **Discovery** over the local network (mDNS) and over **Bluetooth LE**:
   Sendling announces itself the way Quick Share does, hears
@@ -71,8 +71,10 @@ not tested yet). Sendling sees it over mDNS and recognises its Bluetooth
 announcement.
 
 The desktop app lives in the tray (it keeps receiving with the window
-closed), can open at login straight to the tray, and only ever keeps the
-name of a received Wi-Fi network: the password is shown once, to copy.
+closed), can open at login straight to the tray, shares the Wi-Fi network
+the computer is on (Linux, Windows and macOS; reading it is tested on
+Linux) and joins a received one in one click. It only ever keeps the name
+of a received network: the password is shown once, to copy or connect.
 
 Not yet: contacts / "your devices" visibility (needs a Google account),
 transfers without a shared network (Wi-Fi Direct, hotspot, Bluetooth
