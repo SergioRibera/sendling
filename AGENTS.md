@@ -95,10 +95,13 @@ protocol lives in `crates/`, development tools in `tools/`.
   password on the result card only; Recent keeps the name, and the
   password stays out of `Debug` output.
 - **The computer's own Wi-Fi is read and joined in `src/wifi`**, one
-  backend per OS: `nmcli` on Linux (NetworkManager; `device wifi
-  connect` only takes the password on its command line), the Native Wifi
-  API on Windows (`netsh` output is translated; the key is read from the
-  saved profile and refused when Windows keeps it encrypted), and
+  backend per OS: NetworkManager over D-Bus on Linux (`GetSecrets` for
+  the password, `AddAndActivateConnection` with the password inside its
+  settings, never on a command line; `PropertiesChanged` on the active
+  connections refreshes the current network instead of a timer), the
+  Native Wifi API on Windows (`netsh` output is translated; the key is
+  read from the saved profile and refused when Windows keeps it
+  encrypted), and
   `networksetup` / `ipconfig` / the keychain on macOS (the keychain asks
   the user; macOS 14.4+ hides the network name without Location access,
   so sharing reports "not on Wi-Fi" there). Not an istmo plugin yet.
