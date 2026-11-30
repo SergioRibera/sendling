@@ -181,6 +181,9 @@
                 "aarch64-apple-darwin"
               ];
             })
+            # `llvm-rc`: istmo-build compiles the Windows icon resource
+            # through embed-resource, which runs it for the MSVC target.
+            pkgs.llvmPackages.llvm
           ];
         };
 
