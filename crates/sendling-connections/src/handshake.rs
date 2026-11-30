@@ -4,6 +4,7 @@
 //! `ClientFinished`. Listener: the mirror. Both then exchange a plain
 //! `ConnectionResponse` and only after that switch to D2D encryption.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use sendling_proto::connections::{
@@ -14,7 +15,8 @@ use sendling_ukey2::{Handshake, Initiator, Responder};
 use tokio::time::timeout;
 
 use crate::frame_io::{FrameReader, FrameWriter, frame_type, v1};
-use crate::{Connection, ConnectionError, EndpointId, Transport, frames, transport};
+use crate::upgrade::{Responder as UpgradeResponder, Upgrader};
+use crate::{Connection, ConnectionError, EndpointId, Mediums, Transport, frames, transport};
 
 /// Nearby's limit for the whole UKEY2 exchange.
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
@@ -29,6 +31,8 @@ pub struct LocalEndpoint {
     pub name: String,
     /// Opaque to this layer; Quick Share puts its advertisement here.
     pub info: Vec<u8>,
+    /// Where this side can move the connection to.
+    pub mediums: Mediums,
 }
 
 /// The peer, as it introduced itself in its `ConnectionRequest`.
@@ -46,6 +50,7 @@ pub struct PendingConnection {
     writer: FrameWriter,
     peer: Option<PeerEndpoint>,
     handshake: Handshake,
+    responder: Option<UpgradeResponder>,
 }
 
 /// Dial: run the handshake as initiator over `transport`.
@@ -79,6 +84,7 @@ pub async fn connect(
         writer,
         peer: None,
         handshake,
+        responder: None,
     })
 }
 
@@ -128,6 +134,7 @@ pub async fn accept(transport: impl Transport) -> Result<PendingConnection, Conn
         writer,
         peer: Some(peer),
         handshake,
+        responder: None,
     })
 }
 
@@ -145,6 +152,15 @@ impl PendingConnection {
         self.peer.as_ref()
     }
 
+    /// Take bandwidth upgrades the peer offers once connected: `upgrader`
+    /// gets this device onto the offered network, `local` is the id this
+    /// side introduces itself with there. Without it offers are declined.
+    #[must_use]
+    pub fn upgrade_with(mut self, local: EndpointId, upgrader: Arc<dyn Upgrader>) -> Self {
+        self.responder = Some(UpgradeResponder { local, upgrader });
+        self
+    }
+
     /// Accept, wait for the peer's answer and switch to encryption.
     ///
     /// # Errors
@@ -160,7 +176,12 @@ impl PendingConnection {
         let (sealer, opener) = self.handshake.into_connection().split();
         self.writer.enable_encryption(sealer);
         self.reader.enable_encryption(opener);
-        Ok(Connection::spawn(self.reader, self.writer, self.peer))
+        Ok(Connection::spawn(
+            self.reader,
+            self.writer,
+            self.peer,
+            self.responder,
+        ))
     }
 
     /// Reject and close.

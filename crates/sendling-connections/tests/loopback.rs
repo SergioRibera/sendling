@@ -1,7 +1,14 @@
 //! Both ends of a connection over a loopback TCP socket.
 
+use std::future::Future;
+use std::net::Ipv4Addr;
+use std::pin::Pin;
+use std::sync::Arc;
+use std::time::Duration;
+
 use sendling_connections::{
-    ConnectionEvent, DisconnectReason, EndpointId, LocalEndpoint, PayloadId, accept, connect,
+    ConnectionEvent, DisconnectReason, EndpointId, LocalEndpoint, Mediums, PayloadId, UpgradeError,
+    UpgradeOffer, Upgrader, accept, connect,
 };
 use tokio::net::{TcpListener, TcpStream};
 
@@ -13,6 +20,7 @@ async fn handshake_bytes_file_and_disconnect() {
         id: EndpointId::from(*b"DIAL"),
         name: "dialer".into(),
         info: vec![1, 2, 3],
+        mediums: Mediums::WIFI_LAN,
     };
 
     let server = tokio::spawn(async move {
@@ -77,6 +85,7 @@ async fn rejection_reaches_the_dialer() {
         id: EndpointId::random(),
         name: String::new(),
         info: Vec::new(),
+        mediums: Mediums::WIFI_LAN,
     };
 
     let server = tokio::spawn(async move {
@@ -107,4 +116,87 @@ async fn a_socket_closed_without_a_request_is_not_a_failure() {
         server.await.unwrap(),
         Err(sendling_connections::ConnectionError::ClosedWithoutRequest)
     ));
+}
+
+/// Already on the offered network: nothing to join.
+struct SameNetwork;
+
+impl Upgrader for SameNetwork {
+    fn join<'a>(
+        &'a self,
+        _offer: &'a UpgradeOffer,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UpgradeError>> + Send + 'a>> {
+        Box::pin(async { Ok(()) })
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_connection_moves_to_wifi_lan_and_keeps_its_encryption() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let local = LocalEndpoint {
+        id: EndpointId::from(*b"HOST"),
+        name: "host".into(),
+        info: Vec::new(),
+        mediums: Mediums::WIFI_LAN,
+    };
+
+    let joiner = tokio::spawn(async move {
+        let (socket, _) = listener.accept().await.unwrap();
+        let mut connection = accept(socket)
+            .await
+            .unwrap()
+            .upgrade_with(EndpointId::from(*b"JOIN"), Arc::new(SameNetwork))
+            .accept()
+            .await
+            .unwrap();
+        let mut received = Vec::new();
+        while received.len() < 2 {
+            match connection.next_event().await.unwrap() {
+                ConnectionEvent::Bytes { data, .. } => received.push(data),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+        // Answer on the new channel too.
+        connection
+            .handle()
+            .send_bytes(b"pong".to_vec())
+            .await
+            .unwrap();
+        received
+    });
+
+    // The first channel goes through a proxy, cut once the connection moved:
+    // what follows can only travel on the new socket.
+    let proxy = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let proxy_address = proxy.local_addr().unwrap();
+    let relay = tokio::spawn(async move {
+        let (mut inbound, _) = proxy.accept().await.unwrap();
+        let mut outbound = TcpStream::connect(address).await.unwrap();
+        let _ = tokio::io::copy_bidirectional(&mut inbound, &mut outbound).await;
+    });
+    let mut host = connect(TcpStream::connect(proxy_address).await.unwrap(), &local)
+        .await
+        .unwrap()
+        .accept()
+        .await
+        .unwrap();
+    let handle = host.handle();
+    handle.send_bytes(b"before".to_vec()).await.unwrap();
+    let upgrade = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    handle
+        .offer_wifi_lan(upgrade, Ipv4Addr::LOCALHOST)
+        .await
+        .unwrap();
+    // Let both sides drain the old channel, then cut it.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    relay.abort();
+    handle.send_bytes(b"after".to_vec()).await.unwrap();
+
+    let received = joiner.await.unwrap();
+    assert_eq!(received, [b"before".to_vec(), b"after".to_vec()]);
+    match host.next_event().await.unwrap() {
+        ConnectionEvent::Bytes { data, .. } => assert_eq!(data, b"pong"),
+        other => panic!("unexpected {other:?}"),
+    }
 }

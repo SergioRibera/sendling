@@ -4,7 +4,9 @@ use std::future::pending;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
-use sendling_connections::{EndpointId, LocalEndpoint, PendingConnection, accept, connect};
+use sendling_connections::{
+    EndpointId, LocalEndpoint, Mediums, PendingConnection, accept, connect,
+};
 use sendling_share::{
     Advertisement, Decline, DeviceType, IncomingShare, Progress, SendOutcome, Share, ShareError,
     WifiNetwork, WifiSecurity, receive, send,
@@ -47,6 +49,7 @@ where
         info: Advertisement::visible("Laptop", DeviceType::Laptop)
             .unwrap()
             .to_endpoint_info(),
+        mediums: Mediums::WIFI_LAN,
     };
     let pending = connect(TcpStream::connect(address).await.unwrap(), &local)
         .await

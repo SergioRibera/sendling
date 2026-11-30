@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use sendling_ble::{BleAdvertiser, BleScanner, FastInitType, Heard, NearbyAdvertisement};
 use sendling_connections::mdns::Advertiser;
 use sendling_connections::{
-    EndpointId, LanListener, LocalEndpoint, ServiceId, WifiLanServiceInfo, accept,
+    EndpointId, LanListener, LocalEndpoint, Mediums, ServiceId, WifiLanServiceInfo, accept,
 };
 use sendling_share::{Advertisement, DeviceType};
 use tokio::net::TcpStream;
@@ -128,6 +128,7 @@ pub(super) fn local_endpoint(id: EndpointId, name: &str) -> Result<LocalEndpoint
         id,
         name: name.to_owned(),
         info,
+        mediums: Mediums::WIFI_LAN,
     })
 }
 

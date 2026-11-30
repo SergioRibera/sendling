@@ -22,6 +22,7 @@ mod payload;
 mod service;
 mod service_info;
 mod transport;
+mod upgrade;
 mod wifi_lan;
 
 pub use connection::{Connection, ConnectionEvent, ConnectionHandle, DisconnectReason};
@@ -32,4 +33,5 @@ pub use payload::{IncomingFileChunk, PayloadId};
 pub use service::ServiceId;
 pub use service_info::{Pcp, ServiceInfoError, WifiLanServiceInfo};
 pub use transport::Transport;
+pub use upgrade::{Mediums, UpgradeError, UpgradeOffer, Upgrader};
 pub use wifi_lan::LanListener;

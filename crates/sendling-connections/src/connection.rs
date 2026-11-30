@@ -8,10 +8,16 @@
 //!
 //! Both tasks run on the ambient tokio runtime.
 
+use std::collections::VecDeque;
 use std::time::Duration;
 
+use sendling_proto::connections::bandwidth_upgrade_negotiation_frame::{
+    EventType, UpgradePathInfo,
+};
 use sendling_proto::connections::payload_transfer_frame::payload_header::PayloadType;
-use sendling_proto::connections::{OfflineFrame, v1_frame::FrameType};
+use sendling_proto::connections::{
+    BandwidthUpgradeNegotiationFrame, OfflineFrame, v1_frame::FrameType,
+};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{MissedTickBehavior, interval, timeout};
@@ -19,6 +25,8 @@ use tokio::time::{MissedTickBehavior, interval, timeout};
 use crate::frame_io::{FrameReader, FrameWriter, frame_type, v1};
 use crate::handshake::PeerEndpoint;
 use crate::payload::{FILE_CHUNK_LEN, IncomingPayloads, chunk, header};
+use crate::transport::{BoxedReader, BoxedWriter};
+use crate::upgrade::{Responder, UpgradeError};
 use crate::{ConnectionError, IncomingFileChunk, PayloadId, frames};
 
 const KEEP_ALIVE_INTERVAL: Duration =
@@ -64,9 +72,10 @@ pub struct Connection {
 #[derive(Debug, Clone)]
 pub struct ConnectionHandle {
     commands: mpsc::Sender<Command>,
+    /// New channels for the reader, from whichever side set them up.
+    joined: mpsc::Sender<Joined>,
 }
 
-#[derive(Debug)]
 enum Command {
     Frame {
         frame: Box<OfflineFrame>,
@@ -75,6 +84,27 @@ enum Command {
     Close {
         closed: oneshot::Sender<()>,
     },
+    /// Written even while data frames are held for an upgrade.
+    Control(Box<OfflineFrame>),
+    /// `LAST_WRITE_TO_PRIOR_CHANNEL` on the old channel, then hold data
+    /// frames for `next`.
+    BeginSwitch {
+        next: BoxedWriter,
+    },
+    /// Close the old channel and write on `next`, held frames first.
+    FinishSwitch,
+}
+
+impl std::fmt::Debug for Command {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Frame { frame, .. } => f.debug_tuple("Frame").field(frame).finish(),
+            Self::Close { .. } => f.write_str("Close"),
+            Self::Control(frame) => f.debug_tuple("Control").field(frame).finish(),
+            Self::BeginSwitch { .. } => f.write_str("BeginSwitch"),
+            Self::FinishSwitch => f.write_str("FinishSwitch"),
+        }
+    }
 }
 
 impl Connection {
@@ -82,14 +112,25 @@ impl Connection {
         reader: FrameReader,
         writer: FrameWriter,
         peer: Option<PeerEndpoint>,
+        responder: Option<Responder>,
     ) -> Self {
         let (events_tx, events) = mpsc::channel(EVENT_QUEUE);
         let (commands_tx, commands) = mpsc::channel(COMMAND_QUEUE);
+        let (joined_tx, joined) = mpsc::channel(1);
         let handle = ConnectionHandle {
             commands: commands_tx,
+            joined: joined_tx,
         };
         tokio::spawn(write_loop(writer, commands));
-        tokio::spawn(read_loop(reader, events_tx, handle.clone()));
+        tokio::spawn(read_loop(
+            reader,
+            Loop {
+                events: events_tx,
+                handle: handle.clone(),
+                responder,
+                joined,
+            },
+        ));
         Self {
             events,
             handle,
@@ -126,6 +167,18 @@ impl ConnectionHandle {
             .await
             .map_err(|_| ConnectionError::Closed)?;
         done.await.map_err(|_| ConnectionError::Closed)?
+    }
+
+    /// A frame written even while data frames are held for an upgrade.
+    async fn control(&self, frame: OfflineFrame) {
+        self.command(Command::Control(Box::new(frame))).await;
+    }
+
+    /// Hand `command` to the writer, waiting for room in its queue.
+    async fn command(&self, command: Command) {
+        if self.commands.send(command).await.is_err() {
+            tracing::debug!("writer gone; dropping an upgrade step");
+        }
     }
 
     /// Queue a frame without waiting for it to be written.
@@ -223,6 +276,33 @@ impl ConnectionHandle {
         .await
     }
 
+    /// Offer to move the connection to Wi-Fi LAN: the peer dials `listener`
+    /// at `address`. Returns once the peer introduced itself there; the
+    /// switch then finishes on its own, and frames sent meanwhile go out on
+    /// the new socket.
+    ///
+    /// # Errors
+    /// The connection is closed, or the peer did not dial and introduce
+    /// itself in time; the connection stays where it was.
+    pub async fn offer_wifi_lan(
+        &self,
+        listener: tokio::net::TcpListener,
+        address: std::net::Ipv4Addr,
+    ) -> Result<(), UpgradeError> {
+        let port = listener
+            .local_addr()
+            .map_err(|err| UpgradeError(format!("reading the upgrade port: {err}")))?
+            .port();
+        self.send_frame(frames::wifi_lan_upgrade(address, port))
+            .await
+            .map_err(|err| UpgradeError(format!("offering the upgrade: {err}")))?;
+        let joined = crate::upgrade::host(listener).await?;
+        self.joined
+            .send(Ok(joined))
+            .await
+            .map_err(|_| UpgradeError("the connection closed".into()))
+    }
+
     /// Send DISCONNECTION and close the socket once queued frames are out.
     pub async fn disconnect(&self) {
         let (closed, done) = oneshot::channel();
@@ -232,38 +312,74 @@ impl ConnectionHandle {
     }
 }
 
+/// The writer during a bandwidth upgrade: the new socket waits, and so
+/// do data frames, until the old channel is drained.
+struct Switching {
+    next: BoxedWriter,
+    held: VecDeque<Command>,
+}
+
 async fn write_loop(mut writer: FrameWriter, mut commands: mpsc::Receiver<Command>) {
     let mut keep_alive = interval(KEEP_ALIVE_INTERVAL);
     keep_alive.set_missed_tick_behavior(MissedTickBehavior::Delay);
     keep_alive.tick().await; // the first tick is immediate
     let mut seq: u32 = 0;
+    let mut switching: Option<Switching> = None;
     loop {
         tokio::select! {
-            command = commands.recv() => match command {
-                Some(Command::Frame { frame, written }) => {
-                    let result = writer.write_frame(&frame).await;
-                    let failed = result.is_err();
-                    match written {
-                        Some(written) => { let _ = written.send(result); }
-                        None => if let Err(err) = result {
+            command = commands.recv() => {
+                let Some(command) = command else { break };
+                match command {
+                    Command::Frame { .. } if switching.is_some() => {
+                        if let Some(switching) = switching.as_mut() {
+                            switching.held.push_back(command);
+                        }
+                    }
+                    Command::Frame { frame, written } => {
+                        if !write_command(&mut writer, &frame, written).await {
+                            break;
+                        }
+                    }
+                    Command::Control(frame) => {
+                        if let Err(err) = writer.write_frame(&frame).await {
                             tracing::debug!("writing a control frame: {err}");
-                        },
+                        }
                     }
-                    if failed {
-                        break;
+                    Command::BeginSwitch { next } => {
+                        if let Err(err) = writer.write_frame(&frames::last_write_to_prior_channel()).await {
+                            tracing::debug!("writing LAST_WRITE_TO_PRIOR_CHANNEL: {err}");
+                        }
+                        switching = Some(Switching { next, held: VecDeque::new() });
+                    }
+                    Command::FinishSwitch => {
+                        let Some(Switching { next, held }) = switching.take() else { continue };
+                        // The old channel closes with a DISCONNECTION in clear.
+                        if let Err(err) = writer.write_plain_frame(&frames::disconnection(false)).await {
+                            tracing::debug!("closing the prior channel: {err}");
+                        }
+                        writer.shutdown().await;
+                        drop(writer.replace_transport(next));
+                        tracing::info!("connection moved to the new medium");
+                        for command in held {
+                            if let Command::Frame { frame, written } = command
+                                && !write_command(&mut writer, &frame, written).await
+                            {
+                                return;
+                            }
+                        }
+                    }
+                    Command::Close { closed } => {
+                        if let Err(err) = writer.write_frame(&frames::disconnection(false)).await {
+                            tracing::debug!("writing DISCONNECTION: {err}");
+                        }
+                        writer.shutdown().await;
+                        let _ = closed.send(());
+                        return;
                     }
                 }
-                Some(Command::Close { closed }) => {
-                    if let Err(err) = writer.write_frame(&frames::disconnection(false)).await {
-                        tracing::debug!("writing DISCONNECTION: {err}");
-                    }
-                    writer.shutdown().await;
-                    let _ = closed.send(());
-                    return;
-                }
-                None => break,
-            },
-            _ = keep_alive.tick() => {
+            }
+            // No keep-alives while the channels change hands.
+            _ = keep_alive.tick(), if switching.is_none() => {
                 seq = seq.wrapping_add(1);
                 if let Err(err) = writer.write_frame(&frames::keep_alive(false, seq)).await {
                     tracing::debug!("writing KEEP_ALIVE: {err}");
@@ -275,15 +391,133 @@ async fn write_loop(mut writer: FrameWriter, mut commands: mpsc::Receiver<Comman
     writer.shutdown().await;
 }
 
-async fn read_loop(
-    mut reader: FrameReader,
+/// Write one queued frame and report it; `false` when the socket failed.
+async fn write_command(
+    writer: &mut FrameWriter,
+    frame: &OfflineFrame,
+    written: Option<oneshot::Sender<Result<(), ConnectionError>>>,
+) -> bool {
+    let result = writer.write_frame(frame).await;
+    let failed = result.is_err();
+    match written {
+        Some(written) => {
+            let _ = written.send(result);
+        }
+        None => {
+            if let Err(err) = result {
+                tracing::debug!("writing a control frame: {err}");
+            }
+        }
+    }
+    !failed
+}
+
+/// The reader's side of a bandwidth upgrade.
+#[derive(Default)]
+struct Upgrade {
+    /// The offer being joined, to name in `UPGRADE_FAILURE`.
+    path: Option<UpgradePathInfo>,
+    /// The joined channel, read once the old one is done.
+    next: Option<BoxedReader>,
+    /// The peer's `LAST_WRITE_TO_PRIOR_CHANNEL` came before ours.
+    peer_done_writing: bool,
+}
+
+type Joined = Result<(BoxedReader, BoxedWriter), UpgradeError>;
+
+impl Upgrade {
+    /// The join of the offered medium finished.
+    async fn joined(&mut self, result: Joined, handle: &ConnectionHandle) {
+        match result {
+            Ok((next_reader, next_writer)) => {
+                self.next = Some(next_reader);
+                handle
+                    .command(Command::BeginSwitch { next: next_writer })
+                    .await;
+                if self.peer_done_writing {
+                    handle.control(frames::safe_to_close_prior_channel()).await;
+                }
+            }
+            Err(err) => {
+                tracing::warn!("bandwidth upgrade failed: {err}");
+                if let Some(path) = self.path.take() {
+                    handle.control(frames::upgrade_failure(path)).await;
+                }
+                *self = Self::default();
+            }
+        }
+    }
+
+    /// A bandwidth-upgrade frame from the peer. `true` once the old channel
+    /// is done and the reader must move to the new one.
+    async fn negotiate(
+        &mut self,
+        negotiation: BandwidthUpgradeNegotiationFrame,
+        responder: Option<&Responder>,
+        joined: &mpsc::Sender<Joined>,
+        handle: &ConnectionHandle,
+    ) -> bool {
+        let event = negotiation
+            .event_type
+            .and_then(|event| EventType::try_from(event).ok());
+        match (event, responder) {
+            (Some(EventType::UpgradePathAvailable), Some(responder)) if self.path.is_none() => {
+                let path = negotiation.upgrade_path_info.unwrap_or_default();
+                self.path = Some(path.clone());
+                let responder = responder.clone();
+                let joined = joined.clone();
+                tokio::spawn(async move {
+                    let _ = joined.send(responder.join(&path).await).await;
+                });
+            }
+            (Some(EventType::UpgradePathAvailable), _) => {
+                // No upgrader, or one upgrade at a time: the peer stays on
+                // the current medium.
+                if let Some(path) = negotiation.upgrade_path_info {
+                    handle.queue_frame(frames::upgrade_failure(path));
+                }
+            }
+            (Some(EventType::LastWriteToPriorChannel), _) => {
+                if self.next.is_some() {
+                    handle.control(frames::safe_to_close_prior_channel()).await;
+                } else {
+                    self.peer_done_writing = true;
+                }
+            }
+            (Some(EventType::SafeToClosePriorChannel), _) if self.next.is_some() => return true,
+            (other, _) => tracing::debug!(?other, "ignoring a bandwidth upgrade frame"),
+        }
+        false
+    }
+}
+
+/// What the reader works with besides the socket.
+struct Loop {
     events: mpsc::Sender<ConnectionEvent>,
     handle: ConnectionHandle,
+    responder: Option<Responder>,
+    joined: mpsc::Receiver<Joined>,
+}
+
+async fn read_loop(
+    mut reader: FrameReader,
+    Loop {
+        events,
+        handle,
+        responder,
+        mut joined,
+    }: Loop,
 ) {
     let mut payloads = IncomingPayloads::default();
+    let mut upgrade = Upgrade::default();
+    let joined_tx = handle.joined.clone();
     let reason = loop {
         let read = tokio::select! {
             read = timeout(KEEP_ALIVE_TIMEOUT, reader.read_frame()) => read,
+            Some(result) = joined.recv() => {
+                upgrade.joined(result, &handle).await;
+                continue;
+            }
             // Nobody listens any more: drop our handle so the writer, and
             // with it the socket, can go.
             () = events.closed() => return,
@@ -309,6 +543,11 @@ async fn read_loop(
             Some(FrameType::PayloadTransfer) => {
                 v1.payload_transfer.and_then(|t| payloads.handle(t))
             }
+            // The peer closing the prior channel: carry on on the new one.
+            Some(FrameType::Disconnection) if upgrade.next.is_some() => {
+                switch_reader(&mut reader, &mut upgrade, &handle).await;
+                None
+            }
             Some(FrameType::Disconnection) => {
                 let disconnection = v1.disconnection.unwrap_or_default();
                 if disconnection.request_safe_to_disconnect.unwrap_or_default() {
@@ -317,9 +556,13 @@ async fn read_loop(
                 break DisconnectReason::Peer;
             }
             Some(FrameType::BandwidthUpgradeNegotiation) => {
-                // We only speak Wi-Fi LAN; Nearby stays on the current medium
-                // when the upgrade gets no answer.
-                tracing::debug!("ignoring a bandwidth upgrade offer");
+                let negotiation = v1.bandwidth_upgrade_negotiation.unwrap_or_default();
+                if upgrade
+                    .negotiate(negotiation, responder.as_ref(), &joined_tx, &handle)
+                    .await
+                {
+                    switch_reader(&mut reader, &mut upgrade, &handle).await;
+                }
                 None
             }
             other => {
@@ -335,4 +578,13 @@ async fn read_loop(
     };
     tracing::debug!(?reason, "connection closed");
     let _ = events.send(ConnectionEvent::Disconnected(reason)).await;
+}
+
+/// The old channel is done: read and write on the new one from here.
+async fn switch_reader(reader: &mut FrameReader, upgrade: &mut Upgrade, handle: &ConnectionHandle) {
+    if let Some(next) = upgrade.next.take() {
+        drop(reader.replace_transport(next));
+        handle.command(Command::FinishSwitch).await;
+    }
+    *upgrade = Upgrade::default();
 }

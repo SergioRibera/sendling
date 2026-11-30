@@ -1,12 +1,13 @@
 //! Builders for the offline frames this crate sends.
 
 use sendling_proto::connections::{
-    ConnectionRequestFrame, ConnectionResponseFrame, DisconnectionFrame, KeepAliveFrame,
-    OfflineFrame, OsInfo, PayloadTransferFrame, V1Frame, connection_request_frame,
+    BandwidthUpgradeNegotiationFrame, ConnectionRequestFrame, ConnectionResponseFrame,
+    DisconnectionFrame, KeepAliveFrame, MediumMetadata, MediumRole, OfflineFrame, OsInfo,
+    PayloadTransferFrame, V1Frame, bandwidth_upgrade_negotiation_frame, connection_request_frame,
     connection_response_frame, offline_frame, os_info, payload_transfer_frame, v1_frame::FrameType,
 };
 
-use crate::LocalEndpoint;
+use crate::{EndpointId, LocalEndpoint, Mediums};
 
 /// Keep-alive cadence and timeout announced in `ConnectionRequest`; the
 /// defaults of Nearby Connections.
@@ -26,13 +27,15 @@ fn offline(kind: FrameType, fill: impl FnOnce(&mut V1Frame)) -> OfflineFrame {
 }
 
 pub(crate) fn connection_request(local: &LocalEndpoint) -> OfflineFrame {
+    let (announced, medium_metadata) = mediums(local.mediums);
     offline(FrameType::ConnectionRequest, |v1| {
         v1.connection_request = Some(ConnectionRequestFrame {
             endpoint_id: Some(local.id.to_wire_string()),
             endpoint_name: Some(local.name.clone().into_bytes()),
             endpoint_info: Some(local.info.clone()),
             nonce: Some(rand::random()),
-            mediums: vec![connection_request_frame::Medium::WifiLan.into()],
+            mediums: announced,
+            medium_metadata,
             keep_alive_interval_millis: Some(KEEP_ALIVE_INTERVAL_MILLIS),
             keep_alive_timeout_millis: Some(KEEP_ALIVE_TIMEOUT_MILLIS),
             ..ConnectionRequestFrame::default()
@@ -127,4 +130,107 @@ const fn local_os() -> os_info::OsType {
     } else {
         os_info::OsType::Linux
     }
+}
+
+/// What `ConnectionRequest` announces about the mediums this side can
+/// move a connection to.
+pub(crate) fn mediums(mediums: Mediums) -> (Vec<i32>, Option<MediumMetadata>) {
+    use connection_request_frame::Medium;
+    let mut list = Vec::new();
+    if mediums.wifi_lan {
+        list.push(Medium::WifiLan.into());
+    }
+    if mediums.wifi_hotspot_client {
+        list.push(Medium::WifiHotspot.into());
+    }
+    if mediums.bluetooth {
+        list.push(Medium::Bluetooth.into());
+    }
+    let metadata = mediums.wifi_hotspot_client.then(|| MediumMetadata {
+        supports_5_ghz: Some(mediums.supports_5_ghz),
+        ap_frequency: Some(-1),
+        medium_role: Some(MediumRole {
+            support_wifi_hotspot_client: Some(true),
+            ..MediumRole::default()
+        }),
+        ..MediumMetadata::default()
+    });
+    (list, metadata)
+}
+
+fn bandwidth_upgrade(
+    event: bandwidth_upgrade_negotiation_frame::EventType,
+    fill: impl FnOnce(&mut BandwidthUpgradeNegotiationFrame),
+) -> OfflineFrame {
+    offline(FrameType::BandwidthUpgradeNegotiation, |v1| {
+        let mut frame = BandwidthUpgradeNegotiationFrame {
+            event_type: Some(event.into()),
+            ..BandwidthUpgradeNegotiationFrame::default()
+        };
+        fill(&mut frame);
+        v1.bandwidth_upgrade_negotiation = Some(frame);
+    })
+}
+
+/// First frame on the new channel, in clear: who is joining. Encryption
+/// stays on (`supports_disabling_encryption` false).
+pub(crate) fn client_introduction(local: EndpointId) -> OfflineFrame {
+    use bandwidth_upgrade_negotiation_frame::{ClientIntroduction, EventType};
+    bandwidth_upgrade(EventType::ClientIntroduction, |frame| {
+        frame.client_introduction = Some(ClientIntroduction {
+            endpoint_id: Some(local.to_wire_string()),
+            supports_disabling_encryption: Some(false),
+            last_endpoint_id: None,
+        });
+    })
+}
+
+pub(crate) fn last_write_to_prior_channel() -> OfflineFrame {
+    bandwidth_upgrade(
+        bandwidth_upgrade_negotiation_frame::EventType::LastWriteToPriorChannel,
+        |_| {},
+    )
+}
+
+pub(crate) fn safe_to_close_prior_channel() -> OfflineFrame {
+    use bandwidth_upgrade_negotiation_frame::{EventType, SafeToClosePriorChannel};
+    bandwidth_upgrade(EventType::SafeToClosePriorChannel, |frame| {
+        frame.safe_to_close_prior_channel = Some(SafeToClosePriorChannel::default());
+    })
+}
+
+/// The offer `path` could not be taken; the initiator tries another.
+pub(crate) fn upgrade_failure(
+    path: bandwidth_upgrade_negotiation_frame::UpgradePathInfo,
+) -> OfflineFrame {
+    bandwidth_upgrade(
+        bandwidth_upgrade_negotiation_frame::EventType::UpgradeFailure,
+        |frame| frame.upgrade_path_info = Some(path),
+    )
+}
+
+/// Offer Wi-Fi LAN: dial `address:port`. Encryption stays on.
+pub(crate) fn wifi_lan_upgrade(address: std::net::Ipv4Addr, port: u16) -> OfflineFrame {
+    use bandwidth_upgrade_negotiation_frame::upgrade_path_info::{Medium, WifiLanSocket};
+    use bandwidth_upgrade_negotiation_frame::{EventType, UpgradePathInfo};
+    bandwidth_upgrade(EventType::UpgradePathAvailable, |frame| {
+        frame.upgrade_path_info = Some(UpgradePathInfo {
+            medium: Some(Medium::WifiLan.into()),
+            wifi_lan_socket: Some(WifiLanSocket {
+                ip_address: Some(address.octets().to_vec()),
+                wifi_port: Some(i32::from(port)),
+                address_candidates: Vec::new(),
+            }),
+            supports_disabling_encryption: Some(false),
+            supports_client_introduction_ack: Some(true),
+            ..UpgradePathInfo::default()
+        });
+    })
+}
+
+pub(crate) fn client_introduction_ack() -> OfflineFrame {
+    use bandwidth_upgrade_negotiation_frame::{ClientIntroductionAck, EventType};
+    bandwidth_upgrade(EventType::ClientIntroductionAck, |frame| {
+        frame.client_introduction_ack = Some(ClientIntroductionAck::default());
+    })
 }

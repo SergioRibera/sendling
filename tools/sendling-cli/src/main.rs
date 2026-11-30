@@ -22,7 +22,7 @@ use std::time::Duration;
 use clap::{Parser, Subcommand};
 use sendling_connections::mdns::{Advertiser, Discovery, DiscoveryEvent, MdnsError};
 use sendling_connections::{
-    ConnectionError, EndpointId, LanListener, LocalEndpoint, ServiceId, ServiceInfoError,
+    ConnectionError, EndpointId, LanListener, LocalEndpoint, Mediums, ServiceId, ServiceInfoError,
     WifiLanServiceInfo, accept, connect,
 };
 use sendling_share::{
@@ -181,6 +181,7 @@ fn local_endpoint(name: &str) -> Result<LocalEndpoint, CliError> {
         id: EndpointId::random(),
         name: name.to_owned(),
         info: Advertisement::visible(name, DeviceType::Laptop)?.to_endpoint_info(),
+        mediums: Mediums::WIFI_LAN,
     })
 }
 

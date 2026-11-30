@@ -44,6 +44,16 @@ impl FrameReader {
         self.opener = Some(opener);
     }
 
+    /// Read from `inner` from now on, with the same decryption state (a
+    /// bandwidth upgrade keeps the keys and sequence numbers).
+    pub(crate) fn replace_transport(&mut self, inner: BoxedReader) -> BoxedReader {
+        std::mem::replace(&mut self.inner, inner)
+    }
+
+    pub(crate) fn into_inner(self) -> BoxedReader {
+        self.inner
+    }
+
     pub(crate) async fn read_raw(&mut self) -> Result<Vec<u8>, ConnectionError> {
         let len = self
             .inner
@@ -112,6 +122,24 @@ impl FrameWriter {
 
     pub(crate) const fn enable_encryption(&mut self, sealer: D2dSealer) {
         self.sealer = Some(sealer);
+    }
+
+    /// Write to `inner` from now on, with the same encryption state.
+    pub(crate) fn replace_transport(&mut self, inner: BoxedWriter) -> BoxedWriter {
+        std::mem::replace(&mut self.inner, inner)
+    }
+
+    pub(crate) fn into_inner(self) -> BoxedWriter {
+        self.inner
+    }
+
+    /// Write `frame` unencrypted even on an encrypted channel: the closing
+    /// DISCONNECTION of a channel being replaced goes out in clear.
+    pub(crate) async fn write_plain_frame(
+        &mut self,
+        frame: &OfflineFrame,
+    ) -> Result<(), ConnectionError> {
+        self.write_raw(&frame.encode_to_vec()).await
     }
 
     pub(crate) async fn write_raw(&mut self, data: &[u8]) -> Result<(), ConnectionError> {
