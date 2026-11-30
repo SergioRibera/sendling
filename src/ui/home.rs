@@ -254,6 +254,11 @@ impl Component for RecentRow {
                     format::ago(entry.at)
                 ),
             ),
+            // A Wi-Fi network alone has no size worth showing.
+            RecentKind::Sent if entry.size == 0 => (
+                Glyph::upload(),
+                format!("Sent to {} · {}", entry.peer, format::ago(entry.at)),
+            ),
             RecentKind::Sent => (
                 Glyph::upload(),
                 format!(

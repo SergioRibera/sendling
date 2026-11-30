@@ -690,7 +690,14 @@ fn sent_entry(outgoing: &Outgoing) -> RecentEntry {
         .draft
         .sendable()
         .map(|item| item.name.clone())
-        .chain(outgoing.draft.texts.iter().cloned());
+        .chain(outgoing.draft.texts.iter().cloned())
+        .chain(
+            outgoing
+                .draft
+                .wifi
+                .iter()
+                .map(|network| network.ssid.clone()),
+        );
     let first = names.next().unwrap_or_default();
     let more = names.count();
     RecentEntry {
@@ -770,5 +777,40 @@ pub(crate) const fn device_label(kind: DeviceType) -> &'static str {
         DeviceType::Foldable => "Foldable",
         DeviceType::Xr => "Headset",
         DeviceType::Unknown => "Device",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::service::Device;
+    use sendling_share::WifiSecurity;
+
+    #[test]
+    fn a_sent_wifi_network_is_named_in_recent() {
+        let outgoing = Outgoing {
+            id: crate::service::Service::new_transfer_id(),
+            device: Device {
+                id: "ABCD".to_owned(),
+                name: "Phone".to_owned(),
+                kind: DeviceType::Phone,
+                addresses: Vec::new(),
+            },
+            draft: Draft {
+                wifi: Some(WifiNetwork {
+                    ssid: "Casa 5G".to_owned(),
+                    security: WifiSecurity::WpaPsk,
+                    password: "secret".to_owned(),
+                    hidden: false,
+                }),
+                ..Draft::default()
+            },
+            phase: Phase::Asking,
+            started: Instant::now(),
+            last_fraction: 0.0,
+        };
+        let entry = sent_entry(&outgoing);
+        assert_eq!(entry.title, "Casa 5G");
+        assert_eq!(entry.size, 0);
     }
 }
