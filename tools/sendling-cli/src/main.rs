@@ -260,6 +260,9 @@ async fn handle_incoming(
     for text in &offer.texts {
         println!("  text {:?}", text.title);
     }
+    for network in &offer.wifi {
+        println!("  Wi-Fi {:?} ({:?})", network.ssid, network.security);
+    }
     if offer.unsupported > 0 {
         println!(
             "  + {} item(s) this build cannot receive",
@@ -319,6 +322,16 @@ async fn handle_incoming(
     }
     for text in received.texts {
         println!("Text: {text}");
+    }
+    // Printed: the user asked for this network on their own terminal.
+    for network in received.wifi {
+        println!(
+            "Wi-Fi {:?} ({:?}{}), password: {}",
+            network.ssid,
+            network.security,
+            if network.hidden { ", hidden" } else { "" },
+            network.password
+        );
     }
     Ok(())
 }
