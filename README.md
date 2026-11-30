@@ -97,9 +97,20 @@ set the phone to "Everyone" (or open its share sheet) to share with it.
 
 ¹ macOS does not let apps advertise Bluetooth service data.
 
+## Download
+
+Every release on the [releases page](https://github.com/SergioRibera/sendling/releases/latest) has:
+
+- **Linux** (x86_64, aarch64): AppImage, `.deb`, `.rpm` or `.tar.gz`.
+- **macOS** (Apple silicon): `.dmg` or the zipped `.app`.
+- **Windows** (x86_64): `-setup.exe` installer, `.msi`, or `-portable.exe` / `.zip` to run without installing.
+- **Nix**: `nix run github:SergioRibera/sendling#sendling` (binary cache `cache.sergioribera.rs/main`).
+
+Check a download against `SHA256SUMS` (`sha256sum -c SHA256SUMS --ignore-missing`); `SHA256SUMS.asc` is its GPG signature when the release is signed.
+
 ## Try it
 
-Sendling is not packaged yet. Run the desktop app:
+Run the desktop app from source:
 
 ```sh
 nix run .#sendling
