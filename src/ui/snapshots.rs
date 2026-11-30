@@ -128,6 +128,16 @@ fn recent() -> Vec<RecentEntry> {
     vec![
         RecentEntry {
             id: Service::new_transfer_id(),
+            title: "Casa 5G".to_owned(),
+            peer: "POCO X6".to_owned(),
+            size: 0,
+            kind: RecentKind::WifiSent {
+                ssid: "Casa 5G".to_owned(),
+            },
+            at: ago(1),
+        },
+        RecentEntry {
+            id: Service::new_transfer_id(),
             title: "IMG_2041.jpg and 4 more".to_owned(),
             peer: "Tablet de Sergio".to_owned(),
             size: 24_300_000,

@@ -53,6 +53,7 @@ enum StoredKind {
     Sent,
     Text(String),
     Wifi { ssid: String },
+    WifiSent { ssid: String },
 }
 
 impl Record for StoredRecent {
@@ -214,6 +215,7 @@ impl From<&RecentEntry> for StoredEntry {
             RecentKind::Sent => StoredKind::Sent,
             RecentKind::Text(text) => StoredKind::Text(text.clone()),
             RecentKind::Wifi { ssid } => StoredKind::Wifi { ssid: ssid.clone() },
+            RecentKind::WifiSent { ssid } => StoredKind::WifiSent { ssid: ssid.clone() },
         };
         Self {
             title: entry.title.clone(),
@@ -234,6 +236,7 @@ impl From<StoredEntry> for RecentEntry {
             StoredKind::Sent => RecentKind::Sent,
             StoredKind::Text(text) => RecentKind::Text(text),
             StoredKind::Wifi { ssid } => RecentKind::Wifi { ssid },
+            StoredKind::WifiSent { ssid } => RecentKind::WifiSent { ssid },
         };
         Self {
             id: crate::service::Service::new_transfer_id(),

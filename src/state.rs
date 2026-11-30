@@ -162,8 +162,12 @@ pub(crate) enum RecentKind {
     },
     Sent,
     Text(String),
-    /// A Wi-Fi network; its password is never kept.
+    /// A Wi-Fi network received; its password is never kept.
     Wifi {
+        ssid: String,
+    },
+    /// A Wi-Fi network sent.
+    WifiSent {
         ssid: String,
     },
 }
@@ -613,8 +617,9 @@ impl AppState {
                 outgoing.last_fraction = progress.fraction();
             }
             if done == Some(Outcome::Delivered) {
-                let entry = sent_entry(outgoing);
-                self.push_recent(entry);
+                for entry in sent_entries(outgoing) {
+                    self.push_recent(entry);
+                }
                 return ChannelSelection::Select(Channel::OutgoingDone);
             }
             return ChannelSelection::Select(Channel::Outgoing);
@@ -685,29 +690,37 @@ fn advance(phase: &mut Phase, started: Instant, update: TransferUpdate) -> Optio
     }
 }
 
-fn sent_entry(outgoing: &Outgoing) -> RecentEntry {
-    let mut names = outgoing
-        .draft
+/// What Recent keeps of a delivered share: one entry for the files and
+/// texts, one per Wi-Fi network (by name; the password is never kept).
+fn sent_entries(outgoing: &Outgoing) -> Vec<RecentEntry> {
+    let draft = &outgoing.draft;
+    let peer = outgoing.device.name.clone();
+    let mut names = draft
         .sendable()
         .map(|item| item.name.clone())
-        .chain(outgoing.draft.texts.iter().cloned())
-        .chain(
-            outgoing
-                .draft
-                .wifi
-                .iter()
-                .map(|network| network.ssid.clone()),
-        );
-    let first = names.next().unwrap_or_default();
-    let more = names.count();
-    RecentEntry {
-        id: outgoing.id,
-        title: and_more(&first, more),
-        peer: outgoing.device.name.clone(),
-        size: outgoing.draft.total(),
-        kind: RecentKind::Sent,
-        at: SystemTime::now(),
+        .chain(draft.texts.iter().cloned());
+    let mut entries = Vec::new();
+    if let Some(first) = names.next() {
+        entries.push(RecentEntry {
+            id: outgoing.id,
+            title: and_more(&first, names.count()),
+            peer: peer.clone(),
+            size: draft.total(),
+            kind: RecentKind::Sent,
+            at: SystemTime::now(),
+        });
     }
+    entries.extend(draft.wifi.iter().map(|network| RecentEntry {
+        id: outgoing.id,
+        title: network.ssid.clone(),
+        peer: peer.clone(),
+        size: 0,
+        kind: RecentKind::WifiSent {
+            ssid: network.ssid.clone(),
+        },
+        at: SystemTime::now(),
+    }));
+    entries
 }
 
 fn received_entries(
@@ -809,8 +822,13 @@ mod tests {
             started: Instant::now(),
             last_fraction: 0.0,
         };
-        let entry = sent_entry(&outgoing);
+        let [entry] = sent_entries(&outgoing).try_into().expect("one entry");
         assert_eq!(entry.title, "Casa 5G");
-        assert_eq!(entry.size, 0);
+        assert_eq!(
+            entry.kind,
+            RecentKind::WifiSent {
+                ssid: "Casa 5G".to_owned()
+            }
+        );
     }
 }
