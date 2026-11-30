@@ -41,6 +41,7 @@ glyphs!(
     pencil,
     wifi,
     wifi_off,
+    ethernet_port,
     bluetooth,
     bluetooth_off,
     sliders_horizontal,

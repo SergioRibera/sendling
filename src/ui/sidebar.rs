@@ -382,11 +382,17 @@ impl Component for Connection {
         let status = use_radio::<AppState, Channel>(Channel::Status);
         let state = status.read();
         let link_kind = state.link.as_ref().map(|state| state.link);
-        let link_name = match link_kind {
-            Some(LinkKind::Wifi) => "Wi-Fi",
-            Some(LinkKind::Ethernet) => "Ethernet",
-            Some(LinkKind::Vpn) => "VPN",
-            _ => "Local network",
+        let link_name = match (link_kind, &state.wifi_ssid) {
+            (Some(LinkKind::Wifi), Some(ssid)) => format!("Wi-Fi · {ssid}"),
+            (Some(LinkKind::Wifi), None) => "Wi-Fi".to_owned(),
+            (Some(LinkKind::Ethernet), _) => "Ethernet".to_owned(),
+            (Some(LinkKind::Vpn), _) => "VPN".to_owned(),
+            _ => "Local network".to_owned(),
+        };
+        let link_glyph = if link_kind == Some(LinkKind::Ethernet) {
+            Glyph::ethernet_port()
+        } else {
+            Glyph::wifi()
         };
         let (wifi_glyph, wifi, wifi_tone) = match (&state.network, link_kind) {
             (NetworkStatus::Error(err), _) => (Glyph::wifi_off(), err.clone(), palette.danger),
@@ -396,9 +402,9 @@ impl Component for Connection {
                 palette.danger,
             ),
             (NetworkStatus::Starting, _) => (Glyph::wifi(), "Starting…".to_owned(), palette.muted),
-            (NetworkStatus::Listening(_), _) => (Glyph::wifi(), link_name.to_owned(), palette.text),
+            (NetworkStatus::Listening(_), _) => (link_glyph, link_name, palette.text),
             (NetworkStatus::Hidden, _) => {
-                (Glyph::wifi(), format!("{link_name} · hidden"), palette.text)
+                (link_glyph, format!("{link_name} · hidden"), palette.text)
             }
         };
         let (bt_glyph, bluetooth, bt_tone) = match &state.bluetooth {
