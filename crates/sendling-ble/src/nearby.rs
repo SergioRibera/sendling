@@ -73,6 +73,10 @@ pub struct NearbyAdvertisement {
     pub endpoint_id: [u8; 4],
     /// Opaque here; Quick Share puts its advertisement in it.
     pub endpoint_info: Vec<u8>,
+    /// Bluetooth Classic address, in display order (`AA:BB:…` is
+    /// `[0xAA, 0xBB, …]`): a peer connects over RFCOMM with it, no inquiry.
+    /// Regular form only; `None` when absent or all zeros.
+    pub bluetooth_mac: Option<[u8; MAC_LEN]>,
     pub device_token: [u8; 2],
 }
 
@@ -86,6 +90,7 @@ impl NearbyAdvertisement {
             service_id_hash: None,
             endpoint_id,
             endpoint_info: endpoint_info[..endpoint_info.len().min(MAX_FAST_INFO)].to_vec(),
+            bluetooth_mac: None,
             device_token: random_token(),
         }
     }
@@ -112,8 +117,17 @@ impl NearbyAdvertisement {
             service_id_hash: Some(service_id_hash),
             endpoint_id,
             endpoint_info,
+            bluetooth_mac: None,
             device_token: random_token(),
         })
+    }
+
+    /// Announce the Bluetooth Classic address, so peers can connect over
+    /// RFCOMM. Only the regular form carries it.
+    #[must_use]
+    pub const fn with_bluetooth_mac(mut self, mac: [u8; MAC_LEN]) -> Self {
+        self.bluetooth_mac = Some(mac);
+        self
     }
 
     /// The service data for `0xFEF3`.
@@ -130,7 +144,7 @@ impl NearbyAdvertisement {
         data.push(info_len);
         data.extend_from_slice(&self.endpoint_info[..usize::from(info_len)]);
         if !fast {
-            data.extend_from_slice(&[0; MAC_LEN]); // no Bluetooth classic
+            data.extend_from_slice(&self.bluetooth_mac.unwrap_or_default());
             data.push(0); // no UWB address
             data.push(0); // not WebRTC connectable
         }
@@ -200,14 +214,21 @@ impl NearbyAdvertisement {
             return Err(NearbyAdvertisementError::InfoTooLong { len: info_len, max });
         }
         let endpoint_info = inner.take(info_len)?.to_vec();
-        // MAC, UWB and flags follow in the regular form; nothing here
-        // needs them.
+        // UWB and flags follow the MAC; nothing here needs them.
+        let bluetooth_mac = match form {
+            Form::Fast => None,
+            Form::Regular => inner
+                .array::<MAC_LEN>()
+                .ok()
+                .filter(|mac| *mac != [0; MAC_LEN]),
+        };
         Ok(Self {
             form,
             pcp: version_and_pcp & 0b1_1111,
             service_id_hash,
             endpoint_id,
             endpoint_info,
+            bluetooth_mac,
             device_token,
         })
     }
@@ -290,6 +311,23 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_bluetooth_mac_round_trips_in_the_regular_form() {
+        let mac = [0xAA, 0xBB, 0xCC, 0x11, 0x22, 0x33];
+        let ad = NearbyAdvertisement::regular([0xfc, 0x9f, 0x5e], *b"A545", vec![7; 20])
+            .unwrap()
+            .with_bluetooth_mac(mac);
+        let parsed = NearbyAdvertisement::parse(&ad.to_service_data()).unwrap();
+        assert_eq!(parsed.bluetooth_mac, Some(mac));
+        let without =
+            NearbyAdvertisement::regular([0xfc, 0x9f, 0x5e], *b"A545", vec![7; 20]).unwrap();
+        assert_eq!(
+            NearbyAdvertisement::parse(&without.to_service_data())
+                .unwrap()
+                .bluetooth_mac,
+            None
+        );
+    }
     #[test]
     fn fast_cuts_long_info() {
         let ad = NearbyAdvertisement::fast(*b"ABCD", &[7; 40]);

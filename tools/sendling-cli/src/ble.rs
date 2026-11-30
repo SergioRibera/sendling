@@ -127,7 +127,7 @@ fn print_sighting(sighting: &Sighting) {
         Heard::Endpoint(endpoint) => {
             let ad = Advertisement::parse(&endpoint.endpoint_info).ok();
             println!(
-                "{:<20} {:>5} dBm  endpoint {}  {:?} form  {:<24} {:?}",
+                "{:<20} {:>5} dBm  endpoint {}  {:?} form  {:<24} {:?}{}",
                 sighting.address,
                 rssi(sighting),
                 String::from_utf8_lossy(&endpoint.endpoint_id),
@@ -136,6 +136,9 @@ fn print_sighting(sighting: &Sighting) {
                     .and_then(|a| a.name.clone())
                     .unwrap_or_else(|| "(hidden)".into()),
                 ad.map(|a| a.device_type),
+                endpoint.bluetooth_mac.map_or_else(String::new, |mac| {
+                    format!("  Bluetooth {}", mac.map(|b| format!("{b:02X}")).join(":"))
+                }),
             );
         }
         Heard::Header(header) => println!(
