@@ -23,9 +23,9 @@ so an Android phone sees your computer in its share sheet and your computer
 can send to the phone, with the same 4-digit PIN on both screens. It is
 written in Rust and checked against real devices.
 
-> **Status: alpha.** The protocol works end to end against Android, from
-> the desktop app and from a development CLI. Notifications and launch at
-> login are next. Expect rough edges.
+> **Status: alpha.** The protocol works end to end against Android and
+> Quick Share for Windows, from the desktop app and from a development
+> CLI. Notifications are next. Expect rough edges.
 
 <table>
   <tr>
@@ -56,6 +56,7 @@ tablet:
 | Cancel from either side, partial files removed | ✅ | ✅ |
 | Declines for "not enough space" | ✅ (loopback test) | ✅ |
 | Same PIN on both screens | ✅ | ✅ |
+| Wi-Fi networks (name and password) | not tested on a phone yet | — |
 
 - **Discovery** over the local network (mDNS) and over **Bluetooth LE**:
   Sendling announces itself the way Quick Share does, hears
@@ -65,15 +66,25 @@ tablet:
   HMAC-SHA256 for every frame.
 - Typical speed on 5 GHz Wi-Fi: 50–65 MiB/s to a tablet, 20–35 MiB/s from it.
 
+Quick Share for Windows can send to Sendling (tested; the other way is
+not tested yet). Sendling sees it over mDNS and recognises its Bluetooth
+announcement.
+
+The desktop app lives in the tray (it keeps receiving with the window
+closed), can open at login straight to the tray, and only ever keeps the
+name of a received Wi-Fi network: the password is shown once, to copy.
+
 Not yet: contacts / "your devices" visibility (needs a Google account),
 transfers without a shared network (Wi-Fi Direct, hotspot, Bluetooth
-classic), receiving Wi-Fi credentials.
+classic), notifications.
 
 ## Platforms
 
 | | Linux | Windows | macOS |
 |---|---|---|---|
 | Transfers (Wi-Fi LAN) | ✅ tested | builds, untested | builds, untested |
+| Desktop app tray | ✅ tested | builds, untested | builds, untested |
+| Open at login | builds, untested | builds, untested | builds, untested |
 | BLE discovery | ✅ tested (BlueZ) | builds (WinRT), untested | builds (CoreBluetooth), untested |
 | Waking phones over BLE | ✅ tested | builds, untested | not possible¹ |
 
