@@ -82,6 +82,10 @@ repository.workspace       = true
 description                = "Cross-platform Quick Share compatible file sharing"
 publish                    = false
 
+[package.metadata.release]
+# nix/Cargo.nix follows the released version (see release.toml).
+pre-release-hook = ["scripts/pre-release.sh"]
+
 [lib]
 # cdylib: Android `.so`; staticlib: iOS `.a`; rlib: the desktop binary.
 crate-type = ["cdylib", "staticlib", "rlib"]

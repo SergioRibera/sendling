@@ -198,6 +198,9 @@
             pkgs.pkg-config
             pkgs.dbus
             pkgs.crate2nix
+            # Releases: version bump and tag (release.toml), notes (cliff.toml).
+            pkgs.cargo-release
+            pkgs.git-cliff
             # Inspect what Sendling and other devices advertise.
             pkgs.avahi
             pkgs.android-tools
