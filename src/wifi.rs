@@ -1,7 +1,7 @@
 //! The computer's own Wi-Fi: the network it is on (with its password, to
 //! share it) and joining a network someone shared.
 //!
-//! - Linux: `NetworkManager` through `nmcli`.
+//! - Linux: `NetworkManager` over D-Bus.
 //! - Windows: the Native Wifi API (`wlanapi.dll`), not `netsh`, whose
 //!   output is translated.
 //! - macOS: `networksetup`, `ipconfig` and the keychain (`security`), which
@@ -62,6 +62,16 @@ pub(crate) async fn current() -> Result<WifiNetwork, WifiError> {
     blocking(platform::current).await
 }
 
+/// Wakes when the computer's Wi-Fi may have changed. `None` where the
+/// system has no such signal: callers poll instead.
+#[allow(
+    clippy::missing_const_for_fn,
+    reason = "const only where the backend has no watcher"
+)]
+pub(crate) fn watch() -> Option<tokio::sync::mpsc::UnboundedReceiver<()>> {
+    platform::watch()
+}
+
 /// Join `network`, saving it for next time.
 ///
 /// # Errors
@@ -82,7 +92,7 @@ async fn blocking<T: Send + 'static>(
 }
 
 /// Run `tool` and return its standard output.
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 fn run(tool: &'static str, args: &[&str]) -> Result<String, WifiError> {
     let output = std::process::Command::new(tool)
         .args(args)

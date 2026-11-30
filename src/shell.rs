@@ -131,8 +131,6 @@ impl Controller {
             loop {
                 tokio::time::sleep(crate::state::VISIBILITY_TICK).await;
                 self.tick_visibility();
-                // A Wi-Fi switch behind a wired default route changes no link.
-                self.refresh_wifi().await;
             }
         };
         let pump = async {
@@ -150,8 +148,27 @@ impl Controller {
             self.follow_launches(),
             self.follow_drops(),
             self.follow_tray(),
+            self.follow_wifi(),
             self.sync_open_at_login()
         );
+    }
+
+    /// The Wi-Fi network the computer is on: on every change where the
+    /// system signals one (`NetworkManager`), else on a timer. A Wi-Fi
+    /// switch behind a wired default route changes no link.
+    #[expect(clippy::future_not_send, reason = "joined into the startup task")]
+    async fn follow_wifi(&self) {
+        self.refresh_wifi().await;
+        if let Some(mut changes) = crate::wifi::watch() {
+            while changes.recv().await.is_some() {
+                self.refresh_wifi().await;
+            }
+        } else {
+            loop {
+                tokio::time::sleep(crate::state::VISIBILITY_TICK).await;
+                self.refresh_wifi().await;
+            }
+        }
     }
 
     /// The tray icon, for the life of the app. Its visibility radios

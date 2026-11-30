@@ -282,6 +282,11 @@ fn unescape(text: &str) -> String {
         .replace("&amp;", "&")
 }
 
+/// No change notifications here: the app polls.
+pub(super) const fn watch() -> Option<tokio::sync::mpsc::UnboundedReceiver<()>> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

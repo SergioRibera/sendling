@@ -18154,6 +18154,13 @@ rec {
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_Foundation" "Win32_NetworkManagement_Ndis" "Win32_NetworkManagement_WiFi" ];
           }
+          {
+            name = "zbus";
+            packageId = "zbus 5.19.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "blocking-api" "async-io" ];
+          }
         ];
         buildDependencies = [
           {

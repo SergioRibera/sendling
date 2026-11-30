@@ -88,6 +88,11 @@ fn ssid_in(summary: &str) -> Option<String> {
         .filter(|ssid| !ssid.is_empty() && ssid != "<redacted>")
 }
 
+/// No change notifications here: the app polls.
+pub(super) const fn watch() -> Option<tokio::sync::mpsc::UnboundedReceiver<()>> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

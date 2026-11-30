@@ -17,3 +17,8 @@ pub(super) const fn current() -> Result<WifiNetwork, WifiError> {
 pub(super) const fn connect(_network: &WifiNetwork) -> Result<(), WifiError> {
     Err(WifiError::Unsupported)
 }
+
+/// No change notifications here: the app polls.
+pub(super) const fn watch() -> Option<tokio::sync::mpsc::UnboundedReceiver<()>> {
+    None
+}

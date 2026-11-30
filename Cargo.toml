@@ -150,6 +150,9 @@ rfd = { version = "0.17", default-features = false }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
+# NetworkManager over D-Bus (src/wifi/linux.rs). Same version and features
+# as istmo-tray and istmo-plugins, so it is one crate in the build.
+zbus = { version = "5.19", default-features = false, features = ["blocking-api", "async-io"] }
 
 [build-dependencies]
 # `istmo_build::emit()` reads `istmo.toml`, collects every plugin's
