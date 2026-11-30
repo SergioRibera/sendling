@@ -138,6 +138,17 @@ fn print_sighting(sighting: &Sighting) {
                 ad.map(|a| a.device_type),
             );
         }
+        Heard::Header(header) => println!(
+            "{:<20} {:>5} dBm  GATT advertisement  hash {}  {}",
+            sighting.address,
+            rssi(sighting),
+            hex(&header.advertisement_hash),
+            if header.may_offer(ServiceId::NEARBY_SHARING.as_str()) {
+                "Quick Share"
+            } else {
+                "other services"
+            },
+        ),
     }
 }
 
@@ -165,6 +176,7 @@ impl Seen {
         let key = match &sighting.heard {
             Heard::FastInit(beacon) => [&[beacon.salt][..], &beacon.secret_id_hash].concat(),
             Heard::Endpoint(endpoint) => endpoint.endpoint_id.to_vec(),
+            Heard::Header(header) => header.advertisement_hash.to_vec(),
         };
         let now = Instant::now();
         self.0

@@ -15,6 +15,7 @@
 //! Everything needs a tokio runtime and stops when dropped.
 
 mod fast_init;
+mod header;
 mod nearby;
 
 #[cfg(target_os = "linux")]
@@ -33,6 +34,7 @@ mod platform;
 pub use fast_init::{
     FastInit, FastInitError, FastInitType, MODEL_ID, SERVICE_UUID, SERVICE_UUID16,
 };
+pub use header::AdvertisementHeader;
 pub use nearby::{
     Form, NEARBY_SERVICE_UUID, NEARBY_SERVICE_UUID16, NearbyAdvertisement, NearbyAdvertisementError,
 };
@@ -83,6 +85,9 @@ impl BleError {
 pub enum Heard {
     FastInit(FastInit),
     Endpoint(NearbyAdvertisement),
+    /// A device that serves its advertisement over GATT: no endpoint
+    /// here, only the services it offers.
+    Header(AdvertisementHeader),
 }
 
 /// One advertisement heard nearby.
@@ -172,9 +177,16 @@ impl Reporter {
                 .map(Heard::FastInit)
                 .map_err(|e| e.to_string())
         } else if uuid == NEARBY_SERVICE_UUID {
-            NearbyAdvertisement::parse(data)
-                .map(Heard::Endpoint)
-                .map_err(|e| e.to_string())
+            match NearbyAdvertisement::parse(data) {
+                Ok(endpoint) => Ok(Heard::Endpoint(endpoint)),
+                // Same medium version, another layout: the GATT header.
+                Err(err @ NearbyAdvertisementError::UnsupportedMedium { medium: 2, .. }) => {
+                    AdvertisementHeader::parse(data)
+                        .map(Heard::Header)
+                        .map_err(|_| err.to_string())
+                }
+                Err(err) => Err(err.to_string()),
+            }
         } else {
             return;
         };
@@ -186,7 +198,14 @@ impl Reporter {
                     heard,
                 });
             }
-            Err(err) => tracing::debug!(%address, %uuid, "ignoring service data: {err}"),
+            Err(err) => {
+                let bytes = data.iter().fold(String::new(), |mut out, byte| {
+                    use std::fmt::Write as _;
+                    let _ = write!(out, "{byte:02x}");
+                    out
+                });
+                tracing::debug!(%address, %uuid, %bytes, "ignoring service data: {err}");
+            }
         }
     }
 
