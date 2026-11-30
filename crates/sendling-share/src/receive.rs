@@ -10,8 +10,8 @@ use sendling_connections::{
 };
 use sendling_proto::Message;
 use sendling_proto::sharing::{
-    ConnectionResponseFrame, Frame, IntroductionFrame, connection_response_frame,
-    v1_frame::FrameType,
+    ConnectionResponseFrame, Frame, IntroductionFrame, WifiCredentials, connection_response_frame,
+    v1_frame::FrameType, wifi_credentials_metadata::SecurityType,
 };
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
@@ -30,8 +30,9 @@ pub struct Offer {
     pub sender_device: DeviceType,
     pub files: Vec<OfferedFile>,
     pub texts: Vec<OfferedText>,
-    /// Wi-Fi credentials, apps and streams: listed by the sender, not
-    /// supported here.
+    /// Wi-Fi networks; the password comes with the payload.
+    pub wifi: Vec<OfferedWifi>,
+    /// Apps and streams: listed by the sender, not supported here.
     pub unsupported: usize,
 }
 
@@ -53,11 +54,62 @@ pub struct OfferedText {
     payload_id: PayloadId,
 }
 
+#[derive(Debug, Clone)]
+pub struct OfferedWifi {
+    pub ssid: String,
+    pub security: WifiSecurity,
+    payload_id: PayloadId,
+}
+
+/// How a Wi-Fi network is secured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WifiSecurity {
+    Open,
+    WpaPsk,
+    Wep,
+    /// WPA3 personal.
+    Sae,
+    Unknown,
+}
+
+impl From<i32> for WifiSecurity {
+    fn from(value: i32) -> Self {
+        match SecurityType::try_from(value) {
+            Ok(SecurityType::Open) => Self::Open,
+            Ok(SecurityType::WpaPsk) => Self::WpaPsk,
+            Ok(SecurityType::Wep) => Self::Wep,
+            Ok(SecurityType::Sae) => Self::Sae,
+            Ok(SecurityType::UnknownSecurityType) | Err(_) => Self::Unknown,
+        }
+    }
+}
+
+/// A Wi-Fi network received with its password.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ReceivedWifi {
+    pub ssid: String,
+    pub security: WifiSecurity,
+    pub password: String,
+    pub hidden: bool,
+}
+
+/// The password stays out of logs.
+impl std::fmt::Debug for ReceivedWifi {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReceivedWifi")
+            .field("ssid", &self.ssid)
+            .field("security", &self.security)
+            .field("hidden", &self.hidden)
+            .finish_non_exhaustive()
+    }
+}
+
 /// What an accepted share produced.
 #[derive(Debug, Default)]
 pub struct Received {
     pub files: Vec<PathBuf>,
     pub texts: Vec<String>,
+    pub wifi: Vec<ReceivedWifi>,
 }
 
 /// A share waiting for the user's decision.
@@ -124,14 +176,22 @@ impl Offer {
                 payload_id: PayloadId(text.payload_id.unwrap_or_default()),
             })
             .collect();
-        let unsupported = introduction.wifi_credentials_metadata.len()
-            + introduction.app_metadata.len()
-            + introduction.stream_metadata.len();
+        let wifi = introduction
+            .wifi_credentials_metadata
+            .into_iter()
+            .map(|network| OfferedWifi {
+                ssid: network.ssid.unwrap_or_default(),
+                security: network.security_type.unwrap_or_default().into(),
+                payload_id: PayloadId(network.payload_id.unwrap_or_default()),
+            })
+            .collect();
+        let unsupported = introduction.app_metadata.len() + introduction.stream_metadata.len();
         Self {
             sender_name: sender.as_ref().and_then(|ad| ad.name.clone()),
             sender_device: sender.map_or(DeviceType::Unknown, |ad| ad.device_type),
             files,
             texts,
+            wifi,
             unsupported,
         }
     }
@@ -139,7 +199,7 @@ impl Offer {
     /// True when nothing offered can be received here.
     #[must_use]
     pub const fn is_unsupported(&self) -> bool {
-        self.files.is_empty() && self.texts.is_empty()
+        self.files.is_empty() && self.texts.is_empty() && self.wifi.is_empty()
     }
 
     /// Bytes of every file and text offered.
@@ -161,6 +221,10 @@ enum Target {
         written: i64,
     },
     Text,
+    Wifi {
+        ssid: String,
+        security: WifiSecurity,
+    },
 }
 
 impl IncomingShare {
@@ -248,6 +312,15 @@ impl IncomingShare {
         for text in &self.offer.texts {
             targets.insert(text.payload_id, Target::Text);
         }
+        for network in &self.offer.wifi {
+            targets.insert(
+                network.payload_id,
+                Target::Wifi {
+                    ssid: network.ssid.clone(),
+                    security: network.security,
+                },
+            );
+        }
 
         self.respond(connection_response_frame::Status::Accept)
             .await?;
@@ -333,6 +406,17 @@ async fn receive_payloads(
                         .push(String::from_utf8_lossy(&data).into_owned());
                     remaining -= 1;
                     on_progress(Progress { transferred, total });
+                }
+                Some(Target::Wifi { ssid, security }) => {
+                    let credentials =
+                        WifiCredentials::decode(data.as_slice()).map_err(ShareError::Decode)?;
+                    received.wifi.push(ReceivedWifi {
+                        ssid,
+                        security,
+                        password: credentials.password.unwrap_or_default(),
+                        hidden: credentials.hidden_ssid.unwrap_or_default(),
+                    });
+                    remaining -= 1;
                 }
                 Some(other) => {
                     targets.insert(id, other);
@@ -481,6 +565,7 @@ impl std::fmt::Debug for Target {
         match self {
             Self::File { path, written, .. } => write!(f, "File({}, {written})", path.display()),
             Self::Text => f.write_str("Text"),
+            Self::Wifi { ssid, .. } => write!(f, "Wifi({ssid})"),
         }
     }
 }
@@ -492,6 +577,37 @@ mod tests {
     fn name(offered: &str) -> String {
         let last = offered.rsplit(['/', '\\']).next().unwrap_or_default();
         sanitize(last).unwrap_or_else(|| "received-file".to_owned())
+    }
+
+    #[test]
+    fn wifi_networks_are_offered_and_their_password_stays_out_of_logs() {
+        let introduction = IntroductionFrame {
+            wifi_credentials_metadata: vec![sendling_proto::sharing::WifiCredentialsMetadata {
+                ssid: Some("Home".to_owned()),
+                security_type: Some(SecurityType::Sae.into()),
+                payload_id: Some(7),
+                ..Default::default()
+            }],
+            ..IntroductionFrame::default()
+        };
+        let offer = Offer::new(None, introduction);
+        assert!(!offer.is_unsupported());
+        assert_eq!(offer.unsupported, 0);
+        let [network] = offer.wifi.as_slice() else {
+            panic!("one network expected");
+        };
+        assert_eq!(network.ssid, "Home");
+        assert_eq!(network.security, WifiSecurity::Sae);
+        assert_eq!(network.payload_id, PayloadId(7));
+        assert_eq!(WifiSecurity::from(42), WifiSecurity::Unknown);
+
+        let received = ReceivedWifi {
+            ssid: "Home".to_owned(),
+            security: WifiSecurity::Sae,
+            password: "hunter2".to_owned(),
+            hidden: false,
+        };
+        assert!(!format!("{received:?}").contains("hunter2"));
     }
 
     #[test]
