@@ -15,15 +15,19 @@ mod ble;
 mod progress;
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::pin::Pin;
+use std::sync::Arc;
 use std::time::Duration;
 
 use clap::{Parser, Subcommand};
+use sendling_ble::{BluetoothAddress, Rfcomm};
 use sendling_connections::mdns::{Advertiser, Discovery, DiscoveryEvent, MdnsError};
 use sendling_connections::{
-    ConnectionError, EndpointId, LanListener, LocalEndpoint, Mediums, ServiceId, ServiceInfoError,
-    WifiLanServiceInfo, accept, connect,
+    ConnectionError, EndpointId, LanListener, LocalEndpoint, Mediums, PendingConnection, ServiceId,
+    ServiceInfoError, UpgradeError, UpgradeOffer, Upgrader, WifiLanServiceInfo, accept, connect,
 };
 use sendling_share::{
     Advertisement, AdvertisementError, Decline, DeviceType, SendOutcome, Share, ShareError,
@@ -80,11 +84,19 @@ enum Command {
         #[arg(long)]
         no_fast_init: bool,
         /// Name (case-insensitive substring) of the device to send to.
-        #[arg(long, conflicts_with = "addr", required_unless_present = "addr")]
+        #[arg(
+            long,
+            conflicts_with_all = ["addr", "bluetooth"],
+            required_unless_present_any = ["addr", "bluetooth"]
+        )]
         to: Option<String>,
         /// Address of the device, skipping discovery.
-        #[arg(long)]
+        #[arg(long, conflicts_with = "bluetooth")]
         addr: Option<SocketAddr>,
+        /// Bluetooth address (`AA:BB:CC:DD:EE:FF`, from `ble-scan`): connect
+        /// over RFCOMM and move to a faster medium if the device offers one.
+        #[arg(long, value_parser = parse_mac)]
+        bluetooth: Option<BluetoothAddress>,
         /// A text or link to send; repeatable.
         #[arg(long = "text")]
         texts: Vec<String>,
@@ -149,6 +161,7 @@ async fn main() -> std::process::ExitCode {
             no_fast_init,
             to,
             addr,
+            bluetooth,
             texts,
             paths,
         } => {
@@ -159,7 +172,10 @@ async fn main() -> std::process::ExitCode {
             } else {
                 ble::announce_sharing().await
             };
-            send_share(&cli.name, to, addr, texts, paths).await
+            match bluetooth {
+                Some(peer) => send_over_bluetooth(&cli.name, peer, texts, paths).await,
+                None => send_share(&cli.name, to, addr, texts, paths).await,
+            }
         }
     };
     match result {
@@ -463,15 +479,17 @@ async fn send_share(
     let mut last_error = None;
     for address in addresses {
         match TcpStream::connect(address).await {
-            Ok(socket) => return send_to(socket, name, &share).await,
+            Ok(socket) => {
+                let pending = connect(socket, &local_endpoint(name)?).await?;
+                return send_to(pending, &share).await;
+            }
             Err(err) => last_error = Some(CliError::Connect(address, err)),
         }
     }
     Err(last_error.unwrap_or_else(|| CliError::NotFound("an address".into())))
 }
 
-async fn send_to(socket: TcpStream, name: &str, share: &Share) -> Result<(), CliError> {
-    let pending = connect(socket, &local_endpoint(name)?).await?;
+async fn send_to(pending: PendingConnection, share: &Share) -> Result<(), CliError> {
     let mut line = ProgressLine::default();
     let outcome = send(
         pending,
@@ -546,4 +564,66 @@ impl Shutdown {
     async fn wait(&mut self) {
         let _ = tokio::signal::ctrl_c().await;
     }
+}
+
+/// Connect over Bluetooth Classic (RFCOMM) and send; the receiver may move
+/// the connection to a faster medium once it accepts.
+async fn send_over_bluetooth(
+    name: &str,
+    peer: BluetoothAddress,
+    texts: Vec<String>,
+    paths: Vec<PathBuf>,
+) -> Result<(), CliError> {
+    let mut share = Share {
+        texts,
+        ..Share::default()
+    };
+    for path in &paths {
+        share.add_path(path).await?;
+    }
+    let rfcomm = Rfcomm::start().await?;
+    println!("Connecting over Bluetooth…");
+    let stream = rfcomm.connect(peer).await?;
+    let mut local = local_endpoint(name)?;
+    local.mediums = Mediums {
+        bluetooth: true,
+        ..Mediums::WIFI_LAN
+    };
+    let pending = connect(stream, &local)
+        .await?
+        .upgrade_with(local.id, Arc::new(LanOnly));
+    send_to(pending, &share).await
+}
+
+/// The CLI stays on its network: it takes Wi-Fi LAN offers (nothing to
+/// join) and declines hotspots, which need the desktop app.
+struct LanOnly;
+
+impl Upgrader for LanOnly {
+    fn join<'a>(
+        &'a self,
+        offer: &'a UpgradeOffer,
+    ) -> Pin<Box<dyn Future<Output = Result<(), UpgradeError>> + Send + 'a>> {
+        Box::pin(async move {
+            match offer {
+                UpgradeOffer::WifiLan { .. } => Ok(()),
+                UpgradeOffer::WifiHotspot { ssid, .. } => {
+                    println!(
+                        "The device offered its hotspot \"{ssid}\"; the CLI stays on Bluetooth."
+                    );
+                    Err(UpgradeError("the CLI does not join hotspots".into()))
+                }
+            }
+        })
+    }
+}
+
+/// `AA:BB:CC:DD:EE:FF` → bytes in that order.
+fn parse_mac(text: &str) -> Result<BluetoothAddress, String> {
+    let bytes: Vec<u8> = text
+        .split(':')
+        .map(|part| u8::from_str_radix(part, 16))
+        .collect::<Result<_, _>>()
+        .map_err(|err| format!("not a Bluetooth address: {err}"))?;
+    BluetoothAddress::try_from(bytes).map_err(|_| "a Bluetooth address has 6 bytes".to_owned())
 }
