@@ -44,19 +44,8 @@
 
         sendling = import ./nix/package.nix { inherit pkgs lib; };
 
-        # Windows is cross-built from Linux (nix/windows.nix).
-        windows = lib.optionalAttrs (system == "x86_64-linux") (
-          let
-            built = import ./nix/windows.nix {
-              inherit pkgs lib;
-              inherit (sendling) perCrate version;
-            };
-          in
-          {
-            sendling-cli-windows = built.cli;
-            windows-sdk = built.xwinSdk;
-          }
-        );
+        targets = import ./nix/targets.nix;
+        bundler = pkgs.nixBundleApp;
 
         # The app identity lives in istmo.toml, like on Android and iOS; the
         # icon is the logo kit's app icon (design/logo).
@@ -73,6 +62,18 @@
           summary = "Send files to and from Android phones nearby, Quick Share compatible";
           homepage = "https://github.com/SergioRibera/sendling";
           bundleId = manifest.id;
+          macos = {
+            minimumSystemVersion = "11.0";
+            category = "public.app-category.utilities";
+            # btleplug scans for nearby devices through CoreBluetooth, which
+            # ends a bundled app that does not say why.
+            infoPlist.NSBluetoothAlwaysUsageDescription = "Finds Quick Share devices nearby and wakes them up.";
+          };
+          # Pinned so every future MSI upgrades the previous install.
+          windows.upgradeCode = "D3B76D5F-05CF-43BF-A973-8666F2B7D150";
+          # mDNS discovery and the transfers themselves; the port is picked
+          # at run time, so there are no firewall rules to add.
+          permissions.network.local.reason = "Finds Quick Share devices on your network and exchanges files with them.";
           downloadUrl = "https://github.com/SergioRibera/sendling/releases/download/v${sendling.version}";
           desktopEntries = [
             {
@@ -89,36 +90,80 @@
           ];
         };
 
-        # Bundle formats per host; `tar.gz` → `tar_gz` keeps attr names
-        # CLI-friendly (`.#bundle-tar_gz`).
-        formats =
-          if pkgs.stdenv.hostPlatform.isDarwin then
-            [
-              "app"
-              "dmg"
-              "tar.gz"
-            ]
-          else
-            [
-              "appimage"
-              "deb"
-              "rpm"
-              "tar.gz"
-            ];
+        # `tar.gz` → `tar_gz` keeps attr names CLI-friendly (`.#bundle-tar_gz`).
         attrOf = format: lib.replaceStrings [ "." ] [ "_" ] format;
-        built = lib.genAttrs formats (
-          format:
-          pkgs.nixBundleApp.bundle {
-            drv = sendling.app;
-            inherit format info;
-          }
-        );
-        bundles =
+
+        # `bundle-<format>` per format plus `bundles`, all of them in one
+        # linkFarm (<format>/<artifact>) for the release to stage.
+        mkBundles =
+          {
+            drv,
+            formats,
+            target ? null,
+            platform ? system,
+          }:
+          let
+            built = lib.genAttrs formats (
+              format:
+              bundler.bundle {
+                inherit
+                  drv
+                  format
+                  info
+                  target
+                  ;
+              }
+            );
+          in
           lib.mapAttrs' (format: value: lib.nameValuePair "bundle-${attrOf format}" value) built
           // {
-            bundles = pkgs.linkFarm "sendling-${sendling.version}-${system}-bundles" (
+            bundles = pkgs.linkFarm "sendling-${sendling.version}-${platform}-bundles" (
               lib.mapAttrsToList (name: path: { inherit name path; }) built
             );
+          };
+
+        # The bundles take the unwrapped binary: the host's GPU driver stack
+        # must win over the store's.
+        nativeTarget = targets.desktop.${system} or null;
+        nativeBundles = lib.optionalAttrs (nativeTarget != null && nativeTarget.kind == "nix") (mkBundles {
+          drv = sendling.app;
+          inherit (nativeTarget) formats;
+        });
+
+        # Windows is cross-built from Linux (nix/windows.nix), then packaged
+        # by nix-bundle-app like any other target.
+        windows = lib.optionalAttrs (system == "x86_64-linux") (
+          let
+            built = import ./nix/windows.nix {
+              inherit pkgs lib;
+              inherit (sendling) perCrate version;
+            };
+          in
+          {
+            sendling-windows = built.app;
+            sendling-cli-windows = built.cli;
+            windows-sdk = built.xwinSdk;
+          }
+          // lib.mapAttrs' (name: value: lib.nameValuePair "windows-${name}" value) (mkBundles {
+            drv = built.app;
+            inherit (targets.desktop.x86_64-windows) formats;
+            platform = "x86_64-windows";
+            target = {
+              arch = "x86_64";
+              os = "windows";
+            };
+          })
+        );
+
+        # What the release workflow fans out over (`nix run .#matrix`).
+        matrix =
+          let
+            entries = lib.mapAttrsToList (system: t: t // { inherit system; }) targets.desktop;
+            pick = kind: map (t: { inherit (t) system runner; }) (builtins.filter (t: t.kind == kind) entries);
+          in
+          builtins.toJSON {
+            nix = pick "nix";
+            cross = pick "cross";
           };
 
         # The toolchain `rust-toolchain.toml` pins, for cargo in the shell
@@ -130,12 +175,18 @@
           default = sendling.cli;
           sendling-cli = sendling.cli;
           sendling = sendling.wrapped;
+          sendling-unwrapped = sendling.app;
         }
-        // bundles
+        // nativeBundles
         // windows;
 
         checks = {
           inherit (sendling) cli app;
+        };
+
+        apps.matrix = {
+          type = "app";
+          program = toString (pkgs.writeShellScript "sendling-matrix" "echo '${matrix}'");
         };
 
         devShells.default = pkgs.mkShell {
