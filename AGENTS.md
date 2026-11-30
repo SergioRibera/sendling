@@ -81,6 +81,19 @@ protocol lives in `crates/`, development tools in `tools/`.
   folder mode, so folders go through rfd directly (same version and
   features). Notifications and window control have no istmo backend
   yet: an incoming request raises the window instead of notifying.
+- **`endpoint_name` is read as bytes**: Quick Share for Windows puts its
+  endpoint info there, which is not UTF-8, and a `string` field made
+  prost reject the whole `ConnectionRequest`. The name shown comes from
+  the endpoint info anyway.
+- **The BLE v2 advertisement header is recognised, not followed**: a
+  device that serves its advertisement over GATT (Quick Share for
+  Windows) only puts a header in `0xFEF3` (version, slots, service id
+  bloom filter, advertisement hash, PSM). Sendling checks the bloom
+  filter for Quick Share and does not read the GATT characteristic:
+  transfers need the shared network, where mDNS already names it.
+- **Wi-Fi passwords are never stored**: a received network shows its
+  password on the result card only; Recent keeps the name, and the
+  password stays out of `Debug` output.
 - **One endpoint id per process**: every advertisement, BLE announcement
   and outgoing connection uses it, and discovery skips it. A fresh id per
   re-advertisement made Android list the computer twice (the old id
