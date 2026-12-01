@@ -234,3 +234,28 @@ pub(crate) fn client_introduction_ack() -> OfflineFrame {
         frame.client_introduction_ack = Some(ClientIntroductionAck::default());
     })
 }
+
+/// Ask the peer to host its Wi-Fi hotspot and offer it
+/// (`UPGRADE_PATH_REQUEST`): the side that did not start the connection
+/// cannot host, so it asks for a role switch.
+pub(crate) fn hotspot_request(supports_5_ghz: bool) -> OfflineFrame {
+    use bandwidth_upgrade_negotiation_frame::upgrade_path_info::{Medium, UpgradePathRequest};
+    use bandwidth_upgrade_negotiation_frame::{EventType, UpgradePathInfo};
+    bandwidth_upgrade(EventType::UpgradePathRequest, |frame| {
+        frame.upgrade_path_info = Some(UpgradePathInfo {
+            medium: Some(Medium::WifiHotspot.into()),
+            upgrade_path_request: Some(UpgradePathRequest {
+                mediums: vec![Medium::WifiHotspot.into()],
+                medium_meta_data: Some(MediumMetadata {
+                    supports_5_ghz: Some(supports_5_ghz),
+                    medium_role: Some(MediumRole {
+                        support_wifi_hotspot_client: Some(true),
+                        ..MediumRole::default()
+                    }),
+                    ..MediumMetadata::default()
+                }),
+            }),
+            ..UpgradePathInfo::default()
+        });
+    })
+}

@@ -25,6 +25,9 @@ use crate::{
 const INTRODUCTION_TIMEOUT: Duration = Duration::from_secs(15);
 /// Silence tolerated between two payload chunks.
 const TRANSFER_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
+/// Below this, a share is quicker over Bluetooth than the time a hotspot
+/// takes to set up (Quick Share uses the same mark).
+const HOTSPOT_THRESHOLD: u64 = 1_000_000;
 
 /// What the sender offers.
 #[derive(Debug, Clone)]
@@ -79,6 +82,7 @@ pub struct IncomingShare {
     handle: ConnectionHandle,
     pin: String,
     offer: Offer,
+    wants_hotspot: bool,
 }
 
 /// Accept the connection, run the paired-key step and read the sender's
@@ -111,6 +115,7 @@ pub async fn receive(pending: PendingConnection) -> Result<IncomingShare, ShareE
         handle,
         pin,
         offer,
+        wants_hotspot: false,
     })
 }
 
@@ -188,6 +193,13 @@ enum Target {
 }
 
 impl IncomingShare {
+    /// Ask the sender for its Wi-Fi hotspot once accepted, for shares
+    /// large enough to be worth it. For connections over Bluetooth; the
+    /// connection needs an upgrader to take the offer.
+    pub const fn prefer_hotspot(&mut self) {
+        self.wants_hotspot = true;
+    }
+
     /// The PIN to compare with the sender's screen.
     #[must_use]
     pub fn pin(&self) -> &str {
@@ -285,6 +297,18 @@ impl IncomingShare {
         self.respond(connection_response_frame::Status::Accept)
             .await?;
         let total = self.offer.total_size();
+        if self.wants_hotspot
+            && total >= HOTSPOT_THRESHOLD
+            && self
+                .connection
+                .peer()
+                .is_some_and(|peer| peer.hosts_hotspot)
+        {
+            // The sender started the connection, so only it may host: ask.
+            if let Err(err) = self.handle.request_hotspot(true).await {
+                tracing::debug!("asking for the sender's hotspot: {err}");
+            }
+        }
         let received = tokio::select! {
             received = receive_payloads(&mut self.connection, &mut targets, total, &mut on_progress) => Some(received),
             () = cancel => None,

@@ -304,6 +304,19 @@ impl ConnectionHandle {
             .map_err(|_| UpgradeError("the connection closed".into()))
     }
 
+    /// Ask the peer to host its Wi-Fi hotspot and offer it
+    /// (`UPGRADE_PATH_REQUEST`). An answer arrives as an ordinary offer,
+    /// taken if this connection has an upgrader; a peer that will not host
+    /// answers `UPGRADE_FAILURE` or nothing, and the connection stays where
+    /// it is.
+    ///
+    /// # Errors
+    /// The connection is closed or the socket fails.
+    pub async fn request_hotspot(&self, supports_5_ghz: bool) -> Result<(), ConnectionError> {
+        self.send_frame(frames::hotspot_request(supports_5_ghz))
+            .await
+    }
+
     /// Send DISCONNECTION and close the socket once queued frames are out.
     pub async fn disconnect(&self) {
         let (closed, done) = oneshot::channel();

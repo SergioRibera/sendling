@@ -41,6 +41,10 @@ pub struct PeerEndpoint {
     pub id: EndpointId,
     pub name: Option<String>,
     pub info: Vec<u8>,
+    /// The peer can host a Wi-Fi hotspot for this connection
+    /// (`medium_role.support_wifi_hotspot_host`): worth asking for one with
+    /// [`ConnectionHandle::request_hotspot`](crate::ConnectionHandle::request_hotspot).
+    pub hosts_hotspot: bool,
 }
 
 /// A handshaken connection waiting for the local accept/reject.
@@ -210,6 +214,12 @@ impl TryFrom<ConnectionRequestFrame> for PeerEndpoint {
             name: request
                 .endpoint_name
                 .and_then(|name| String::from_utf8(name).ok()),
+            hosts_hotspot: request
+                .medium_metadata
+                .as_ref()
+                .and_then(|metadata| metadata.medium_role.as_ref())
+                .and_then(|role| role.support_wifi_hotspot_host)
+                .unwrap_or_default(),
             info: request.endpoint_info.unwrap_or_default(),
         })
     }
