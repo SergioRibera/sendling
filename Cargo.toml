@@ -115,7 +115,8 @@ istmo-file-picker = "0.1.1-alpha.7"
 # Incoming requests and finished transfers, with the window closed too.
 istmo-notifications = "0.1.1-alpha.7"
 istmo-opener      = "0.1.1-alpha.7"
-# Sendling keeps receiving with the window closed (StatusNotifierItem over
+# Sendling keeps receiving with the window closed: used as a plain crate,
+# without its `istmo` plugin feature (StatusNotifierItem over
 # D-Bus on Linux, the notification area, the menu bar).
 istmo-tray        = "0.1.1-alpha.7"
 

@@ -15,7 +15,6 @@ use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerHost};
 use istmo_notifications::{DesktopNotifications, NotificationsHost};
 use istmo_opener::{DesktopOpener, OpenerHost, SchemePolicy};
-use istmo_tray::{DesktopTray, TrayHost};
 
 /// `[app] id` in istmo.toml: the Wayland app id and the desktop entry the
 /// notification server shows Sendling's notifications under.
@@ -72,7 +71,6 @@ pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     // Local hosts answer in-process; their calls never reach `outbound`.
     runtime.register_host(DataStoreHost::new(DesktopDataStoreFactory));
     runtime.register_host(AutostartHost::new(DesktopAutostart::new(autostart)));
-    runtime.register_host(TrayHost::new(DesktopTray::default()));
     let notifications = notifications();
     runtime.register_host(NotificationsHost::new(notifications.clone()));
     // Now, not on the first call: a click that started the app is
