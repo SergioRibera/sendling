@@ -25,19 +25,24 @@ written in Rust and checked against real devices.
 
 > **Status: alpha.** The protocol works end to end against Android and
 > Quick Share for Windows, from the desktop app and from a development
-> CLI. Notifications are next. Expect rough edges.
+> CLI, on the same network or over Bluetooth with none. Notifications
+> are next. Expect rough edges.
 
 <table>
   <tr>
-    <td><img alt="Home" src="docs/screenshots/home.png"></td>
+    <td><img alt="Home, with Recent and Share Wi-Fi" src="docs/screenshots/home.png"></td>
     <td><img alt="Home, dark theme" src="docs/screenshots/home-dark.png"></td>
   </tr>
   <tr>
-    <td><img alt="Choosing a device to send to" src="docs/screenshots/send-choose-device.png"></td>
+    <td><img alt="Choosing a device, one reachable over Bluetooth only" src="docs/screenshots/send-choose-device.png"></td>
     <td><img alt="Sending" src="docs/screenshots/send-progress.png"></td>
   </tr>
   <tr>
     <td><img alt="Incoming request with its PIN" src="docs/screenshots/receive-request.png"></td>
+    <td><img alt="A received Wi-Fi network, ready to join" src="docs/screenshots/receive-wifi-done.png"></td>
+  </tr>
+  <tr>
+    <td><img alt="On a wired connection: no Wi-Fi to share" src="docs/screenshots/home-wired.png"></td>
     <td><img alt="Settings" src="docs/screenshots/settings.png"></td>
   </tr>
 </table>
@@ -56,7 +61,8 @@ tablet:
 | Cancel from either side, partial files removed | ✅ | ✅ |
 | Declines for "not enough space" | ✅ (loopback test) | ✅ |
 | Same PIN on both screens | ✅ | ✅ |
-| Wi-Fi networks (name and password) | ✅ | not tested yet |
+| Wi-Fi networks (name and password) | ✅ | ✅ |
+| No shared network (Bluetooth, then the phone's hotspot) | ✅ | ✅ |
 
 - **Discovery** over the local network (mDNS) and over **Bluetooth LE**:
   Sendling announces itself the way Quick Share does, hears
@@ -65,6 +71,12 @@ tablet:
 - **Encryption** as in Quick Share: UKEY2 key agreement, AES-256-CBC +
   HMAC-SHA256 for every frame.
 - Typical speed on 5 GHz Wi-Fi: 50–65 MiB/s to a tablet, 20–35 MiB/s from it.
+- **No shared network needed**: when the phone is not on the computer's
+  network, Sendling connects over **Bluetooth Classic** (RFCOMM, no
+  pairing) and, for anything over 1 MB, moves the transfer to the
+  **phone's Wi-Fi hotspot**: it joins it only for the transfer, then goes
+  back to the network it was on. Joining takes about 3–4 s; small shares
+  stay on Bluetooth.
 
 Quick Share for Windows can send to Sendling (tested; the other way is
 not tested yet). Sendling sees it over mDNS and recognises its Bluetooth
@@ -76,8 +88,8 @@ the computer is on (Linux, Windows and macOS; reading it is tested on
 Linux) and joins a received one in one click. It only ever keeps the name
 of a received network: the password is shown once, to copy or connect.
 
-Not yet: transfers without a shared network (Wi-Fi Direct, hotspot,
-Bluetooth classic), notifications.
+Not yet: notifications; hosting a hotspot on the computer (today the
+phone hosts it), Wi-Fi Direct.
 
 **Only "Everyone" visibility, by design.** Quick Share's "Contacts" and
 "Your devices" modes exchange device certificates through a private Google
@@ -90,6 +102,7 @@ set the phone to "Everyone" (or open its share sheet) to share with it.
 | | Linux | Windows | macOS |
 |---|---|---|---|
 | Transfers (Wi-Fi LAN) | ✅ tested | builds, untested | builds, untested |
+| Transfers with no shared network (Bluetooth Classic + hotspot) | ✅ tested (BlueZ, NetworkManager) | builds (WinRT, Native Wifi), untested | not yet |
 | Desktop app tray | ✅ tested | builds, untested | builds, untested |
 | Open at login | builds, untested | builds, untested | builds, untested |
 | BLE discovery | ✅ tested (BlueZ) | builds (WinRT), untested | builds (CoreBluetooth), untested |
@@ -144,7 +157,15 @@ sendling-cli send --to "Pixel" --text https://example.com
 ```
 
 `sendling-cli ble-scan` lists Quick Share devices and share sheets nearby
-over Bluetooth. Add `RUST_LOG=sendling=debug` to see every protocol step.
+over Bluetooth, with each device's Bluetooth address when it announces
+one. With no shared network, go over Bluetooth Classic:
+
+```sh
+sendling-cli send --bluetooth AA:BB:CC:DD:EE:FF big-video.mp4
+sendling-cli receive --bluetooth --out ~/Downloads   # add --no-lan to force it
+```
+
+Add `RUST_LOG=sendling=debug` to see every protocol step.
 
 **Firewall:** allow mDNS (UDP 5353) and the receive port. Use
 `receive --port 42000` to pin it.
@@ -162,6 +183,12 @@ over Bluetooth. Add `RUST_LOG=sendling=debug` to see every protocol step.
     │  encrypted payloads: files, texts              │
     ├──────────────────────────────────────────────►│
 ```
+
+With no shared network the connection starts over Bluetooth Classic
+(RFCOMM) instead of TCP; once the share is accepted the phone offers its
+Wi-Fi hotspot (`BANDWIDTH_UPGRADE_NEGOTIATION`), the computer joins it,
+and the connection moves to a TCP socket there, keeping its keys and
+sequence numbers.
 
 The wire schemas live in `crates/sendling-proto/proto/`. Decisions and
 their reasons live in [`AGENTS.md`](AGENTS.md).
