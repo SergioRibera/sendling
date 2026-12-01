@@ -275,6 +275,18 @@ impl Component for SettingsPage {
             ))
             .maybe_child(port_input)
             .child(rect().height(Size::px(space::S6)))
+            .child(section("Privacy", &palette))
+            .child(row(
+                "Save a report if Sendling crashes",
+                Some(
+                    "Kept on this computer and never sent on its own. It records what \
+                     Sendling was doing, not your files, device names or addresses. \
+                     Turning it off deletes saved reports.",
+                ),
+                toggle(|s| s.crash_reports, |s, on| s.crash_reports = on),
+                &palette,
+            ))
+            .child(rect().height(Size::px(space::S6)))
             .child(section("About", &palette))
             .child(
                 rect()

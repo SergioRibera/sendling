@@ -94,6 +94,18 @@ impl Record for Devices {
     const KEY: &'static str = "devices";
 }
 
+/// The newest crash report the user already answered.
+#[istmo::message]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct CrashesSeen {
+    /// When it was written, in nanoseconds since the Unix epoch.
+    newest_ns: u64,
+}
+
+impl Record for CrashesSeen {
+    const KEY: &'static str = "crashes";
+}
+
 /// Everything remembered, as the app uses it.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Remembered {
@@ -101,6 +113,8 @@ pub(crate) struct Remembered {
     pub(crate) window: Option<WindowSize>,
     pub(crate) pick_dir: Option<PathBuf>,
     pub(crate) devices: Vec<String>,
+    /// Crash reports up to this time (Unix nanoseconds) were answered.
+    pub(crate) crashes_seen: u64,
 }
 
 /// The data-store namespace the records live in.
@@ -159,11 +173,13 @@ impl Memory {
         let window: WindowSize = self.load().await;
         let places: Places = self.load().await;
         let devices: Devices = self.load().await;
+        let crashes: CrashesSeen = self.load().await;
         Remembered {
             recent: recent.entries.into_iter().map(RecentEntry::from).collect(),
             window: (window.width > 0 && window.height > 0).then_some(window),
             pick_dir: places.pick_dir.map(PathBuf::from),
             devices: devices.ids,
+            crashes_seen: crashes.newest_ns,
         }
     }
 
@@ -187,6 +203,10 @@ impl Memory {
 
     pub(crate) async fn save_devices(&self, ids: Vec<String>) {
         self.save(&Devices { ids }).await;
+    }
+
+    pub(crate) async fn save_crashes_seen(&self, newest_ns: u64) {
+        self.save(&CrashesSeen { newest_ns }).await;
     }
 }
 

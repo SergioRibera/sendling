@@ -296,6 +296,12 @@ fn screens() {
     hidden.nearby_sharing = true;
     render("home-hidden-nearby", hidden);
 
+    let mut crashed = home.clone();
+    crashed.crash = Some(crate::crashes::Crash::sample(
+        "SIGSEGV (invalid memory access)",
+    ));
+    render("home-crashed", crashed);
+
     let mut dark = home.clone();
     dark.settings.theme = ThemeMode::Dark;
     render("home-dark", dark);

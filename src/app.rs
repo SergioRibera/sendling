@@ -76,13 +76,18 @@ impl App {
 
         let store = tokio.block_on(SettingsStore::open(&self.runtime))?;
         let settings = tokio.block_on(store.load());
+        // Before anything else runs, so a crash from here on is recorded.
+        crate::crashes::set_enabled(settings.crash_reports);
         let memory = tokio.block_on(Memory::open(&self.runtime))?;
         let remembered = tokio.block_on(memory.load_all());
         let start_minimized = minimized || settings.start_minimized;
         let picker = FilePickerClient::from_runtime(&self.runtime)?;
         let opener = OpenerClient::from_runtime(&self.runtime)?;
 
-        let station = RadioStation::create_global(AppState::new(settings, remembered));
+        let crash = crate::crashes::Crash::newest_after(remembered.crashes_seen);
+        let mut state = AppState::new(settings, remembered);
+        state.crash = crash;
+        let station = RadioStation::create_global(state);
         let (service, events) = Service::start();
         let controller = Controller::new(station, service, store, memory, picker, opener);
 

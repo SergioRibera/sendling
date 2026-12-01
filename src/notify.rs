@@ -20,12 +20,15 @@ use crate::ui::receive::offer_summary;
 const INCOMING: &str = "incoming:";
 const RECEIVED: &str = "received:";
 const NEARBY: &str = "nearby";
+const CRASHED: &str = "crashed";
 
 const ACCEPT: &str = "accept";
 const DECLINE: &str = "decline";
 const SHOW_IN_FOLDER: &str = "show-in-folder";
 const OPEN_LINK: &str = "open-link";
 const BE_VISIBLE: &str = "be-visible";
+const REPORT_CRASH: &str = "report-crash";
+const SHOW_CRASH_FOLDER: &str = "show-crash-folder";
 
 /// What a click on a notification asks of the app.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +42,8 @@ pub(crate) enum Click {
     ShowInFolder(String),
     OpenLink(String),
     BeVisible,
+    ReportCrash,
+    ShowCrashFolder,
 }
 
 impl Click {
@@ -56,6 +61,8 @@ impl Click {
             Response::Action(SHOW_IN_FOLDER) => Some(Self::ShowInFolder(data())),
             Response::Action(OPEN_LINK) => Some(Self::OpenLink(data())),
             Response::Action(BE_VISIBLE) => Some(Self::BeVisible),
+            Response::Action(REPORT_CRASH) => Some(Self::ReportCrash),
+            Response::Action(SHOW_CRASH_FOLDER) => Some(Self::ShowCrashFolder),
             // Dismissals, replies (none are offered) and responses newer
             // than this app ask nothing.
             _ => None,
@@ -194,6 +201,25 @@ impl Notifier {
                 .with_action(Action::button(BE_VISIBLE, "Be visible")?.background()))
         };
         self.show(notification(), false);
+    }
+
+    /// The last run crashed and Sendling started in the tray: the
+    /// window's notice would wait unseen.
+    pub(crate) fn crashed(&self, what: &str) {
+        let notification = || {
+            Ok(
+                Notification::new(CRASHED, "Sendling closed unexpectedly")?
+                    .with_body(format!("Last time it stopped because of {what}. A crash report is saved on this computer; nothing was sent."))
+                    .with_category(Category::Error)
+                    .with_action(Action::button(REPORT_CRASH, "Report on GitHub")?)
+                    .with_action(Action::button(SHOW_CRASH_FOLDER, "Show folder")?),
+            )
+        };
+        self.show(notification(), false);
+    }
+
+    pub(crate) fn crash_answered(&self) {
+        self.cancel(CRASHED.to_owned());
     }
 
     /// This computer became visible; the nudge to be visible goes away.

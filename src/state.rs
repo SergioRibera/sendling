@@ -211,6 +211,8 @@ pub(crate) struct AppState {
     pub(crate) nearby_sharing: bool,
     /// Quit was asked for while transferring; the window confirms.
     pub(crate) asking_quit: bool,
+    /// The last run crashed and left a report the user has not answered.
+    pub(crate) crash: Option<crate::crashes::Crash>,
     /// The light/dark preference the OS reports; `None` while unknown or
     /// when the OS follows the time of day.
     pub(crate) system_dark: Option<bool>,
@@ -265,6 +267,7 @@ impl AppState {
             recent: remembered.recent,
             nearby_sharing: false,
             asking_quit: false,
+            crash: None,
             system_dark: None,
             link: None,
             wifi_ssid: None,
@@ -340,6 +343,8 @@ pub(crate) enum Action {
     ClearRecent,
     DismissNearby,
     AskQuit(bool),
+    /// The last run's crash report, found at start; `None` once answered.
+    Crash(Option<crate::crashes::Crash>),
     SystemTheme(Option<bool>),
     Link(NetworkState),
     RememberWindow(WindowSize),
@@ -521,6 +526,10 @@ impl DataReducer for AppState {
             }
             Action::AskQuit(asking) => {
                 self.asking_quit = asking;
+                Channel::Page
+            }
+            Action::Crash(crash) => {
+                self.crash = crash;
                 Channel::Page
             }
             Action::Tick => Channel::Settings,

@@ -16,11 +16,17 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use sendling::{app::App, desktop};
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "sendling=info,warn".into()),
-        )
+    use tracing_subscriber::layer::SubscriberExt as _;
+    use tracing_subscriber::util::SubscriberInitExt as _;
+    use tracing_subscriber::{EnvFilter, Layer as _};
+
+    tracing_subscriber::registry()
+        .with(tracing_subscriber::fmt::layer().with_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| "sendling=info,warn".into()),
+        ))
+        // Crash reports, when they are on; sismo filters on its own and
+        // records nothing while they are off.
+        .with(sismo::SismoLayer)
         .init();
 
     // Toasts need the app registered (AUMID, icon, the activator a click

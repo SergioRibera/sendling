@@ -111,7 +111,7 @@ pub(crate) fn launch_config(
         .with_default_font(sendling_tokens::font::FAMILY_UI)
         // The tray keeps the app alive with no window.
         .with_exit_on_close(false)
-        .with_task(move |launcher| startup.run(launcher, events));
+        .with_task(move |launcher| startup.run(launcher, events, start_minimized));
     if start_minimized {
         config
     } else {
@@ -126,9 +126,18 @@ impl Controller {
         clippy::future_not_send,
         reason = "runs on Freya's single-threaded executor, never sent"
     )]
-    async fn run(self, launcher: LaunchHandle, mut events: UnboundedReceiver<Event>) {
+    async fn run(
+        self,
+        launcher: LaunchHandle,
+        mut events: UnboundedReceiver<Event>,
+        minimized: bool,
+    ) {
         self.set_launcher(launcher);
         self.advertise();
+        // The window shows the crash notice; without one, a notification.
+        if minimized && let Some(crash) = &self.station().peek().crash {
+            self.notifier().crashed(&crash.what);
+        }
         let ticker = async {
             loop {
                 tokio::time::sleep(crate::state::VISIBILITY_TICK).await;
@@ -253,6 +262,8 @@ impl Controller {
             Click::ShowInFolder(folder) => self.open(&folder),
             Click::OpenLink(link) => self.open(&link),
             Click::BeVisible => self.set_visibility(Visibility::Temporary),
+            Click::ReportCrash => self.report_crash(),
+            Click::ShowCrashFolder => self.show_crash_folder(),
         }
     }
 

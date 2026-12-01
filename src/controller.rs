@@ -175,6 +175,13 @@ impl Controller {
             || after.notify_nearby != before.notify_nearby;
         let open_at_login =
             (after.open_at_login != before.open_at_login).then_some(after.open_at_login);
+        if after.crash_reports != before.crash_reports {
+            crate::crashes::set_enabled(after.crash_reports);
+            if !after.crash_reports {
+                // Its report was just deleted.
+                self.dispatch(Action::Crash(None));
+            }
+        }
         self.save_settings(after);
         if readvertise {
             self.advertise();
@@ -283,6 +290,34 @@ impl Controller {
         }
     }
 
+    /// Open a GitHub issue about the last crash, filled in, and the
+    /// report's folder to attach it from.
+    pub(crate) fn report_crash(&self) {
+        let Some(crash) = self.station.peek().crash.clone() else {
+            return;
+        };
+        self.open(&crash.issue_url());
+        self.open(&crash.folder().to_string_lossy());
+        self.crash_answered();
+    }
+
+    pub(crate) fn show_crash_folder(&self) {
+        if let Some(crash) = &self.station.peek().crash {
+            self.open(&crash.folder().to_string_lossy());
+        }
+    }
+
+    /// The crash notice is closed; it does not come back for this report.
+    pub(crate) fn crash_answered(&self) {
+        let Some(crash) = self.station.peek().crash.clone() else {
+            return;
+        };
+        self.dispatch(Action::Crash(None));
+        self.notifier.crash_answered();
+        let memory = self.memory.clone();
+        tokio::spawn(async move { memory.save_crashes_seen(crash.written_ns).await });
+    }
+
     #[must_use]
     pub(crate) const fn notifier(&self) -> &Notifier {
         &self.notifier
@@ -311,7 +346,7 @@ impl Controller {
                     self.dispatch(Action::Space { id, available });
                 }
             }
-            Err(err) => log::warn!("cannot read the free space of {}: {err}", dir.display()),
+            Err(err) => log::warn!("cannot read the free space of the save folder: {err}"),
         }
     }
 

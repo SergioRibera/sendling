@@ -35,6 +35,8 @@ pub(crate) struct Settings {
     pub(crate) theme: ThemeMode,
     pub(crate) wake_over_bluetooth: bool,
     pub(crate) notify_nearby: bool,
+    /// Keep a crash report (sismo) to offer at the next start.
+    pub(crate) crash_reports: bool,
     /// 0 picks any free port.
     pub(crate) port: u16,
 }
@@ -51,6 +53,7 @@ impl Default for Settings {
             theme: ThemeMode::System,
             wake_over_bluetooth: true,
             notify_nearby: true,
+            crash_reports: false,
             port: 0,
         }
     }
@@ -200,6 +203,7 @@ impl SettingsStore {
                 .map_or(defaults.theme, |key| ThemeMode::from_key(&key)),
             wake_over_bluetooth: flag("wake_over_bluetooth", defaults.wake_over_bluetooth).await,
             notify_nearby: flag("notify_nearby", defaults.notify_nearby).await,
+            crash_reports: flag("crash_reports", defaults.crash_reports).await,
             port: self
                 .client
                 .get_i64("port".to_owned())
@@ -230,6 +234,7 @@ impl SettingsStore {
             ("keep_running", settings.keep_running),
             ("wake_over_bluetooth", settings.wake_over_bluetooth),
             ("notify_nearby", settings.notify_nearby),
+            ("crash_reports", settings.crash_reports),
         ];
         for (key, value) in flags {
             if let Err(err) = self.client.set_bool(key.to_owned(), value).await {

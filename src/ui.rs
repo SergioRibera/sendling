@@ -48,6 +48,7 @@ pub(crate) fn app() -> impl IntoElement {
 
     let mut text_sheet = use_state(|| false);
     let asking_quit = page.read().asking_quit;
+    let crashed = page.read().crash.as_ref().map(|crash| crash.what.clone());
 
     let keys = controller.clone();
     let on_key = move |event: Event<KeyboardEventData>| {
@@ -79,6 +80,7 @@ pub(crate) fn app() -> impl IntoElement {
             Key::Named(NamedKey::Escape) => {
                 text_sheet.set(false);
                 keys.dispatch(Action::AskQuit(false));
+                keys.crash_answered();
             }
             _ => {}
         }
@@ -125,6 +127,7 @@ pub(crate) fn app() -> impl IntoElement {
         .maybe_child(text_sheet.read().then(|| TextSheet {
             on_close: EventHandler::new(move |()| text_sheet.set(false)),
         }))
+        .map(crashed, |root, what| root.child(CrashDialog { what }))
         .maybe_child(asking_quit.then(|| QuitDialog {
             on_close: EventHandler::new(move |()| close_quit.dispatch(Action::AskQuit(false))),
         }))
@@ -294,6 +297,62 @@ impl Component for QuitDialog {
                             Btn::new("Keep sending")
                                 .primary()
                                 .on_press(move |()| close.call(())),
+                        ),
+                ),
+        )
+    }
+}
+
+/// The last run crashed: offer to report it.
+#[derive(PartialEq)]
+struct CrashDialog {
+    what: String,
+}
+
+impl Component for CrashDialog {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let report = controller.clone();
+        let folder = controller.clone();
+        let dismiss = controller;
+        sheet(
+            &palette,
+            440.,
+            rect()
+                .width(Size::fill())
+                .spacing(space::S4)
+                .child(title("Sendling closed unexpectedly", &palette))
+                .child(text(
+                    format!(
+                        "Last time it stopped because of {}. A crash report with what \
+                         Sendling was doing is saved on this computer; nothing was sent.",
+                        self.what
+                    ),
+                    font::size::SM,
+                    palette.muted,
+                ))
+                .child(text(
+                    "Reporting opens a GitHub issue, already filled in, and the folder \
+                     to attach the report from.",
+                    font::size::SM,
+                    palette.muted,
+                ))
+                .child(
+                    rect()
+                        .width(Size::fill())
+                        .horizontal()
+                        .content(Content::flex())
+                        .main_align(Alignment::End)
+                        .spacing(space::S2)
+                        .child(Btn::new("Not now").on_press(move |()| dismiss.crash_answered()))
+                        .child(
+                            Btn::new("Show folder").on_press(move |()| folder.show_crash_folder()),
+                        )
+                        .child(
+                            Btn::new("Report on GitHub")
+                                .primary()
+                                .on_press(move |()| report.report_crash()),
                         ),
                 ),
         )

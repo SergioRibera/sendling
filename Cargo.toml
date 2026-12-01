@@ -138,6 +138,9 @@ istmo-window                   = "0.1.1-alpha.7"
 gethostname                    = "1.1"
 # Free space of the folder a request would be saved to.
 fs4.workspace                  = true
+# Crash reports, when the user turns them on: an in-memory history of
+# logs and spans written to disk only on a panic or a fatal signal.
+sismo                          = { version = "0.1", default-features = false, features = ["crash", "istmo", "tracing"] }
 
 # Headless renders of every screen (src/ui/snapshots.rs).
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]
@@ -205,3 +208,7 @@ istmo-plugins        = { path = "../istmo/istmo/crates/plugins" }
 istmo-plugins-schema = { path = "../istmo/istmo/crates/plugins-schema" }
 istmo-tray           = { path = "../istmo/istmo/plugins/tray" }
 istmo-window         = { path = "../istmo/istmo/crates/window" }
+# Crash dumps on fatal signals (sismo `crash`) are not released yet.
+sismo                = { path = "../sismo/crates/sismo" }
+sismo-format         = { path = "../sismo/crates/sismo-format" }
+sismo-macros         = { path = "../sismo/crates/sismo-macros" }
