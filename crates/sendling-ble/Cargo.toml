@@ -14,7 +14,7 @@ categories             = ["hardware-support", "network-programming"]
 [dependencies]
 rand.workspace      = true
 thiserror.workspace = true
-tokio               = { workspace = true, features = ["rt", "sync"] }
+tokio               = { workspace = true, features = ["io-util", "rt", "sync"] }
 tracing.workspace   = true
 uuid.workspace      = true
 
@@ -29,8 +29,11 @@ windows = { workspace = true, features = [
     "Devices_Bluetooth",
     "Devices_Bluetooth_Advertisement",
     "Devices_Bluetooth_GenericAttributeProfile",
+    "Devices_Bluetooth_Rfcomm",
     "Foundation",
     "Foundation_Collections",
+    "Networking",
+    "Networking_Sockets",
     "Storage_Streams",
 ] }
 

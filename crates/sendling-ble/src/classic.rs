@@ -20,7 +20,10 @@ use crate::BleError;
 #[cfg(target_os = "linux")]
 #[path = "classic/linux.rs"]
 mod platform;
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+#[path = "classic/windows.rs"]
+mod platform;
+#[cfg(not(any(target_os = "linux", windows)))]
 #[path = "classic/unsupported.rs"]
 mod platform;
 
