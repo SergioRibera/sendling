@@ -187,10 +187,10 @@ async fn receiver_cancel_stops_the_sender_and_removes_partial_files() {
     let receiver_result = receiver.await.unwrap();
 
     assert!(matches!(receiver_result, Err(ShareError::CanceledLocally)));
-    assert!(matches!(
-        result,
-        Err(ShareError::Canceled | ShareError::Disconnected)
-    ));
+    assert!(
+        matches!(result, Err(ShareError::Canceled | ShareError::Disconnected)),
+        "sender: {result:?}"
+    );
     assert!(std::fs::read_dir(&target_dir).unwrap().next().is_none());
 }
 

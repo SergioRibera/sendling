@@ -21,6 +21,9 @@ use crate::{Decline, Progress, ShareError, WifiNetwork, frames, paired_key, pin}
 const RESPONSE_TIMEOUT: Duration = Duration::from_secs(60);
 /// After the last byte, the receiver closes; give it this long.
 const DISCONNECTION_DELAY: Duration = Duration::from_secs(60);
+/// A write that fails because the peer left: how long its reader has to
+/// say why (a cancel, a disconnection).
+const PEER_REASON_DELAY: Duration = Duration::from_secs(2);
 /// Quick Share shows a short preview of a text before it is accepted.
 const TEXT_TITLE_CHARS: usize = 64;
 
@@ -183,7 +186,13 @@ pub async fn send(
     let total = share.total_size();
     let transfer = transfer(&handle, share, &ids, total, &mut on_progress);
     let canceled = tokio::select! {
-        sent = transfer => { sent?; tracing::info!("every payload sent"); false }
+        sent = transfer => {
+            if let Err(err) = sent {
+                return Err(peer_reason(&mut connection, err).await);
+            }
+            tracing::info!("every payload sent");
+            false
+        }
         failed = watch_peer(&mut connection) => return Err(failed),
         () = &mut cancel => true,
     };
@@ -192,19 +201,12 @@ pub async fn send(
         return Ok(SendOutcome::Canceled);
     }
 
-    // The receiver disconnects once it has everything.
-    let wait = async {
-        while let Some(event) = connection.next_event().await {
-            if matches!(event, ConnectionEvent::Disconnected(_)) {
-                break;
-            }
-        }
-    };
-    if tokio::time::timeout(DISCONNECTION_DELAY, wait)
-        .await
-        .is_err()
-    {
-        handle.disconnect().await;
+    // The receiver disconnects once it has everything. Sending ends when
+    // the last frame is in the socket, so a cancel can still come after.
+    match tokio::time::timeout(DISCONNECTION_DELAY, watch_peer(&mut connection)).await {
+        Ok(ShareError::Canceled) => return Err(ShareError::Canceled),
+        Ok(_) => {}
+        Err(_) => handle.disconnect().await,
     }
     Ok(SendOutcome::Delivered)
 }
@@ -336,6 +338,17 @@ async fn transfer(
             .await?;
     }
     Ok(())
+}
+
+/// What a failed write means: the peer's cancel or departure when its
+/// reader reports one, else the write's own error.
+async fn peer_reason(connection: &mut Connection, error: ShareError) -> ShareError {
+    if !matches!(error, ShareError::Connection(_)) {
+        return error;
+    }
+    tokio::time::timeout(PEER_REASON_DELAY, watch_peer(connection))
+        .await
+        .unwrap_or(error)
 }
 
 /// Resolves when the receiver cancels or goes away mid-transfer.
