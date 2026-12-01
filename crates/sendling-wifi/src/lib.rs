@@ -18,6 +18,10 @@ mod platform;
 mod platform;
 #[cfg(windows)]
 #[path = "windows.rs"]
+#[allow(
+    unsafe_code,
+    reason = "the Native Wifi API is C; every block states its invariants"
+)]
 mod platform;
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 #[path = "unsupported.rs"]

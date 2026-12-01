@@ -34,5 +34,20 @@ windows = { workspace = true, features = [
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
 
-[lints]
-workspace = true
+# The workspace lints, but `unsafe_code` only denied: the Native Wifi API
+# is an FFI, allowed in `src/windows.rs` alone.
+[lints.rust]
+missing_debug_implementations = "warn"
+unreachable_pub               = "warn"
+unsafe_code                   = "deny"
+
+[lints.clippy]
+pedantic                        = { level = "warn", priority = -1 }
+nursery                         = { level = "warn", priority = -1 }
+module_name_repetitions         = "allow"
+allow_attributes_without_reason = "deny"
+dbg_macro                       = "deny"
+todo                            = "deny"
+unwrap_used                     = "deny"
+undocumented_unsafe_blocks      = "deny"
+redundant_pub_crate             = "allow"
