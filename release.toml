@@ -1,14 +1,14 @@
-# cargo-release — version bump, crates.io, tag.
+# cargo-release — version bump and tag; nothing goes to crates.io.
 #
 # `cargo release <level> --execute` (or no level to release the current
 # version; `just release`) bumps the shared workspace version, rewrites the
 # intra-workspace dependency versions, regenerates nix/Cargo.nix
 # (pre-release-hook in Cargo.toml), commits `chore(release): <version>`,
-# publishes the protocol crates and sendling-cli to crates.io in dependency
-# order (the app is `publish = false`), tags `v<version>` and pushes both.
-# The tag triggers `.github/workflows/release.yml`, which builds the
-# desktop bundles and publishes the GitHub release.
-publish = true
+# tags `v<version>` and pushes both. Every package is `publish = false`
+# (`[workspace.package]`). The tag triggers
+# `.github/workflows/release.yml`, which builds the desktop bundles and
+# publishes the GitHub release.
+publish = false
 verify = false
 shared-version = true
 consolidate-commits = true

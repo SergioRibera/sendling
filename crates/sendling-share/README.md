@@ -1,7 +1,7 @@
 # sendling-share
 
 Quick Share sessions on top of
-[`sendling-connections`](https://crates.io/crates/sendling-connections):
+[`sendling-connections`](../sendling-connections):
 the part an Android share sheet talks to.
 
 - `Advertisement`: the endpoint info a device advertises and sends in its

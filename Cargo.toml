@@ -12,6 +12,8 @@ rust-version = "1.89"
 license      = "MIT OR Apache-2.0"
 authors      = ["Sergio Ribera <contact@sergioribera.rs>"]
 repository   = "https://github.com/SergioRibera/sendling"
+# Released as GitHub downloads (app bundles, CLI), not on crates.io.
+publish      = false
 
 [workspace.dependencies]
 sendling-proto       = { path = "crates/sendling-proto", version = "0.1.0" }
@@ -81,7 +83,7 @@ license.workspace          = true
 authors.workspace          = true
 repository.workspace       = true
 description                = "Cross-platform Quick Share compatible file sharing"
-publish                    = false
+publish.workspace          = true
 
 [package.metadata.release]
 # nix/Cargo.nix follows the released version (see release.toml).
