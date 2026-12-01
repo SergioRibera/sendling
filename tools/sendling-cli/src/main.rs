@@ -15,10 +15,8 @@ mod ble;
 mod progress;
 
 use std::collections::HashMap;
-use std::future::Future;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -26,13 +24,12 @@ use clap::{Parser, Subcommand};
 use sendling_ble::{BluetoothAddress, Rfcomm};
 use sendling_connections::mdns::{Advertiser, Discovery, DiscoveryEvent, MdnsError};
 use sendling_connections::{
-    ConnectionError, EndpointId, LanListener, LocalEndpoint, Mediums, Membership,
-    PendingConnection, ServiceId, ServiceInfoError, UpgradeError, UpgradeOffer, Upgrader,
-    WifiLanServiceInfo, accept, connect,
+    ConnectionError, EndpointId, LanListener, LocalEndpoint, Mediums, PendingConnection, ServiceId,
+    ServiceInfoError, WifiLanServiceInfo, accept, connect,
 };
 use sendling_share::{
     Advertisement, AdvertisementError, Decline, DeviceType, SendOutcome, Share, ShareError,
-    WifiNetwork, WifiSecurity, receive, send,
+    receive, send,
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::TcpStream;
@@ -594,39 +591,8 @@ async fn send_over_bluetooth(
     };
     let pending = connect(stream, &local)
         .await?
-        .upgrade_with(local.id, Arc::new(JoinOffers));
+        .upgrade_with(local.id, Arc::new(sendling_wifi::JoinOffers));
     send_to(pending, &share).await
-}
-
-/// Moves to what the device offers: its LAN address as is, its hotspot by
-/// joining it until the transfer ends (the computer then goes back to its
-/// own network).
-struct JoinOffers;
-
-impl Upgrader for JoinOffers {
-    fn join<'a>(
-        &'a self,
-        offer: &'a UpgradeOffer,
-    ) -> Pin<Box<dyn Future<Output = Result<Membership, UpgradeError>> + Send + 'a>> {
-        Box::pin(async move {
-            match offer {
-                UpgradeOffer::WifiLan { .. } => Ok(Box::new(()) as Membership),
-                UpgradeOffer::WifiHotspot { ssid, password, .. } => {
-                    println!("Joining the device's hotspot \"{ssid}\"…");
-                    let network = WifiNetwork {
-                        ssid: ssid.clone(),
-                        security: WifiSecurity::WpaPsk,
-                        password: password.clone(),
-                        hidden: false,
-                    };
-                    let joined = sendling_wifi::join_temporarily(network)
-                        .await
-                        .map_err(|err| UpgradeError(err.to_string()))?;
-                    Ok(Box::new(joined) as Membership)
-                }
-            }
-        })
-    }
 }
 
 /// `AA:BB:CC:DD:EE:FF` → bytes in that order.

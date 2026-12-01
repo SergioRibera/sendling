@@ -5044,6 +5044,7 @@ dependencies = [
 name = "sendling-wifi"
 version = "0.1.0"
 dependencies = [
+ "sendling-connections",
  "sendling-share",
  "thiserror 2.0.21",
  "tokio",

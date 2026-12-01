@@ -23,6 +23,10 @@ mod platform;
 #[path = "unsupported.rs"]
 mod platform;
 
+use std::future::Future;
+use std::pin::Pin;
+
+use sendling_connections::{Membership, UpgradeError, UpgradeOffer, Upgrader};
 pub use sendling_share::{WifiNetwork, WifiSecurity};
 
 /// Why the computer's Wi-Fi could not be read or joined.
@@ -139,4 +143,38 @@ fn run(tool: &'static str, args: &[&str]) -> Result<String, WifiError> {
         });
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// Takes the faster medium a peer offers during a transfer: its LAN
+/// address as is, its hotspot by joining it until the connection ends
+/// (the computer then goes back to the network it was on).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct JoinOffers;
+
+impl Upgrader for JoinOffers {
+    fn join<'a>(
+        &'a self,
+        offer: &'a UpgradeOffer,
+    ) -> Pin<Box<dyn Future<Output = Result<Membership, UpgradeError>> + Send + 'a>> {
+        Box::pin(async move {
+            match offer {
+                UpgradeOffer::WifiLan { .. } => Ok(Box::new(()) as Membership),
+                UpgradeOffer::WifiHotspot { ssid, password, .. } => {
+                    tracing::info!(%ssid, "joining the peer's hotspot");
+                    let network = WifiNetwork {
+                        ssid: ssid.clone(),
+                        // Android hotspots are WPA2-PSK; WPA3 transition
+                        // networks accept it too.
+                        security: WifiSecurity::WpaPsk,
+                        password: password.clone(),
+                        hidden: false,
+                    };
+                    let joined = join_temporarily(network)
+                        .await
+                        .map_err(|err| UpgradeError(err.to_string()))?;
+                    Ok(Box::new(joined) as Membership)
+                }
+            }
+        })
+    }
 }

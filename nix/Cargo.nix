@@ -18547,6 +18547,10 @@ rec {
         ];
         dependencies = [
           {
+            name = "sendling-connections";
+            packageId = "sendling-connections";
+          }
+          {
             name = "sendling-share";
             packageId = "sendling-share";
           }

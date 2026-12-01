@@ -12,7 +12,8 @@ keywords               = ["wifi", "networkmanager", "wlan", "quick-share"]
 categories             = ["network-programming", "os"]
 
 [dependencies]
-sendling-share.workspace = true
+sendling-connections.workspace = true
+sendling-share.workspace       = true
 thiserror.workspace      = true
 tokio                    = { workspace = true, features = ["rt", "sync"] }
 tracing.workspace        = true
