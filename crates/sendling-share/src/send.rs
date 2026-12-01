@@ -308,7 +308,8 @@ async fn transfer(
                     path: file.path.clone(),
                     source,
                 })?;
-        tracing::info!(name = %file.name, size = file.size, "sending");
+        tracing::info!(size = file.size, "sending a file");
+        tracing::debug!(name = %file.name, "sending");
         handle
             .send_file(*payload, &file.name, file.size, source, |sent| {
                 on_progress(Progress {

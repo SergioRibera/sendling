@@ -162,7 +162,10 @@ async fn accept_loop(listener: LanListener, events: Events, controls: Controls) 
     loop {
         match listener.accept().await {
             Ok((socket, peer)) => {
-                tracing::info!(%peer, "incoming connection");
+                // Addresses, names and SSIDs only at debug: info and up can end
+                // up in a crash report.
+                tracing::info!("incoming connection");
+                tracing::debug!(%peer, "incoming connection from");
                 tokio::spawn(incoming(socket, None, events.clone(), controls.clone()));
             }
             Err(err) => {
@@ -182,7 +185,8 @@ async fn bluetooth_accept_loop(
     controls: Controls,
 ) {
     while let Some((stream, peer)) = rfcomm.accept().await {
-        tracing::info!(?peer, "incoming Bluetooth connection");
+        tracing::info!("incoming Bluetooth connection");
+        tracing::debug!(?peer, "incoming Bluetooth connection from");
         tokio::spawn(incoming(
             stream,
             Some(local),

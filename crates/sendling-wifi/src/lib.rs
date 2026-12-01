@@ -164,7 +164,8 @@ impl Upgrader for JoinOffers {
             match offer {
                 UpgradeOffer::WifiLan { .. } => Ok(Box::new(()) as Membership),
                 UpgradeOffer::WifiHotspot { ssid, password, .. } => {
-                    tracing::info!(%ssid, "joining the peer's hotspot");
+                    tracing::info!("joining the peer's hotspot");
+                    tracing::debug!(%ssid, "hotspot");
                     let network = WifiNetwork {
                         ssid: ssid.clone(),
                         // Android hotspots are WPA2-PSK; WPA3 transition

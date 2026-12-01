@@ -109,7 +109,8 @@ pub(super) fn join_temporarily(network: &WifiNetwork) -> Result<Joined, WifiErro
         )
         .map_err(dbus)?;
     activated(&bus, &active)?;
-    tracing::info!(ssid = %network.ssid, "joined temporarily");
+    tracing::info!("joined temporarily");
+    tracing::debug!(ssid = %network.ssid, "joined");
     Ok(Joined { active })
 }
 
