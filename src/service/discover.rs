@@ -88,6 +88,7 @@ async fn browse(mut discovery: Discovery, own: EndpointId, events: Events) {
                     name,
                     kind: ad.map_or(DeviceType::Unknown, |ad| ad.device_type),
                     addresses: Vec::new(),
+                    bluetooth: None,
                 });
                 let before = device.addresses.len();
                 for address in found.addresses {
@@ -134,6 +135,7 @@ async fn listen(mut scanner: BleScanner, own: EndpointId, events: Events) {
             name,
             kind: ad.map_or(DeviceType::Unknown, |ad| ad.device_type),
             addresses: Vec::new(),
+            bluetooth: endpoint.bluetooth_mac,
         }));
     }
 }

@@ -2,15 +2,18 @@
 //! listener and, while hidden, the "someone nearby is sharing" watch.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use sendling_ble::{BleAdvertiser, BleScanner, FastInitType, Heard, NearbyAdvertisement};
+use sendling_ble::{
+    BleAdvertiser, BleScanner, BluetoothAddress, FastInitType, Heard, NearbyAdvertisement, Rfcomm,
+};
 use sendling_connections::mdns::Advertiser;
 use sendling_connections::{
-    EndpointId, LanListener, LocalEndpoint, Mediums, ServiceId, WifiLanServiceInfo, accept,
+    EndpointId, LanListener, LocalEndpoint, Mediums, ServiceId, Transport, WifiLanServiceInfo,
+    accept,
 };
 use sendling_share::{Advertisement, DeviceType};
-use tokio::net::TcpStream;
 
 use super::{Controls, Event, Events, Radio, TransferId, Visibility, transfer};
 
@@ -40,13 +43,19 @@ impl Drop for Background {
 /// it (the mDNS goodbye included).
 pub(super) struct Advertising {
     _listener: Option<Background>,
+    _bluetooth: Option<Background>,
     _mdns: Option<Advertiser>,
     _ble: Option<BleAdvertiser>,
     _nearby: Option<Background>,
 }
 
 impl Advertising {
-    pub(super) async fn start(config: Config, events: &Events, controls: &Controls) -> Self {
+    pub(super) async fn start(
+        config: Config,
+        events: &Events,
+        controls: &Controls,
+        rfcomm: Option<Arc<Rfcomm>>,
+    ) -> Self {
         if !config.visibility.is_visible() {
             let nearby = if config.notify_nearby {
                 watch_nearby(events).await
@@ -56,6 +65,7 @@ impl Advertising {
             events.emit(Event::Network(Ok(0)));
             return Self {
                 _listener: None,
+                _bluetooth: None,
                 _mdns: None,
                 _ble: None,
                 _nearby: nearby,
@@ -96,14 +106,29 @@ impl Advertising {
                 None
             }
         };
-        let ble = announce_endpoint(local.id, &local.info, events).await;
+        let ble = announce_endpoint(
+            local.id,
+            &local.info,
+            rfcomm.as_ref().map(|rfcomm| rfcomm.address()),
+            events,
+        )
+        .await;
         let listener = Background(tokio::spawn(accept_loop(
             listener,
             events.clone(),
             controls.clone(),
         )));
+        let bluetooth = rfcomm.map(|rfcomm| {
+            Background(tokio::spawn(bluetooth_accept_loop(
+                rfcomm,
+                local.id,
+                events.clone(),
+                controls.clone(),
+            )))
+        });
         Self {
             _listener: Some(listener),
+            _bluetooth: bluetooth,
             _mdns: mdns,
             _ble: ble,
             _nearby: None,
@@ -113,6 +138,7 @@ impl Advertising {
     const fn stopped() -> Self {
         Self {
             _listener: None,
+            _bluetooth: None,
             _mdns: None,
             _ble: None,
             _nearby: None,
@@ -137,7 +163,7 @@ async fn accept_loop(listener: LanListener, events: Events, controls: Controls) 
         match listener.accept().await {
             Ok((socket, peer)) => {
                 tracing::info!(%peer, "incoming connection");
-                tokio::spawn(incoming(socket, events.clone(), controls.clone()));
+                tokio::spawn(incoming(socket, None, events.clone(), controls.clone()));
             }
             Err(err) => {
                 tracing::warn!("accepting a connection failed: {err}");
@@ -147,9 +173,35 @@ async fn accept_loop(listener: LanListener, events: Events, controls: Controls) 
     }
 }
 
-async fn incoming(socket: TcpStream, events: Events, controls: Controls) {
+/// Phones that reach this computer over Bluetooth Classic, with no shared
+/// network.
+async fn bluetooth_accept_loop(
+    rfcomm: Arc<Rfcomm>,
+    local: EndpointId,
+    events: Events,
+    controls: Controls,
+) {
+    while let Some((stream, peer)) = rfcomm.accept().await {
+        tracing::info!(?peer, "incoming Bluetooth connection");
+        tokio::spawn(incoming(
+            stream,
+            Some(local),
+            events.clone(),
+            controls.clone(),
+        ));
+    }
+}
+
+/// A connection to answer. `bluetooth` is this side's endpoint id when it
+/// came over Bluetooth: large shares then move to the sender's hotspot.
+async fn incoming(
+    transport: impl Transport,
+    bluetooth: Option<EndpointId>,
+    events: Events,
+    controls: Controls,
+) {
     let id = TransferId::next();
-    let pending = match accept(socket).await {
+    let pending = match accept(transport).await {
         Ok(pending) => pending,
         Err(err @ sendling_connections::ConnectionError::ClosedWithoutRequest) => {
             tracing::debug!("{err}");
@@ -160,18 +212,35 @@ async fn incoming(socket: TcpStream, events: Events, controls: Controls) {
             return;
         }
     };
+    let pending = match bluetooth {
+        Some(local) => pending.upgrade_with(local, Arc::new(sendling_wifi::JoinOffers)),
+        None => pending,
+    };
     let control = controls.register(id);
-    transfer::Incoming { id, pending }
-        .run(&events, control)
-        .await;
+    transfer::Incoming {
+        id,
+        pending,
+        prefer_hotspot: bluetooth.is_some(),
+    }
+    .run(&events, control)
+    .await;
     controls.remove(id);
 }
 
 /// The full advertisement with the name when the adapter has extended
 /// advertising, else the short form without it.
-async fn announce_endpoint(id: EndpointId, info: &[u8], events: &Events) -> Option<BleAdvertiser> {
+async fn announce_endpoint(
+    id: EndpointId,
+    info: &[u8],
+    bluetooth: Option<BluetoothAddress>,
+    events: &Events,
+) -> Option<BleAdvertiser> {
     let hash = ServiceId::NEARBY_SHARING.hash();
-    if let Ok(regular) = NearbyAdvertisement::regular(hash, *id.as_bytes(), info.to_vec()) {
+    if let Ok(mut regular) = NearbyAdvertisement::regular(hash, *id.as_bytes(), info.to_vec()) {
+        // With the address, phones can connect over Bluetooth Classic.
+        if let Some(mac) = bluetooth {
+            regular = regular.with_bluetooth_mac(mac);
+        }
         match BleAdvertiser::endpoint(&regular).await {
             Ok(advertiser) => {
                 events.emit(Event::Bluetooth(Radio::On));

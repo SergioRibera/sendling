@@ -570,9 +570,17 @@ impl AppState {
             }
             Event::DeviceFound(device) => {
                 match self.devices.iter_mut().find(|known| known.id == device.id) {
-                    // A Bluetooth sighting never hides the LAN addresses.
-                    Some(known) if device.addresses.is_empty() => known.name = device.name,
-                    Some(known) => *known = device,
+                    // A Bluetooth sighting never hides the LAN addresses, and a
+                    // LAN record keeps the Bluetooth address heard before.
+                    Some(known) if device.addresses.is_empty() => {
+                        known.name = device.name;
+                        known.bluetooth = device.bluetooth.or(known.bluetooth);
+                    }
+                    Some(known) => {
+                        let bluetooth = known.bluetooth;
+                        *known = device;
+                        known.bluetooth = known.bluetooth.or(bluetooth);
+                    }
                     None => self.devices.push(device),
                 }
                 Channel::Devices
@@ -808,6 +816,7 @@ mod tests {
                 name: "Phone".to_owned(),
                 kind: DeviceType::Phone,
                 addresses: Vec::new(),
+                bluetooth: None,
             },
             draft: Draft {
                 wifi: Some(WifiNetwork {

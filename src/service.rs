@@ -15,6 +15,7 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use sendling_ble::{BluetoothAddress, Rfcomm};
 use sendling_connections::EndpointId;
 use sendling_share::{Decline, DeviceType, Progress, WifiNetwork};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
@@ -40,15 +41,24 @@ pub struct Device {
     pub id: String,
     pub name: String,
     pub kind: DeviceType,
-    /// Empty while the device was only heard over Bluetooth: it is waking
-    /// up and cannot be dialled yet.
+    /// Empty while the device was only heard over Bluetooth.
     pub addresses: Vec<SocketAddr>,
+    /// Its Bluetooth Classic address, from its BLE announcement: it can be
+    /// reached over RFCOMM without a shared network.
+    pub bluetooth: Option<BluetoothAddress>,
 }
 
 impl Device {
+    /// It can be dialled: on the LAN, or over Bluetooth Classic.
     #[must_use]
     pub const fn is_reachable(&self) -> bool {
-        !self.addresses.is_empty()
+        !self.addresses.is_empty() || self.bluetooth.is_some()
+    }
+
+    /// Only over Bluetooth: no shared network.
+    #[must_use]
+    pub const fn over_bluetooth_only(&self) -> bool {
+        self.addresses.is_empty() && self.bluetooth.is_some()
     }
 }
 
@@ -302,6 +312,9 @@ struct Engine {
     controls: Controls,
     advertising: Option<advertise::Advertising>,
     discovery: Option<discover::Discovering>,
+    /// Bluetooth Classic, for transfers without a shared network; started
+    /// on first use, again while it fails (no adapter, adapter off).
+    rfcomm: Option<Arc<Rfcomm>>,
 }
 
 impl Engine {
@@ -312,7 +325,19 @@ impl Engine {
             controls: Controls::default(),
             advertising: None,
             discovery: None,
+            rfcomm: None,
         }
+    }
+
+    async fn rfcomm(&mut self) -> Option<Arc<Rfcomm>> {
+        if self.rfcomm.is_none() {
+            self.rfcomm = Rfcomm::start()
+                .await
+                .inspect_err(|err| tracing::info!("no Bluetooth Classic: {err}"))
+                .ok()
+                .map(Arc::new);
+        }
+        self.rfcomm.clone()
     }
 
     async fn run(mut self, mut commands: UnboundedReceiver<Command>) {
@@ -339,8 +364,11 @@ impl Engine {
                     port,
                     notify_nearby,
                 };
-                self.advertising =
-                    Some(advertise::Advertising::start(config, &self.events, &self.controls).await);
+                let rfcomm = self.rfcomm().await;
+                self.advertising = Some(
+                    advertise::Advertising::start(config, &self.events, &self.controls, rfcomm)
+                        .await,
+                );
             }
             Command::StartDiscovery { wake } => {
                 self.discovery = None;
@@ -371,6 +399,7 @@ impl Engine {
                     paths,
                     texts,
                     wifi,
+                    rfcomm: self.rfcomm().await,
                 };
                 tokio::spawn(outgoing.run(self.events.clone(), self.controls.clone(), control));
             }

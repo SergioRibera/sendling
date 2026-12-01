@@ -410,7 +410,9 @@ impl Component for DeviceCard {
         let active = (*hovered.read() || self.selected) && reachable && self.enabled;
         let device = self.device.clone();
         let enabled = self.enabled;
-        let detail = if reachable {
+        let detail = if device.over_bluetooth_only() {
+            format!("{} · Bluetooth", crate::state::device_label(device.kind))
+        } else if reachable {
             format!("{} · Wi-Fi", crate::state::device_label(device.kind))
         } else {
             "Waking it up over Bluetooth".to_owned()

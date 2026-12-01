@@ -200,6 +200,7 @@ fn device(id: &str, name: &str, kind: DeviceType, reachable: bool) -> Device {
         } else {
             Vec::new()
         },
+        bluetooth: None,
     }
 }
 

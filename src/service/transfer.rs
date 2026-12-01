@@ -1,9 +1,11 @@
 //! One task per transfer, in both directions.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use sendling_connections::{EndpointId, PendingConnection, connect};
+use sendling_ble::Rfcomm;
+use sendling_connections::{EndpointId, LocalEndpoint, Mediums, PendingConnection, connect};
 use sendling_share::{
     Decline, IncomingShare, Progress, SendOutcome, Share, ShareError, WifiNetwork,
 };
@@ -150,6 +152,8 @@ pub(super) struct Outgoing {
     pub(super) paths: Vec<PathBuf>,
     pub(super) texts: Vec<String>,
     pub(super) wifi: Vec<WifiNetwork>,
+    /// For devices heard only over Bluetooth.
+    pub(super) rfcomm: Option<Arc<Rfcomm>>,
 }
 
 impl Outgoing {
@@ -180,16 +184,14 @@ impl Outgoing {
             Ok(local) => local,
             Err(err) => return Outcome::Failed(err),
         };
-        let dialled = tokio::select! {
-            dialled = dial(&self.device) => dialled,
+        let connected = tokio::select! {
+            connected = self.connect(local) => connected,
             () = canceled(control) => return Outcome::Canceled,
         };
-        let Some(socket) = dialled else {
-            return Outcome::Unreachable;
-        };
-        let pending = match connect(socket, &local).await {
-            Ok(pending) => pending,
-            Err(err) => return Outcome::Failed(error_chain(&err)),
+        let pending = match connected {
+            Ok(Some(pending)) => pending,
+            Ok(None) => return Outcome::Unreachable,
+            Err(err) => return Outcome::Failed(err),
         };
         let mut throttle = Throttle::new(events, self.id);
         let sent = sendling_share::send(
@@ -217,6 +219,42 @@ impl Outgoing {
 }
 
 /// The first address that answers, IPv4 first.
+impl Outgoing {
+    /// Reach the device: over the LAN when it has an address, else over
+    /// Bluetooth Classic, moving to its hotspot once it accepts. `None`
+    /// when no medium reached it.
+    async fn connect(&self, mut local: LocalEndpoint) -> Result<Option<PendingConnection>, String> {
+        if let Some(socket) = dial(&self.device).await {
+            return connect(socket, &local)
+                .await
+                .map(Some)
+                .map_err(|err| error_chain(&err));
+        }
+        let (Some(peer), Some(rfcomm)) = (self.device.bluetooth, &self.rfcomm) else {
+            return Ok(None);
+        };
+        let stream = match rfcomm.connect(peer).await {
+            Ok(stream) => stream,
+            Err(err) => {
+                tracing::warn!("cannot reach the device over Bluetooth: {err}");
+                return Ok(None);
+            }
+        };
+        local.mediums = Mediums {
+            bluetooth: true,
+            wifi_hotspot_client: true,
+            supports_5_ghz: true,
+            ..Mediums::WIFI_LAN
+        };
+        connect(stream, &local)
+            .await
+            .map(|pending| {
+                Some(pending.upgrade_with(self.endpoint, Arc::new(sendling_wifi::JoinOffers)))
+            })
+            .map_err(|err| error_chain(&err))
+    }
+}
+
 async fn dial(device: &Device) -> Option<TcpStream> {
     for address in &device.addresses {
         match tokio::time::timeout(CONNECT_TIMEOUT, TcpStream::connect(address)).await {
@@ -231,18 +269,23 @@ async fn dial(device: &Device) -> Option<TcpStream> {
 pub(super) struct Incoming {
     pub(super) id: TransferId,
     pub(super) pending: PendingConnection,
+    /// It came over Bluetooth: ask the sender for its hotspot.
+    pub(super) prefer_hotspot: bool,
 }
 
 impl Incoming {
     pub(super) async fn run(self, events: &Events, mut control: UnboundedReceiver<Control>) {
         let id = self.id;
-        let share = match sendling_share::receive(self.pending).await {
+        let mut share = match sendling_share::receive(self.pending).await {
             Ok(share) => share,
             Err(err) => {
                 tracing::warn!("incoming share failed before the request: {err}");
                 return;
             }
         };
+        if self.prefer_hotspot {
+            share.prefer_hotspot();
+        }
         let request = request_of(&share);
         if share.offer().is_unsupported() {
             if let Err(err) = share.decline(Decline::UnsupportedAttachmentType).await {
