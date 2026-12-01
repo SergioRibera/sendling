@@ -41,6 +41,14 @@ mod memory;
     target_os = "watchos",
     target_os = "visionos"
 )))]
+mod notify;
+#[cfg(not(any(
+    target_os = "android",
+    target_os = "ios",
+    target_os = "tvos",
+    target_os = "watchos",
+    target_os = "visionos"
+)))]
 pub mod service;
 #[cfg(not(any(
     target_os = "android",

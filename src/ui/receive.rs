@@ -11,7 +11,7 @@ use super::send::{device_glyph, progress_rows, progress_summary, transfer_header
 use super::theme::{Palette, font, radius, space, use_palette};
 use super::widgets::{Btn, Glyph, body, caption, card, divider, plain_tile, sheet, text, tile};
 use crate::controller::Controller;
-use crate::service::{IncomingFile, Outcome};
+use crate::service::{IncomingFile, IncomingRequest, Outcome};
 use crate::state::{Action, AppState, Channel, Incoming, Phase, device_label};
 
 /// Files listed in the request before "and N more".
@@ -26,8 +26,7 @@ fn file_glyph(file: &IncomingFile) -> Glyph {
 }
 
 /// `5 files`, `a link`, `2 files and a text`.
-fn offer_summary(incoming: &Incoming) -> String {
-    let request = &incoming.request;
+pub(crate) fn offer_summary(request: &IncomingRequest) -> String {
     let files = match request.files.len() {
         0 => None,
         1 => Some("a file".to_owned()),
@@ -271,11 +270,11 @@ impl Component for RequestSheet {
                             )
                             .child(caption(
                                 if request.total == 0 {
-                                    format!("wants to share {}", offer_summary(&incoming))
+                                    format!("wants to share {}", offer_summary(&incoming.request))
                                 } else {
                                     format!(
                                         "wants to share {} · {}",
-                                        offer_summary(&incoming),
+                                        offer_summary(&incoming.request),
                                         format::bytes(request.total)
                                     )
                                 },

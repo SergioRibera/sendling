@@ -13,8 +13,13 @@ use istmo_autostart::{
 };
 use istmo_data_store::{DataStoreHost, DesktopDataStoreFactory};
 use istmo_file_picker::{DesktopFilePicker, FilePickerHost};
+use istmo_notifications::{DesktopNotifications, NotificationsHost};
 use istmo_opener::{DesktopOpener, OpenerHost, SchemePolicy};
 use istmo_tray::{DesktopTray, TrayHost};
+
+/// `[app] id` in istmo.toml: the Wayland app id and the desktop entry the
+/// notification server shows Sendling's notifications under.
+pub(crate) const APP_ID: &str = "rs.sergioribera.sendling";
 
 /// How often the theme and network samplers run. The theme sampler runs
 /// `gsettings` / `defaults` and caps itself at once every two seconds.
@@ -68,6 +73,11 @@ pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     runtime.register_host(DataStoreHost::new(DesktopDataStoreFactory));
     runtime.register_host(AutostartHost::new(DesktopAutostart::new(autostart)));
     runtime.register_host(TrayHost::new(DesktopTray::default()));
+    let notifications = notifications();
+    runtime.register_host(NotificationsHost::new(notifications.clone()));
+    // Now, not on the first call: a click that started the app is
+    // delivered before the UI subscribes.
+    notifications.attach(&runtime);
     let file_picker = DesktopFilePicker::new();
     // Forgets a picked file's path once the client drops its handle.
     file_picker.install_release_hook(&runtime);
@@ -163,4 +173,22 @@ fn emulate(runtime: &Arc<Runtime>, envelope: Envelope) {
     if let Err(err) = runtime.dispatch_inbound(reply) {
         log::debug!("desktop emulator reply for {what} dropped: {err}");
     }
+}
+
+/// The notification host, under Sendling's app id: the default is the
+/// executable name, which matches no desktop entry.
+#[cfg(target_os = "linux")]
+fn notifications() -> DesktopNotifications {
+    DesktopNotifications::builder(
+        istmo_notifications::desktop::linux::LinuxOptions::new()
+            .with_app_id(APP_ID)
+            .start(),
+    )
+    .build()
+}
+
+/// The notification host. Windows takes the registration `main` made.
+#[cfg(not(target_os = "linux"))]
+fn notifications() -> DesktopNotifications {
+    DesktopNotifications::default()
 }

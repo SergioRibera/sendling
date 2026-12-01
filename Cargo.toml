@@ -112,6 +112,8 @@ istmo-data-store  = "0.1.1-alpha.7"
 # its own wl_data_device).
 istmo-dnd         = "0.1.1-alpha.7"
 istmo-file-picker = "0.1.1-alpha.7"
+# Incoming requests and finished transfers, with the window closed too.
+istmo-notifications = "0.1.1-alpha.7"
 istmo-opener      = "0.1.1-alpha.7"
 # Sendling keeps receiving with the window closed (StatusNotifierItem over
 # D-Bus on Linux, the notification area, the menu bar).
@@ -183,8 +185,8 @@ too_many_lines = "allow"
 [profile.release]
 lto = "thin"
 
-# istmo-tray and istmo-autostart are not on crates.io yet: every istmo
-# crate comes from the local checkout until the next release.
+# istmo-tray, istmo-autostart and istmo-notifications are not on crates.io
+# yet: every istmo crate comes from the local checkout until the next release.
 [patch.crates-io]
 istmo                = { path = "../istmo/istmo" }
 istmo-android        = { path = "../istmo/istmo/crates/android" }
@@ -197,6 +199,7 @@ istmo-file-picker    = { path = "../istmo/istmo/plugins/file-picker" }
 istmo-ios            = { path = "../istmo/istmo/crates/ios" }
 istmo-macros         = { path = "../istmo/istmo/crates/macros" }
 istmo-menu           = { path = "../istmo/istmo/crates/menu" }
+istmo-notifications  = { path = "../istmo/istmo/plugins/notifications" }
 istmo-opener         = { path = "../istmo/istmo/plugins/opener" }
 istmo-plugins        = { path = "../istmo/istmo/crates/plugins" }
 istmo-plugins-schema = { path = "../istmo/istmo/crates/plugins-schema" }

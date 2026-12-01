@@ -9150,6 +9150,194 @@ rec {
         ];
 
       };
+      "istmo-notifications" = rec {
+        crateName = "istmo-notifications";
+        version = "0.1.1-alpha.7";
+        edition = "2024";
+        links = "istmo_notifications";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../../istmo/istmo/plugins/notifications; };
+        libName = "istmo_notifications";
+        authors = [
+          "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
+          "istmo contributors"
+        ];
+        dependencies = [
+          {
+            name = "block2";
+            packageId = "block2 0.6.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" ];
+          }
+          {
+            name = "flume";
+            packageId = "flume 0.11.1";
+            usesDefaultFeatures = false;
+            features = [ "async" "select" ];
+          }
+          {
+            name = "istmo-core";
+            packageId = "istmo-core";
+          }
+          {
+            name = "istmo-macros";
+            packageId = "istmo-macros";
+          }
+          {
+            name = "istmo-plugins";
+            packageId = "istmo-plugins";
+          }
+          {
+            name = "jiff";
+            packageId = "jiff";
+          }
+          {
+            name = "jiff";
+            packageId = "jiff";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+            features = [ "js" ];
+          }
+          {
+            name = "js-sys";
+            packageId = "js-sys";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" ];
+          }
+          {
+            name = "objc2-app-kit";
+            packageId = "objc2-app-kit 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "NSApplication" "NSResponder" "NSRunningApplication" "NSWorkspace" ];
+          }
+          {
+            name = "objc2-foundation";
+            packageId = "objc2-foundation 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "block2" "NSArray" "NSBundle" "NSData" "NSDate" "NSDictionary" "NSEnumerator" "NSError" "NSNotification" "NSObject" "NSOperation" "NSProcessInfo" "NSSet" "NSString" "NSURL" "NSValue" ];
+          }
+          {
+            name = "objc2-intents";
+            packageId = "objc2-intents";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "block2" "INImage" "INIntent" "INIntentResponse" "INInteraction" "INOutgoingMessageType" "INPerson" "INPersonHandle" "INSendMessageAttachment" "INSendMessageIntent" "INSpeakableString" ];
+          }
+          {
+            name = "objc2-user-notifications";
+            packageId = "objc2-user-notifications 0.3.2";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "std" "block2" "UNError" "UNNotification" "UNNotificationAction" "UNNotificationAttachment" "UNNotificationCategory" "UNNotificationContent" "UNNotificationRequest" "UNNotificationResponse" "UNNotificationSettings" "UNNotificationSound" "UNNotificationTrigger" "UNUserNotificationCenter" ];
+          }
+          {
+            name = "oneshot";
+            packageId = "oneshot";
+            usesDefaultFeatures = false;
+            features = [ "std" "async" ];
+          }
+          {
+            name = "pollster";
+            packageId = "pollster";
+            target = { target, features }: (!("wasm32" == target."arch" or null));
+          }
+          {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "std" "fs" ];
+          }
+          {
+            name = "send_wrapper";
+            packageId = "send_wrapper";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "wasm-bindgen";
+            packageId = "wasm-bindgen";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "wasm-bindgen-futures";
+            packageId = "wasm-bindgen-futures";
+            target = { target, features }: ("wasm32" == target."arch" or null);
+          }
+          {
+            name = "windows";
+            packageId = "windows";
+            target = { target, features }: (target."windows" or false);
+            features = [ "ApplicationModel" "Data_Xml_Dom" "Foundation" "UI_Notifications" "Win32_Foundation" "Win32_Security" "Win32_System_Com" "Win32_System_Console" "Win32_System_Threading" "Win32_UI_Notifications" "Win32_UI_Shell" ];
+          }
+          {
+            name = "windows-collections";
+            packageId = "windows-collections";
+            target = { target, features }: (target."windows" or false);
+          }
+          {
+            name = "windows-core";
+            packageId = "windows-core";
+            target = { target, features }: (target."windows" or false);
+          }
+          {
+            name = "windows-registry";
+            packageId = "windows-registry";
+            target = { target, features }: (target."windows" or false);
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 5.19.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "blocking-api" "async-io" ];
+          }
+        ];
+        buildDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+        ];
+        devDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+          {
+            name = "pollster";
+            packageId = "pollster";
+          }
+          {
+            name = "rustix";
+            packageId = "rustix 1.1.6";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "std" "fs" ];
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 5.19.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "blocking-api" "async-io" ];
+          }
+        ];
+        features = {
+        };
+      };
       "istmo-opener" = rec {
         crateName = "istmo-opener";
         version = "0.1.1-alpha.7";
@@ -9541,6 +9729,196 @@ rec {
         features = {
           "no-panic" = [ "dep:no-panic" ];
         };
+      };
+      "jiff" = rec {
+        crateName = "jiff";
+        version = "1.0.3";
+        edition = "2024";
+        sha256 = "0gsv93g57isz4xjh7d739zjikn4l1mxpixi5818ihs3baf4jwzqh";
+        authors = [
+          "Andrew Gallant <jamslam@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "jiff-core";
+            packageId = "jiff-core";
+            rename = "jcore";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "jiff-static";
+            packageId = "jiff-static";
+            optional = true;
+          }
+          {
+            name = "jiff-static";
+            packageId = "jiff-static";
+            target = { target, features }: false;
+          }
+          {
+            name = "jiff-tzdb-platform";
+            packageId = "jiff-tzdb-platform";
+            optional = true;
+            target = { target, features }: ((target."windows" or false) || (builtins.elem "wasm" target."family"));
+          }
+          {
+            name = "js-sys";
+            packageId = "js-sys";
+            optional = true;
+            target = { target, features }: ((("wasm32" == target."arch" or null) || ("wasm64" == target."arch" or null)) && ("unknown" == target."os" or null));
+          }
+          {
+            name = "log";
+            packageId = "log";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "portable-atomic";
+            packageId = "portable-atomic";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!("ptr" == target."has_atomic" or null));
+          }
+          {
+            name = "portable-atomic-util";
+            packageId = "portable-atomic-util";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!("ptr" == target."has_atomic" or null));
+          }
+          {
+            name = "serde_core";
+            packageId = "serde_core";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "wasm-bindgen";
+            packageId = "wasm-bindgen";
+            optional = true;
+            target = { target, features }: ((("wasm32" == target."arch" or null) || ("wasm64" == target."arch" or null)) && ("unknown" == target."os" or null));
+          }
+          {
+            name = "windows-link";
+            packageId = "windows-link";
+            optional = true;
+            target = { target, features }: (target."windows" or false);
+          }
+        ];
+        devDependencies = [
+          {
+            name = "log";
+            packageId = "log";
+          }
+        ];
+        features = {
+          "alloc" = [ "jcore/alloc" "serde_core?/alloc" "portable-atomic-util/alloc" ];
+          "arbitrary" = [ "dep:arbitrary" "jcore/arbitrary" "std" ];
+          "default" = [ "std" "tz-system" "tz-fat" "tzdb-bundle-platform" "tzdb-zoneinfo" "tzdb-concatenated" "perf-inline" ];
+          "defmt" = [ "dep:defmt" "jcore/defmt" ];
+          "js" = [ "dep:wasm-bindgen" "dep:js-sys" ];
+          "logging" = [ "dep:log" "jcore/logging" ];
+          "serde" = [ "dep:serde_core" ];
+          "static" = [ "static-tz" "jiff-static?/tzdb" ];
+          "static-tz" = [ "dep:jiff-static" ];
+          "std" = [ "alloc" "jcore/std" "log?/std" "serde_core?/std" ];
+          "tz-fat" = [ "jcore/tz-fat" "jiff-static?/tz-fat" ];
+          "tz-system" = [ "std" "dep:windows-link" ];
+          "tzdb-bundle-always" = [ "dep:jiff-tzdb" "alloc" ];
+          "tzdb-bundle-platform" = [ "dep:jiff-tzdb-platform" "alloc" ];
+          "tzdb-concatenated" = [ "std" ];
+          "tzdb-zoneinfo" = [ "std" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" "default" "js" "perf-inline" "std" "tz-fat" "tz-system" "tzdb-bundle-platform" "tzdb-concatenated" "tzdb-zoneinfo" ];
+      };
+      "jiff-core" = rec {
+        crateName = "jiff-core";
+        version = "1.0.2";
+        edition = "2024";
+        sha256 = "13zmvsh1sn4skdfhdl7z3m19xs7nw6g1lgr5halmdx1bvwz94k6l";
+        libName = "jiff_core";
+        authors = [
+          "Andrew Gallant <jamslam@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "log";
+            packageId = "log";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "arbitrary" = [ "dep:arbitrary" "std" ];
+          "default" = [ "std" "tz-fat" ];
+          "defmt" = [ "dep:defmt" ];
+          "logging" = [ "dep:log" ];
+          "std" = [ "alloc" "log?/std" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" "default" "std" "tz-fat" ];
+      };
+      "jiff-static" = rec {
+        crateName = "jiff-static";
+        version = "1.0.3";
+        edition = "2024";
+        sha256 = "1j7mhnhyw2d4xlzb756mn45w6z82y3w8xhi5p4r3wflyaqggg5j9";
+        procMacro = true;
+        libName = "jiff_static";
+        authors = [
+          "Andrew Gallant <jamslam@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "jiff-core";
+            packageId = "jiff-core";
+            rename = "jcore";
+          }
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+          }
+          {
+            name = "syn";
+            packageId = "syn 3.0.10";
+          }
+        ];
+        features = {
+          "tzdb" = [ "dep:jiff-tzdb" ];
+        };
+        resolvedDefaultFeatures = [ "default" "tz-fat" ];
+      };
+      "jiff-tzdb" = rec {
+        crateName = "jiff-tzdb";
+        version = "1.0.0";
+        edition = "2024";
+        sha256 = "1z1srzss9rngld9aarrkb8a7gjwj8gc1symv6d5a8xd8d0dimrqj";
+        libName = "jiff_tzdb";
+        libPath = "lib.rs";
+        authors = [
+          "Andrew Gallant <jamslam@gmail.com>"
+        ];
+
+      };
+      "jiff-tzdb-platform" = rec {
+        crateName = "jiff-tzdb-platform";
+        version = "1.0.0";
+        edition = "2024";
+        sha256 = "03j24mjzbgs8yphn0p4pmfki8lsh0p478wlw337zda6gmy2b4rfw";
+        libName = "jiff_tzdb_platform";
+        libPath = "lib.rs";
+        authors = [
+          "Andrew Gallant <jamslam@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "jiff-tzdb";
+            packageId = "jiff-tzdb";
+          }
+        ];
+
       };
       "jni 0.21.1" = rec {
         crateName = "jni";
@@ -13444,6 +13822,350 @@ rec {
         };
         resolvedDefaultFeatures = [ "FoundationErrors" "FoundationLegacySwiftCompatibility" "NSAffineTransform" "NSAppleEventDescriptor" "NSAppleEventManager" "NSAppleScript" "NSArchiver" "NSArray" "NSAttributedString" "NSAutoreleasePool" "NSBackgroundActivityScheduler" "NSBundle" "NSByteCountFormatter" "NSByteOrder" "NSCache" "NSCalendar" "NSCalendarDate" "NSCharacterSet" "NSClassDescription" "NSCoder" "NSComparisonPredicate" "NSCompoundPredicate" "NSConnection" "NSData" "NSDate" "NSDateComponentsFormatter" "NSDateFormatter" "NSDateInterval" "NSDateIntervalFormatter" "NSDebug" "NSDecimal" "NSDecimalNumber" "NSDictionary" "NSDistantObject" "NSDistributedLock" "NSDistributedNotificationCenter" "NSEnergyFormatter" "NSEnumerator" "NSError" "NSException" "NSExpression" "NSExtensionContext" "NSExtensionItem" "NSExtensionRequestHandling" "NSFileCoordinator" "NSFileHandle" "NSFileManager" "NSFilePresenter" "NSFileVersion" "NSFileWrapper" "NSFormatter" "NSGarbageCollector" "NSGeometry" "NSHFSFileTypes" "NSHTTPCookie" "NSHTTPCookieStorage" "NSHashTable" "NSHost" "NSISO8601DateFormatter" "NSIndexPath" "NSIndexSet" "NSInflectionRule" "NSInvocation" "NSItemProvider" "NSJSONSerialization" "NSKeyValueCoding" "NSKeyValueObserving" "NSKeyValueSharedObservers" "NSKeyedArchiver" "NSLengthFormatter" "NSLinguisticTagger" "NSListFormatter" "NSLocale" "NSLocalizedNumberFormatRule" "NSLock" "NSMapTable" "NSMassFormatter" "NSMeasurement" "NSMeasurementFormatter" "NSMetadata" "NSMetadataAttributes" "NSMethodSignature" "NSMorphology" "NSNetServices" "NSNotification" "NSNotificationQueue" "NSNull" "NSNumberFormatter" "NSObjCRuntime" "NSObject" "NSObjectScripting" "NSOperation" "NSOrderedCollectionChange" "NSOrderedCollectionDifference" "NSOrderedSet" "NSOrthography" "NSPathUtilities" "NSPersonNameComponents" "NSPersonNameComponentsFormatter" "NSPointerArray" "NSPointerFunctions" "NSPort" "NSPortCoder" "NSPortMessage" "NSPortNameServer" "NSPredicate" "NSProcessInfo" "NSProgress" "NSPropertyList" "NSProtocolChecker" "NSProxy" "NSRange" "NSRegularExpression" "NSRelativeDateTimeFormatter" "NSRunLoop" "NSScanner" "NSScriptClassDescription" "NSScriptCoercionHandler" "NSScriptCommand" "NSScriptCommandDescription" "NSScriptExecutionContext" "NSScriptKeyValueCoding" "NSScriptObjectSpecifiers" "NSScriptStandardSuiteCommands" "NSScriptSuiteRegistry" "NSScriptWhoseTests" "NSSet" "NSSortDescriptor" "NSSpellServer" "NSStream" "NSString" "NSTask" "NSTermOfAddress" "NSTextCheckingResult" "NSThread" "NSTimeZone" "NSTimer" "NSURL" "NSURLAuthenticationChallenge" "NSURLCache" "NSURLConnection" "NSURLCredential" "NSURLCredentialStorage" "NSURLDownload" "NSURLError" "NSURLHandle" "NSURLProtectionSpace" "NSURLProtocol" "NSURLRequest" "NSURLResponse" "NSURLSession" "NSUUID" "NSUbiquitousKeyValueStore" "NSUndoManager" "NSUnit" "NSUserActivity" "NSUserDefaults" "NSUserNotification" "NSUserScriptTask" "NSValue" "NSValueTransformer" "NSXMLDTD" "NSXMLDTDNode" "NSXMLDocument" "NSXMLElement" "NSXMLNode" "NSXMLNodeOptions" "NSXMLParser" "NSXPCConnection" "NSZone" "alloc" "bitflags" "block2" "default" "libc" "objc2-core-foundation" "std" ];
       };
+      "objc2-intents" = rec {
+        crateName = "objc2-intents";
+        version = "0.3.2";
+        edition = "2021";
+        sha256 = "09ck53y3r0gi7f0jy2xfqxil6dyd0ybmwx7a4hmjh4nyws1c1yl0";
+        libName = "objc2_intents";
+        dependencies = [
+          {
+            name = "block2";
+            packageId = "block2 0.6.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "alloc" ];
+          }
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "objc2-foundation";
+            packageId = "objc2-foundation 0.3.2";
+            usesDefaultFeatures = false;
+            features = [ "alloc" ];
+          }
+        ];
+        features = {
+          "CLPlacemark_IntentsAdditions" = [ "objc2-foundation/NSString" ];
+          "INActivateCarSignalIntent" = [ "objc2-foundation/NSObject" ];
+          "INActivateCarSignalIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INAddMediaIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INAddMediaIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INAddMediaMediaDestinationResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INAddMediaMediaItemResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INAddTasksIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INAddTasksIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INAddTasksIntent_Deprecated" = [ "objc2-foundation/NSArray" ];
+          "INAddTasksTargetTaskListResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INAddTasksTemporalEventTriggerResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INAirline" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INAirport" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INAirportGate" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INAnswerCallIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INAnswerCallIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INAppendToNoteIntent" = [ "objc2-foundation/NSObject" ];
+          "INAppendToNoteIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INBalanceAmount" = [ "objc2-foundation/NSDecimalNumber" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INBillDetails" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSObject" ];
+          "INBillPayee" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INBillPayeeResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INBoatReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INBoatTrip" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INBookRestaurantReservationIntent" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INBookRestaurantReservationIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INBooleanResolutionResult" = [ "objc2-foundation/NSValue" ];
+          "INBusReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INBusTrip" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INCallCapabilityOptions" = [ "bitflags" ];
+          "INCallGroup" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INCallRecord" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INCallRecordFilter" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INCallRecordResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INCallRecordTypeOptions" = [ "bitflags" ];
+          "INCallRecord_Deprecated" = [ "objc2-foundation/NSDate" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INCancelRideIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INCancelRideIntentResponse" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INCancelWorkoutIntent" = [ "objc2-foundation/NSObject" ];
+          "INCancelWorkoutIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INCar" = [ "objc2-foundation/NSArray" "objc2-foundation/NSMeasurement" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUnit" ];
+          "INCarChargingConnectorType" = [ "objc2-foundation/NSString" ];
+          "INCarHeadUnit" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INCarSignalOptions" = [ "bitflags" ];
+          "INCreateNoteIntent" = [ "objc2-foundation/NSObject" ];
+          "INCreateNoteIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INCreateTaskListIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INCreateTaskListIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INCurrencyAmount" = [ "objc2-foundation/NSDecimalNumber" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INCurrencyAmountResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INDateComponentsRange" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSObject" ];
+          "INDateComponentsRangeResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INDateComponentsResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSCalendar" ];
+          "INDayOfWeekOptions" = [ "bitflags" ];
+          "INDefaultCardTemplate" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INDeleteTasksIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INDeleteTasksIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INDeleteTasksTaskListResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INDeleteTasksTaskResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INDoubleResolutionResult" = [ "objc2-foundation/NSValue" ];
+          "INEditMessageIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INEditMessageIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INEndWorkoutIntent" = [ "objc2-foundation/NSObject" ];
+          "INEndWorkoutIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INEnergyResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSMeasurement" "objc2-foundation/NSUnit" ];
+          "INFile" = [ "objc2-foundation/NSData" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INFileResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INFlight" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INFlightReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INFocusStatus" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INGetAvailableRestaurantReservationBookingDefaultsIntent" = [ "objc2-foundation/NSObject" ];
+          "INGetAvailableRestaurantReservationBookingDefaultsIntentResponse" = [ "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" "objc2-foundation/NSValue" ];
+          "INGetAvailableRestaurantReservationBookingsIntent" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INGetAvailableRestaurantReservationBookingsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUserActivity" ];
+          "INGetCarLockStatusIntent" = [ "objc2-foundation/NSObject" ];
+          "INGetCarLockStatusIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" "objc2-foundation/NSValue" ];
+          "INGetCarPowerLevelStatusIntent" = [ "objc2-foundation/NSObject" ];
+          "INGetCarPowerLevelStatusIntentResponse" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSDictionary" "objc2-foundation/NSMeasurement" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUnit" "objc2-foundation/NSUserActivity" "objc2-foundation/NSValue" ];
+          "INGetReservationDetailsIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INGetReservationDetailsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INGetRestaurantGuestIntent" = [ "objc2-foundation/NSObject" ];
+          "INGetRestaurantGuestIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INGetRideStatusIntent" = [ "objc2-foundation/NSObject" ];
+          "INGetRideStatusIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INGetUserCurrentRestaurantReservationBookingsIntent" = [ "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INGetUserCurrentRestaurantReservationBookingsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INGetVisualCodeIntent" = [ "objc2-foundation/NSObject" ];
+          "INGetVisualCodeIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INHangUpCallIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INHangUpCallIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INImage" = [ "objc2-foundation/NSData" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INImageNoteContent" = [ "objc2-foundation/NSObject" ];
+          "INIntegerResolutionResult" = [ "objc2-foundation/NSValue" ];
+          "INIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INIntentDonationMetadata" = [ "objc2-foundation/NSObject" ];
+          "INIntentErrors" = [ "objc2-foundation/NSString" ];
+          "INIntentIdentifiers" = [ "objc2-foundation/NSString" ];
+          "INIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INInteraction" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDateInterval" "objc2-foundation/NSError" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INLengthResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSMeasurement" "objc2-foundation/NSUnit" ];
+          "INListCarsIntent" = [ "objc2-foundation/NSObject" ];
+          "INListCarsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INListRideOptionsIntent" = [ "objc2-foundation/NSObject" ];
+          "INListRideOptionsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INLodgingReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" "objc2-foundation/NSValue" ];
+          "INMassResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSMeasurement" "objc2-foundation/NSUnit" ];
+          "INMediaDestination" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INMediaDestinationResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INMediaItem" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INMediaItemResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INMediaSearch" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INMediaSearch_Deprecated" = [ "objc2-foundation/NSArray" "objc2-foundation/NSString" ];
+          "INMediaUserContext" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INMessage" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INMessageAttributeOptions" = [ "bitflags" ];
+          "INMessageLinkMetadata" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INMessageReaction" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INNote" = [ "objc2-foundation/NSArray" "objc2-foundation/NSCalendar" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INNoteContent" = [ "objc2-foundation/NSObject" ];
+          "INNoteContentResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INNoteResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INNotebookItemTypeResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSValue" ];
+          "INObject" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INObjectCollection" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INObjectResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INObjectSection" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INParameter" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INPauseWorkoutIntent" = [ "objc2-foundation/NSObject" ];
+          "INPauseWorkoutIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INPayBillIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INPayBillIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUserActivity" ];
+          "INPaymentAccount" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INPaymentAccountResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INPaymentAmount" = [ "objc2-foundation/NSObject" ];
+          "INPaymentAmountResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INPaymentMethod" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INPaymentMethodResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INPaymentRecord" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INPerson" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSPersonNameComponents" "objc2-foundation/NSString" ];
+          "INPersonHandle" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INPersonHandleLabel" = [ "objc2-foundation/NSString" ];
+          "INPersonRelationship" = [ "objc2-foundation/NSString" ];
+          "INPersonResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INPerson_Deprecated" = [ "objc2-foundation/NSPersonNameComponents" "objc2-foundation/NSString" ];
+          "INPerson_SiriAdditions" = [ "objc2-foundation/NSArray" ];
+          "INPhotoAttributeOptions" = [ "bitflags" ];
+          "INPlacemarkResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INPlayMediaIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INPlayMediaIntentResponse" = [ "objc2-foundation/NSDictionary" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUserActivity" ];
+          "INPlayMediaIntent_Deprecated" = [ "objc2-foundation/NSArray" "objc2-foundation/NSValue" ];
+          "INPlayMediaMediaItemResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INPlayMediaPlaybackSpeedResolutionResult" = [ "objc2-foundation/NSValue" ];
+          "INPreferences" = [ "objc2-foundation/NSString" ];
+          "INPriceRange" = [ "objc2-foundation/NSDecimalNumber" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INRecurrenceRule" = [ "objc2-foundation/NSObject" ];
+          "INRelevanceProvider" = [ "objc2-foundation/NSDate" "objc2-foundation/NSObject" ];
+          "INRelevantShortcut" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INRelevantShortcutStore" = [ "objc2-foundation/NSArray" "objc2-foundation/NSError" ];
+          "INRentalCar" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INRentalCarReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INRequestPaymentCurrencyAmountResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INRequestPaymentIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INRequestPaymentIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INRequestPaymentPayerResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INRequestRideIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INRequestRideIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INRequestRideIntent_Deprecated" = [ "objc2-foundation/NSValue" ];
+          "INReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INReservationAction" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INRestaurant" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INRestaurantGuest" = [ "objc2-foundation/NSObject" "objc2-foundation/NSPersonNameComponents" "objc2-foundation/NSString" ];
+          "INRestaurantGuestDisplayPreferences" = [ "objc2-foundation/NSObject" ];
+          "INRestaurantGuestResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INRestaurantOffer" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INRestaurantReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" "objc2-foundation/NSValue" ];
+          "INRestaurantReservationBooking" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INRestaurantReservationUserBooking" = [ "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INRestaurantResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INResumeWorkoutIntent" = [ "objc2-foundation/NSObject" ];
+          "INResumeWorkoutIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INRideCompletionStatus" = [ "objc2-foundation/NSObject" "objc2-foundation/NSSet" "objc2-foundation/NSUserActivity" ];
+          "INRideDriver" = [ "objc2-foundation/NSObject" "objc2-foundation/NSPersonNameComponents" "objc2-foundation/NSString" ];
+          "INRideDriver_Deprecated" = [ "objc2-foundation/NSPersonNameComponents" "objc2-foundation/NSString" ];
+          "INRideFareLineItem" = [ "objc2-foundation/NSDecimalNumber" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INRideFeedbackTypeOptions" = [ "bitflags" ];
+          "INRideOption" = [ "objc2-foundation/NSArray" "objc2-foundation/NSCoder" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUserActivity" "objc2-foundation/NSValue" ];
+          "INRidePartySizeOption" = [ "objc2-foundation/NSObject" "objc2-foundation/NSRange" "objc2-foundation/NSString" ];
+          "INRideStatus" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUserActivity" ];
+          "INRideVehicle" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSaveProfileInCarIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INSaveProfileInCarIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSaveProfileInCarIntent_Deprecated" = [ "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INSearchCallHistoryIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INSearchCallHistoryIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSearchForAccountsIntent" = [ "objc2-foundation/NSObject" ];
+          "INSearchForAccountsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSearchForBillsIntent" = [ "objc2-foundation/NSObject" ];
+          "INSearchForBillsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSearchForMediaIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INSearchForMediaIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSearchForMediaMediaItemResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INSearchForMessagesIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSearchForMessagesIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSearchForMessagesIntent_Deprecated" = [ "objc2-foundation/NSArray" "objc2-foundation/NSString" ];
+          "INSearchForNotebookItemsIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSearchForNotebookItemsIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSearchForNotebookItemsIntent_Deprecated" = [ "objc2-foundation/NSString" ];
+          "INSearchForPhotosIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSearchForPhotosIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" "objc2-foundation/NSValue" ];
+          "INSeat" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSendMessageIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSendMessageIntentDonationMetadata" = [ "objc2-foundation/NSObject" ];
+          "INSendMessageIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSendMessageIntent_Deprecated" = [ "objc2-foundation/NSArray" "objc2-foundation/NSString" ];
+          "INSendMessageRecipientResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INSendPaymentCurrencyAmountResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INSendPaymentIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSendPaymentIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSendPaymentPayeeResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INSendRideFeedbackIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INSendRideFeedbackIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetAudioSourceInCarIntent" = [ "objc2-foundation/NSObject" ];
+          "INSetAudioSourceInCarIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetCarLockStatusIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INSetCarLockStatusIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetClimateSettingsInCarIntent" = [ "objc2-foundation/NSMeasurement" "objc2-foundation/NSObject" "objc2-foundation/NSUnit" "objc2-foundation/NSValue" ];
+          "INSetClimateSettingsInCarIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetClimateSettingsInCarIntent_Deprecated" = [ "objc2-foundation/NSMeasurement" "objc2-foundation/NSUnit" "objc2-foundation/NSValue" ];
+          "INSetDefrosterSettingsInCarIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INSetDefrosterSettingsInCarIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetDefrosterSettingsInCarIntent_Deprecated" = [ "objc2-foundation/NSValue" ];
+          "INSetMessageAttributeIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSetMessageAttributeIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetProfileInCarIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INSetProfileInCarIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetProfileInCarIntent_Deprecated" = [ "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INSetRadioStationIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "INSetRadioStationIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetSeatSettingsInCarIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INSetSeatSettingsInCarIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetSeatSettingsInCarIntent_Deprecated" = [ "objc2-foundation/NSValue" ];
+          "INSetTaskAttributeIntent" = [ "objc2-foundation/NSObject" ];
+          "INSetTaskAttributeIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSetTaskAttributeTemporalEventTriggerResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INShareFocusStatusIntent" = [ "objc2-foundation/NSObject" ];
+          "INShareFocusStatusIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INShortcut" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INShortcutAvailabilityOptions" = [ "bitflags" ];
+          "INSnoozeTasksIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INSnoozeTasksIntentResponse" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSnoozeTasksTaskResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INSpatialEventTrigger" = [ "objc2-foundation/NSObject" ];
+          "INSpatialEventTriggerResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INSpeakable" = [ "objc2-foundation/NSArray" "objc2-foundation/NSString" ];
+          "INSpeakableString" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INSpeakableStringResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INSpeedResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSMeasurement" "objc2-foundation/NSUnit" ];
+          "INStartAudioCallIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INStartAudioCallIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INStartAudioCallIntent_Deprecated" = [ "objc2-foundation/NSArray" ];
+          "INStartCallCallRecordToCallBackResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INStartCallContactResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INStartCallIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INStartCallIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INStartCallIntent_Deprecated" = [ "objc2-foundation/NSArray" ];
+          "INStartPhotoPlaybackIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INStartPhotoPlaybackIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" "objc2-foundation/NSValue" ];
+          "INStartVideoCallIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INStartVideoCallIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INStartWorkoutIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSValue" ];
+          "INStartWorkoutIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INSticker" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INStringResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSString" ];
+          "INTask" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INTaskList" = [ "objc2-foundation/NSArray" "objc2-foundation/NSCalendar" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INTaskListResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INTaskResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INTemperatureResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSMeasurement" "objc2-foundation/NSUnit" ];
+          "INTemporalEventTrigger" = [ "objc2-foundation/NSObject" ];
+          "INTemporalEventTriggerResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INTemporalEventTriggerTypeOptions" = [ "bitflags" ];
+          "INTermsAndConditions" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INTextNoteContent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INTicketedEvent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INTicketedEventReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INTimeIntervalResolutionResult" = [ "objc2-foundation/NSDate" ];
+          "INTrainReservation" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDate" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "INTrainTrip" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INTransferMoneyIntent" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INTransferMoneyIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUserActivity" ];
+          "INURLResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSURL" ];
+          "INUnsendMessagesIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "INUnsendMessagesIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INUpcomingMediaManager" = [ "objc2-foundation/NSOrderedSet" ];
+          "INUpdateMediaAffinityIntent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSObject" ];
+          "INUpdateMediaAffinityIntentResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSUserActivity" ];
+          "INUpdateMediaAffinityMediaItemResolutionResult" = [ "objc2-foundation/NSArray" ];
+          "INUserContext" = [ "objc2-foundation/NSObject" ];
+          "INVocabulary" = [ "objc2-foundation/NSOrderedSet" "objc2-foundation/NSString" ];
+          "INVoiceShortcut" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSUUID" ];
+          "INVoiceShortcutCenter" = [ "objc2-foundation/NSArray" "objc2-foundation/NSError" "objc2-foundation/NSUUID" ];
+          "INVolumeResolutionResult" = [ "objc2-foundation/NSArray" "objc2-foundation/NSMeasurement" "objc2-foundation/NSUnit" ];
+          "INWorkoutNameIdentifier" = [ "objc2-foundation/NSString" ];
+          "NSExtensionContext_ShareExtension" = [ "objc2-foundation/NSExtensionContext" ];
+          "NSUserActivity_IntentsAdditions" = [ "objc2-foundation/NSString" "objc2-foundation/NSUserActivity" ];
+          "bitflags" = [ "dep:bitflags" ];
+          "block2" = [ "dep:block2" ];
+          "default" = [ "std" "CLPlacemark_IntentsAdditions" "INAccountType" "INAccountTypeResolutionResult" "INActivateCarSignalIntent" "INActivateCarSignalIntentResponse" "INAddMediaIntent" "INAddMediaIntentResponse" "INAddMediaMediaDestinationResolutionResult" "INAddMediaMediaItemResolutionResult" "INAddTasksIntent" "INAddTasksIntentResponse" "INAddTasksIntent_Deprecated" "INAddTasksTargetTaskListResolutionResult" "INAddTasksTemporalEventTriggerResolutionResult" "INAirline" "INAirport" "INAirportGate" "INAmountType" "INAnswerCallIntent" "INAnswerCallIntentResponse" "INAppendToNoteIntent" "INAppendToNoteIntentResponse" "INBalanceAmount" "INBalanceType" "INBalanceTypeResolutionResult" "INBillDetails" "INBillPayee" "INBillPayeeResolutionResult" "INBillType" "INBillTypeResolutionResult" "INBoatReservation" "INBoatTrip" "INBookRestaurantReservationIntent" "INBookRestaurantReservationIntentResponse" "INBooleanResolutionResult" "INBusReservation" "INBusTrip" "INCallAudioRoute" "INCallCapability" "INCallCapabilityOptions" "INCallCapabilityResolutionResult" "INCallDestinationType" "INCallDestinationTypeResolutionResult" "INCallGroup" "INCallRecord" "INCallRecordFilter" "INCallRecordResolutionResult" "INCallRecordType" "INCallRecordTypeOptions" "INCallRecordTypeOptionsResolutionResult" "INCallRecordTypeResolutionResult" "INCallRecord_Deprecated" "INCancelRideIntent" "INCancelRideIntentResponse" "INCancelWorkoutIntent" "INCancelWorkoutIntentResponse" "INCar" "INCarAirCirculationMode" "INCarAirCirculationModeResolutionResult" "INCarAudioSource" "INCarAudioSourceResolutionResult" "INCarChargingConnectorType" "INCarDefroster" "INCarDefrosterResolutionResult" "INCarHeadUnit" "INCarSeat" "INCarSeatResolutionResult" "INCarSignalOptions" "INCarSignalOptionsResolutionResult" "INConditionalOperator" "INCreateNoteIntent" "INCreateNoteIntentResponse" "INCreateTaskListIntent" "INCreateTaskListIntentResponse" "INCurrencyAmount" "INCurrencyAmountResolutionResult" "INDateComponentsRange" "INDateComponentsRangeResolutionResult" "INDateComponentsResolutionResult" "INDateSearchType" "INDateSearchTypeResolutionResult" "INDayOfWeekOptions" "INDefaultCardTemplate" "INDeleteTasksIntent" "INDeleteTasksIntentResponse" "INDeleteTasksTaskListResolutionResult" "INDeleteTasksTaskResolutionResult" "INDomainHandling" "INDoubleResolutionResult" "INEditMessageIntent" "INEditMessageIntentResponse" "INEndWorkoutIntent" "INEndWorkoutIntentResponse" "INEnergyResolutionResult" "INEnumResolutionResult" "INExtension" "INFile" "INFileResolutionResult" "INFlight" "INFlightReservation" "INFocusStatus" "INFocusStatusCenter" "INGetAvailableRestaurantReservationBookingDefaultsIntent" "INGetAvailableRestaurantReservationBookingDefaultsIntentResponse" "INGetAvailableRestaurantReservationBookingsIntent" "INGetAvailableRestaurantReservationBookingsIntentResponse" "INGetCarLockStatusIntent" "INGetCarLockStatusIntentResponse" "INGetCarPowerLevelStatusIntent" "INGetCarPowerLevelStatusIntentResponse" "INGetReservationDetailsIntent" "INGetReservationDetailsIntentResponse" "INGetRestaurantGuestIntent" "INGetRestaurantGuestIntentResponse" "INGetRideStatusIntent" "INGetRideStatusIntentResponse" "INGetUserCurrentRestaurantReservationBookingsIntent" "INGetUserCurrentRestaurantReservationBookingsIntentResponse" "INGetVisualCodeIntent" "INGetVisualCodeIntentResponse" "INHangUpCallIntent" "INHangUpCallIntentResponse" "INImage" "INImageNoteContent" "INIntegerResolutionResult" "INIntent" "INIntentDonationMetadata" "INIntentErrors" "INIntentHandlerProviding" "INIntentIdentifiers" "INIntentResolutionResult" "INIntentResolutionResult_Custom" "INIntentResponse" "INIntentResponses" "INIntentRestaurantReservation" "INIntents" "INInteraction" "INLengthResolutionResult" "INListCarsIntent" "INListCarsIntentResponse" "INListRideOptionsIntent" "INListRideOptionsIntentResponse" "INLocationSearchType" "INLocationSearchTypeResolutionResult" "INLodgingReservation" "INMassResolutionResult" "INMediaAffinityType" "INMediaAffinityTypeResolutionResult" "INMediaDestination" "INMediaDestinationResolutionResult" "INMediaDestinationType" "INMediaItem" "INMediaItemResolutionResult" "INMediaItemType" "INMediaReference" "INMediaSearch" "INMediaSearch_Deprecated" "INMediaSortOrder" "INMediaUserContext" "INMessage" "INMessageAttribute" "INMessageAttributeOptions" "INMessageAttributeOptionsResolutionResult" "INMessageAttributeResolutionResult" "INMessageLinkMetadata" "INMessageReaction" "INMessageReactionType" "INNote" "INNoteContent" "INNoteContentResolutionResult" "INNoteContentType" "INNoteContentTypeResolutionResult" "INNoteResolutionResult" "INNotebookItemType" "INNotebookItemTypeResolutionResult" "INObject" "INObjectCollection" "INObjectResolutionResult" "INObjectSection" "INOutgoingMessageType" "INOutgoingMessageTypeResolutionResult" "INParameter" "INPauseWorkoutIntent" "INPauseWorkoutIntentResponse" "INPayBillIntent" "INPayBillIntentResponse" "INPaymentAccount" "INPaymentAccountResolutionResult" "INPaymentAmount" "INPaymentAmountResolutionResult" "INPaymentMethod" "INPaymentMethodResolutionResult" "INPaymentMethodType" "INPaymentRecord" "INPaymentStatus" "INPaymentStatusResolutionResult" "INPerson" "INPersonHandle" "INPersonHandleLabel" "INPersonRelationship" "INPersonResolutionResult" "INPerson_Deprecated" "INPerson_SiriAdditions" "INPhotoAttributeOptions" "INPlacemarkResolutionResult" "INPlayMediaIntent" "INPlayMediaIntentResponse" "INPlayMediaIntent_Deprecated" "INPlayMediaMediaItemResolutionResult" "INPlayMediaPlaybackSpeedResolutionResult" "INPlaybackQueueLocation" "INPlaybackQueueLocationResolutionResult" "INPlaybackRepeatMode" "INPlaybackRepeatModeResolutionResult" "INPreferences" "INPriceRange" "INRadioType" "INRadioTypeResolutionResult" "INRecurrenceFrequency" "INRecurrenceRule" "INRelativeReference" "INRelativeReferenceResolutionResult" "INRelativeSetting" "INRelativeSettingResolutionResult" "INRelevanceProvider" "INRelevantShortcut" "INRelevantShortcutStore" "INRentalCar" "INRentalCarReservation" "INRequestPaymentCurrencyAmountResolutionResult" "INRequestPaymentIntent" "INRequestPaymentIntentResponse" "INRequestPaymentPayerResolutionResult" "INRequestRideIntent" "INRequestRideIntentResponse" "INRequestRideIntent_Deprecated" "INReservation" "INReservationAction" "INReservationActionType" "INReservationStatus" "INRestaurant" "INRestaurantGuest" "INRestaurantGuestDisplayPreferences" "INRestaurantGuestResolutionResult" "INRestaurantOffer" "INRestaurantReservation" "INRestaurantReservationBooking" "INRestaurantReservationUserBooking" "INRestaurantResolutionResult" "INResumeWorkoutIntent" "INResumeWorkoutIntentResponse" "INRideCompletionStatus" "INRideDriver" "INRideDriver_Deprecated" "INRideFareLineItem" "INRideFeedbackTypeOptions" "INRideOption" "INRidePartySizeOption" "INRidePhase" "INRideStatus" "INRideVehicle" "INSaveProfileInCarIntent" "INSaveProfileInCarIntentResponse" "INSaveProfileInCarIntent_Deprecated" "INSearchCallHistoryIntent" "INSearchCallHistoryIntentResponse" "INSearchCallHistoryIntent_Deprecated" "INSearchForAccountsIntent" "INSearchForAccountsIntentResponse" "INSearchForBillsIntent" "INSearchForBillsIntentResponse" "INSearchForMediaIntent" "INSearchForMediaIntentResponse" "INSearchForMediaMediaItemResolutionResult" "INSearchForMessagesIntent" "INSearchForMessagesIntentResponse" "INSearchForMessagesIntent_Deprecated" "INSearchForNotebookItemsIntent" "INSearchForNotebookItemsIntentResponse" "INSearchForNotebookItemsIntent_Deprecated" "INSearchForPhotosIntent" "INSearchForPhotosIntentResponse" "INSeat" "INSendMessageAttachment" "INSendMessageIntent" "INSendMessageIntentDonationMetadata" "INSendMessageIntentResponse" "INSendMessageIntentResponse_Deprecated" "INSendMessageIntent_Deprecated" "INSendMessageIntent_UserNotifications" "INSendMessageRecipientResolutionResult" "INSendPaymentCurrencyAmountResolutionResult" "INSendPaymentIntent" "INSendPaymentIntentResponse" "INSendPaymentPayeeResolutionResult" "INSendRideFeedbackIntent" "INSendRideFeedbackIntentResponse" "INSetAudioSourceInCarIntent" "INSetAudioSourceInCarIntentResponse" "INSetCarLockStatusIntent" "INSetCarLockStatusIntentResponse" "INSetClimateSettingsInCarIntent" "INSetClimateSettingsInCarIntentResponse" "INSetClimateSettingsInCarIntent_Deprecated" "INSetDefrosterSettingsInCarIntent" "INSetDefrosterSettingsInCarIntentResponse" "INSetDefrosterSettingsInCarIntent_Deprecated" "INSetMessageAttributeIntent" "INSetMessageAttributeIntentResponse" "INSetProfileInCarIntent" "INSetProfileInCarIntentResponse" "INSetProfileInCarIntent_Deprecated" "INSetRadioStationIntent" "INSetRadioStationIntentResponse" "INSetSeatSettingsInCarIntent" "INSetSeatSettingsInCarIntentResponse" "INSetSeatSettingsInCarIntent_Deprecated" "INSetTaskAttributeIntent" "INSetTaskAttributeIntentResponse" "INSetTaskAttributeIntent_Deprecated" "INSetTaskAttributeTemporalEventTriggerResolutionResult" "INShareFocusStatusIntent" "INShareFocusStatusIntentResponse" "INShortcut" "INShortcutAvailabilityOptions" "INSiriAuthorizationStatus" "INSnoozeTasksIntent" "INSnoozeTasksIntentResponse" "INSnoozeTasksTaskResolutionResult" "INSortType" "INSpatialEvent" "INSpatialEventTrigger" "INSpatialEventTriggerResolutionResult" "INSpeakable" "INSpeakableString" "INSpeakableStringResolutionResult" "INSpeedResolutionResult" "INStartAudioCallIntent" "INStartAudioCallIntentResponse" "INStartAudioCallIntent_Deprecated" "INStartCallCallCapabilityResolutionResult" "INStartCallCallRecordToCallBackResolutionResult" "INStartCallContactResolutionResult" "INStartCallIntent" "INStartCallIntentResponse" "INStartCallIntent_Deprecated" "INStartCallIntent_UserNotifications" "INStartPhotoPlaybackIntent" "INStartPhotoPlaybackIntentResponse" "INStartVideoCallIntent" "INStartVideoCallIntentResponse" "INStartWorkoutIntent" "INStartWorkoutIntentResponse" "INSticker" "INStickerType" "INStringResolutionResult" "INTask" "INTaskList" "INTaskListResolutionResult" "INTaskPriority" "INTaskPriorityResolutionResult" "INTaskResolutionResult" "INTaskStatus" "INTaskStatusResolutionResult" "INTaskType" "INTemperatureResolutionResult" "INTemporalEventTrigger" "INTemporalEventTriggerResolutionResult" "INTemporalEventTriggerTypeOptions" "INTemporalEventTriggerTypeOptionsResolutionResult" "INTermsAndConditions" "INTextNoteContent" "INTicketedEvent" "INTicketedEventCategory" "INTicketedEventReservation" "INTimeIntervalResolutionResult" "INTrainReservation" "INTrainTrip" "INTransferMoneyIntent" "INTransferMoneyIntentResponse" "INURLResolutionResult" "INUnsendMessagesIntent" "INUnsendMessagesIntentResponse" "INUpcomingMediaManager" "INUpdateMediaAffinityIntent" "INUpdateMediaAffinityIntentResponse" "INUpdateMediaAffinityMediaItemResolutionResult" "INUserContext" "INVisualCodeType" "INVisualCodeTypeResolutionResult" "INVocabulary" "INVoiceShortcut" "INVoiceShortcutCenter" "INVolumeResolutionResult" "INWorkoutGoalUnitType" "INWorkoutGoalUnitTypeResolutionResult" "INWorkoutLocationType" "INWorkoutLocationTypeResolutionResult" "INWorkoutNameIdentifier" "IntentsDefines" "Intents_Generated" "NSExtensionContext_ShareExtension" "NSString_Intents" "NSUserActivity_IntentsAdditions" "bitflags" "block2" "objc2-contacts" "objc2-core-graphics" "objc2-core-location" ];
+          "objc2-contacts" = [ "dep:objc2-contacts" ];
+          "objc2-core-graphics" = [ "dep:objc2-core-graphics" ];
+          "objc2-core-location" = [ "dep:objc2-core-location" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "INImage" "INIntent" "INIntentResponse" "INInteraction" "INOutgoingMessageType" "INPerson" "INPersonHandle" "INSendMessageAttachment" "INSendMessageIntent" "INSpeakableString" "alloc" "block2" "std" ];
+      };
       "objc2-io-surface" = rec {
         crateName = "objc2-io-surface";
         version = "0.3.2";
@@ -14163,7 +14885,7 @@ rec {
           }
           {
             name = "objc2-user-notifications";
-            packageId = "objc2-user-notifications";
+            packageId = "objc2-user-notifications 0.2.2";
             optional = true;
             usesDefaultFeatures = false;
           }
@@ -14979,7 +15701,7 @@ rec {
         };
         resolvedDefaultFeatures = [ "alloc" "std" ];
       };
-      "objc2-user-notifications" = rec {
+      "objc2-user-notifications 0.2.2" = rec {
         crateName = "objc2-user-notifications";
         version = "0.2.2";
         edition = "2021";
@@ -15039,6 +15761,63 @@ rec {
           "std" = [ "alloc" "bitflags?/std" "block2?/std" "objc2/std" "objc2-core-location?/std" "objc2-foundation/std" ];
         };
         resolvedDefaultFeatures = [ "alloc" "bitflags" "std" ];
+      };
+      "objc2-user-notifications 0.3.2" = rec {
+        crateName = "objc2-user-notifications";
+        version = "0.3.2";
+        edition = "2021";
+        sha256 = "0gk1frfj875pkbz3ncs8swvjgdipz3vwq5l42vd3rxzypf615ycx";
+        libName = "objc2_user_notifications";
+        dependencies = [
+          {
+            name = "bitflags";
+            packageId = "bitflags 2.13.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "block2";
+            packageId = "block2 0.6.2";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "alloc" ];
+          }
+          {
+            name = "objc2";
+            packageId = "objc2 0.6.5";
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
+            name = "objc2-foundation";
+            packageId = "objc2-foundation 0.3.2";
+            usesDefaultFeatures = false;
+            features = [ "alloc" ];
+          }
+        ];
+        features = {
+          "NSString_UserNotifications" = [ "objc2-foundation/NSArray" "objc2-foundation/NSString" ];
+          "UNError" = [ "objc2-foundation/NSString" ];
+          "UNNotification" = [ "objc2-foundation/NSDate" "objc2-foundation/NSObject" ];
+          "UNNotificationAction" = [ "bitflags" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "UNNotificationActionIcon" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "UNNotificationAttachment" = [ "objc2-foundation/NSDictionary" "objc2-foundation/NSError" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSURL" ];
+          "UNNotificationCategory" = [ "bitflags" "objc2-foundation/NSArray" "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "UNNotificationContent" = [ "objc2-foundation/NSArray" "objc2-foundation/NSDictionary" "objc2-foundation/NSError" "objc2-foundation/NSObject" "objc2-foundation/NSString" "objc2-foundation/NSValue" ];
+          "UNNotificationRequest" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "UNNotificationResponse" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "UNNotificationSettings" = [ "objc2-foundation/NSObject" ];
+          "UNNotificationSound" = [ "objc2-foundation/NSObject" "objc2-foundation/NSString" ];
+          "UNNotificationTrigger" = [ "objc2-foundation/NSCalendar" "objc2-foundation/NSDate" "objc2-foundation/NSObject" ];
+          "UNUserNotificationCenter" = [ "bitflags" "objc2-foundation/NSArray" "objc2-foundation/NSError" "objc2-foundation/NSSet" "objc2-foundation/NSString" ];
+          "bitflags" = [ "dep:bitflags" ];
+          "block2" = [ "dep:block2" ];
+          "default" = [ "std" "NSString_UserNotifications" "UNError" "UNNotification" "UNNotificationAction" "UNNotificationActionIcon" "UNNotificationAttachment" "UNNotificationAttributedMessageContext" "UNNotificationCategory" "UNNotificationContent" "UNNotificationRequest" "UNNotificationResponse" "UNNotificationServiceExtension" "UNNotificationSettings" "UNNotificationSound" "UNNotificationTrigger" "UNUserNotificationCenter" "bitflags" "block2" "objc2-core-location" ];
+          "objc2-core-location" = [ "dep:objc2-core-location" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "UNError" "UNNotification" "UNNotificationAction" "UNNotificationAttachment" "UNNotificationCategory" "UNNotificationContent" "UNNotificationRequest" "UNNotificationResponse" "UNNotificationSettings" "UNNotificationSound" "UNNotificationTrigger" "UNUserNotificationCenter" "alloc" "bitflags" "block2" "std" ];
       };
       "once_cell" = rec {
         crateName = "once_cell";
@@ -15885,6 +16664,39 @@ rec {
           "libm" = [ "dep:libm" ];
         };
         resolvedDefaultFeatures = [ "std" ];
+      };
+      "portable-atomic" = rec {
+        crateName = "portable-atomic";
+        version = "1.15.0";
+        edition = "2018";
+        sha256 = "11csag858ndk5w4yz17h91vy53ynh67r2903gwwdn2cnilzbdj05";
+        libName = "portable_atomic";
+        features = {
+          "critical-section" = [ "dep:critical-section" ];
+          "default" = [ "fallback" ];
+          "serde" = [ "dep:serde" ];
+        };
+        resolvedDefaultFeatures = [ "require-cas" ];
+      };
+      "portable-atomic-util" = rec {
+        crateName = "portable-atomic-util";
+        version = "0.2.8";
+        edition = "2018";
+        sha256 = "059729m166s1ccvqfyj6lv0wz5kr4qh6yb2gphf3mk5yyfvkxaqh";
+        libName = "portable_atomic_util";
+        dependencies = [
+          {
+            name = "portable-atomic";
+            packageId = "portable-atomic";
+            usesDefaultFeatures = false;
+            features = [ "require-cas" ];
+          }
+        ];
+        features = {
+          "serde" = [ "dep:serde" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" ];
       };
       "potential_utf" = rec {
         crateName = "potential_utf";
@@ -18030,6 +18842,19 @@ rec {
         };
         resolvedDefaultFeatures = [ "default" "std" ];
       };
+      "send_wrapper" = rec {
+        crateName = "send_wrapper";
+        version = "0.6.0";
+        edition = "2018";
+        sha256 = "0wrxzsh9fzgkkkms621ydnz8mj30ilyq299a8cf65jn1y72hw2yd";
+        authors = [
+          "Thomas Keh"
+        ];
+        features = {
+          "futures" = [ "futures-core" ];
+          "futures-core" = [ "dep:futures-core" ];
+        };
+      };
       "sendling" = rec {
         crateName = "sendling";
         version = "0.1.0";
@@ -18084,6 +18909,10 @@ rec {
           {
             name = "istmo-file-picker";
             packageId = "istmo-file-picker";
+          }
+          {
+            name = "istmo-notifications";
+            packageId = "istmo-notifications";
           }
           {
             name = "istmo-opener";
@@ -23527,7 +24356,7 @@ rec {
           "default" = [ "std" ];
           "std" = [ "windows-collections/std" "windows-core/std" "windows-future/std" "windows-numerics/std" ];
         };
-        resolvedDefaultFeatures = [ "ApplicationModel" "ApplicationModel_Activation" "Devices" "Devices_Bluetooth" "Devices_Bluetooth_Advertisement" "Devices_Bluetooth_GenericAttributeProfile" "Devices_Bluetooth_Rfcomm" "Devices_Enumeration" "Devices_Radios" "Foundation" "Foundation_Collections" "Networking" "Networking_Sockets" "Storage" "Storage_Streams" "UI" "UI_ViewManagement" "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_NetworkManagement" "Win32_NetworkManagement_Ndis" "Win32_NetworkManagement_WiFi" "Win32_System" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_LibraryLoader" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_SystemServices" "Win32_System_Threading" "Win32_System_Variant" "Win32_System_WinRT" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Input" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_WindowsAndMessaging" "default" "std" ];
+        resolvedDefaultFeatures = [ "ApplicationModel" "ApplicationModel_Activation" "Data" "Data_Xml" "Data_Xml_Dom" "Devices" "Devices_Bluetooth" "Devices_Bluetooth_Advertisement" "Devices_Bluetooth_GenericAttributeProfile" "Devices_Bluetooth_Rfcomm" "Devices_Enumeration" "Devices_Radios" "Foundation" "Foundation_Collections" "Networking" "Networking_Sockets" "Storage" "Storage_Streams" "UI" "UI_Notifications" "UI_ViewManagement" "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_NetworkManagement" "Win32_NetworkManagement_Ndis" "Win32_NetworkManagement_WiFi" "Win32_Security" "Win32_System" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_Console" "Win32_System_LibraryLoader" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_SystemServices" "Win32_System_Threading" "Win32_System_Variant" "Win32_System_WinRT" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Input" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Notifications" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_WindowsAndMessaging" "default" "std" ];
       };
       "windows-collections" = rec {
         crateName = "windows-collections";
@@ -23546,7 +24375,7 @@ rec {
           "default" = [ "std" ];
           "std" = [ "windows-core/std" ];
         };
-        resolvedDefaultFeatures = [ "std" ];
+        resolvedDefaultFeatures = [ "default" "std" ];
       };
       "windows-core" = rec {
         crateName = "windows-core";

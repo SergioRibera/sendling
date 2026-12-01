@@ -14,11 +14,13 @@ use istmo::plugins::{
 };
 
 use istmo_dnd::{DragAndDropClient, DragState, DropInbox, DropOptions};
+use istmo_notifications::NotificationResponses;
 use istmo_tray::istmo_menu::{IconImage, ImageData, ItemId, MenuBuilder, MenuNode, RadioGroupId};
 use istmo_tray::{PrimaryAction, TrayClient, TrayEvent, TraySpec};
 
 use crate::controller::Controller;
 use crate::memory::WindowSize;
+use crate::notify::Click;
 use crate::service::{Event, Visibility};
 use crate::state::Action;
 
@@ -60,7 +62,7 @@ pub(crate) fn window(controller: Controller) -> WindowConfig {
     });
     WindowConfig::new(crate::ui::app)
         .with_title("Sendling")
-        .with_app_id("rs.sergioribera.sendling")
+        .with_app_id(crate::desktop::APP_ID)
         .with_size(width, height)
         .with_min_size(820., 560.)
         .with_icon(LaunchConfig::window_icon(ICON))
@@ -148,6 +150,7 @@ impl Controller {
             self.follow_launches(),
             self.follow_drops(),
             self.follow_tray(),
+            self.follow_notifications(),
             self.follow_wifi(),
             self.sync_open_at_login()
         );
@@ -216,6 +219,41 @@ impl Controller {
             }
         };
         tokio::join!(clicks, radios);
+    }
+
+    /// Clicks on notifications, also the one that started the app; and
+    /// the window for requests no notification could show.
+    #[expect(clippy::future_not_send, reason = "joined into the startup task")]
+    async fn follow_notifications(&self) {
+        let raises = async {
+            loop {
+                self.notifier().unshown().await;
+                self.show_window();
+            }
+        };
+        let clicks = async {
+            let Ok(responses) = NotificationResponses::acquire() else {
+                return;
+            };
+            let stream = responses.stream();
+            while let Ok(response) = stream.recv_async().await {
+                if let Some(click) = Click::from_response(&response) {
+                    self.on_notification(click);
+                }
+                self.notifier().complete(response.ack);
+            }
+        };
+        tokio::join!(raises, clicks);
+    }
+
+    fn on_notification(&self, click: Click) {
+        match click {
+            Click::Open => self.show_window(),
+            Click::Answer { id, accepted } => self.answer(id, accepted),
+            Click::ShowInFolder(folder) => self.open(&folder),
+            Click::OpenLink(link) => self.open(&link),
+            Click::BeVisible => self.set_visibility(Visibility::Temporary),
+        }
     }
 
     fn on_tray(&self, event: &TrayEvent) {

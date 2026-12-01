@@ -23,6 +23,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .init();
 
+    // Toasts need the app registered (AUMID, icon, the activator a click
+    // starts) before the runtime: a click may be what launched Sendling.
+    #[cfg(windows)]
+    if let Err(err) = istmo_notifications::DesktopNotifications::install(
+        &istmo_notifications::windows_app!().with_icon_png(istmo::app_icon!().unwrap_or_default()),
+    ) {
+        tracing::warn!("notifications unavailable: {err}");
+    }
+
     let Some(desktop) = desktop::start()? else {
         // Already running: that instance took this launch.
         return Ok(());

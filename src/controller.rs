@@ -14,7 +14,10 @@ use istmo_file_picker::{FilePickerClient, PickConfig};
 use istmo_opener::{OpenerClient, SchemePolicy};
 
 use crate::memory::{Memory, WindowSize};
-use crate::service::{Answer, Command, Device, Event, Service, TransferId, Visibility};
+use crate::notify::Notifier;
+use crate::service::{
+    Answer, Command, Device, Event, Outcome, Service, TransferId, TransferUpdate, Visibility,
+};
 use crate::settings::{Settings, SettingsStore};
 use crate::state::{Action, AppState, Channel, Incoming, Page, Phase};
 use sendling_share::{Decline, WifiNetwork};
@@ -38,6 +41,7 @@ pub(crate) struct Controller {
     launcher: State<Option<LaunchHandle>>,
     /// Wakes the tray when the visibility changed.
     visibility: Arc<tokio::sync::Notify>,
+    notifier: Notifier,
 }
 
 impl PartialEq for Controller {
@@ -71,6 +75,7 @@ impl Controller {
             opener: Arc::new(opener),
             launcher: State::create_global(None),
             visibility: Arc::new(tokio::sync::Notify::new()),
+            notifier: Notifier::default(),
         }
     }
 
@@ -222,6 +227,9 @@ impl Controller {
 
     pub(crate) fn set_visibility(&self, visibility: Visibility) {
         self.dispatch(Action::SetVisibility(visibility));
+        if visibility.is_visible() {
+            self.notifier.visible();
+        }
         let store = self.store.clone();
         let settings = self.settings();
         tokio::spawn(async move { store.save(settings).await });
@@ -242,15 +250,42 @@ impl Controller {
     }
 
     pub(crate) fn apply_event(&self, event: Event) {
+        match &event {
+            Event::Incoming { id, request } => self.notifier.incoming(*id, request),
+            Event::NearbySharing if !self.station.peek().nearby_sharing => {
+                self.notifier.nearby_sharing();
+            }
+            Event::Transfer {
+                id,
+                update: TransferUpdate::Done(outcome),
+            } => self.notify_done(*id, outcome),
+            _ => {}
+        }
         let incoming = matches!(event, Event::Incoming { .. });
         self.dispatch(Action::Engine(event));
         if incoming {
             self.measure_requests();
         }
-        // No notification backend yet: a request raises the window.
-        if incoming {
-            self.show_window();
+    }
+
+    /// A request that ended takes its notification along; what arrived
+    /// gets one of its own.
+    fn notify_done(&self, id: TransferId, outcome: &Outcome) {
+        let station = self.station.peek();
+        let Some(incoming) = station.incoming.iter().find(|incoming| incoming.id == id) else {
+            return;
+        };
+        self.notifier.answered(id);
+        if let Outcome::Received { files, texts, wifi } = outcome {
+            let networks: Vec<String> = wifi.iter().map(|network| network.ssid.clone()).collect();
+            self.notifier
+                .received(id, &incoming.request.sender, files, texts, &networks);
         }
+    }
+
+    #[must_use]
+    pub(crate) const fn notifier(&self) -> &Notifier {
+        &self.notifier
     }
 
     /// Free space of the save folder for every request still asking, so the
@@ -474,6 +509,7 @@ impl Controller {
             (false, false) => Answer::Decline(Decline::NotEnoughSpace),
             (false, true) => Answer::Decline(Decline::Rejected),
         };
+        self.notifier.answered(id);
         self.dispatch(Action::Answer { id, accepted });
         self.service.send(Command::Answer { id, answer });
     }

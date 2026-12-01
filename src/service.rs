@@ -34,6 +34,21 @@ impl TransferId {
     }
 }
 
+/// The number, as notification ids carry it.
+impl std::fmt::Display for TransferId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl std::str::FromStr for TransferId {
+    type Err = std::num::ParseIntError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        s.parse().map(Self)
+    }
+}
+
 /// A Quick Share device, keyed by its endpoint id (the same over mDNS and
 /// BLE).
 #[derive(Debug, Clone, PartialEq, Eq)]

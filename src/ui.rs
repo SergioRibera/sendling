@@ -1,8 +1,8 @@
 //! The window: sidebar, the page on the right, and the sheets over both.
 
-mod format;
+pub(crate) mod format;
 mod home;
-mod receive;
+pub(crate) mod receive;
 mod send;
 mod settings;
 mod sidebar;
