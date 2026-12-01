@@ -101,9 +101,6 @@ protocol lives in `crates/`, development tools in `tools/`.
   turned off in the system settings stays off), and the app reads the
   OS status at start. A login start (the OS says so, else the
   `--autostart` marker from `istmo.toml`) opens to the tray.
-- **istmo comes from the local checkout** (`[patch.crates-io]` →
-  `../istmo/istmo`) until istmo-tray and istmo-autostart are released:
-  `nix build` and CI cannot reach it meanwhile.
 - **istmo plugins in use**: data-store (settings and memory), file-picker
   (files), opener (links and `file:` folders), autostart (open at
   login), dnd (drops on Wayland, where winit delivers none; the window
@@ -135,8 +132,7 @@ protocol lives in `crates/`, development tools in `tools/`.
   Turning reports off deletes the saved ones. The session names the OS,
   not the computer, and **logs at info and up never carry file names,
   device names, addresses or SSIDs** (those go to debug), since info is
-  what a report records. sismo comes from `../sismo` (`[patch]`) until
-  `crash` is released.
+  what a report records.
 - **`endpoint_name` is read as bytes**: Quick Share for Windows puts its
   endpoint info there, which is not UTF-8, and a `string` field made
   prost reject the whole `ConnectionRequest`. The name shown comes from
