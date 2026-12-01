@@ -2669,7 +2669,9 @@ checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
 
 [[package]]
 name = "istmo"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1d02dc67bcfbbc18e4f740135ea4dd64d8567d563ea0b50094a793c760040e7c"
 dependencies = [
  "istmo-android",
  "istmo-core",
@@ -2680,7 +2682,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-android"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "046e0e0f2d9c1fd512edea6f5749362ed180f6f08f787a19d8818856a6e06a93"
 dependencies = [
  "android-activity",
  "flume 0.11.1",
@@ -2693,7 +2697,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-autostart"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ed0a1d61f8a09b7a6080db8c2c768c30686dbcba838b33633c034e325b16197d"
 dependencies = [
  "ashpd",
  "flume 0.11.1",
@@ -2711,7 +2717,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-build"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c605a803fb11a12ecfb239ee96230874619155026ebacab81247951a253a830e"
 dependencies = [
  "embed-resource",
  "globset",
@@ -2728,7 +2736,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-core"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88341bd1cfe5ded4d16bf03a8607c7b8f010eceb718c6d5ae7c608ea4112d4b4"
 dependencies = [
  "flume 0.11.1",
  "futures-core",
@@ -2742,7 +2752,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-data-store"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1a8b9e6345ee7dee9532e1167e1b8f85afb97884359c648ffd08c86d2331dfb0"
 dependencies = [
  "istmo-build",
  "istmo-core",
@@ -2754,7 +2766,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-dnd"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60e02e2a47fe938d1991a292d671701dc9150cd768fded3e2d855813a9738350"
 dependencies = [
  "dispatch2",
  "flume 0.11.1",
@@ -2775,7 +2789,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-file-picker"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af3d1fdc8fb47b3903b3f6ff716efad1b96bde3ecabf3b0f22849d9107295359"
 dependencies = [
  "istmo-build",
  "istmo-core",
@@ -2785,7 +2801,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-ios"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f236cd609be9395b4d16ea4f7e7e8e7a1c871e51e9dde5c8c28d3d60818b531a"
 dependencies = [
  "flume 0.11.1",
  "istmo-core",
@@ -2796,7 +2814,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-macros"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dbd237e01e5d4d631cee726ed01822b7380ed1e9dcdbd94e7f1677ce3f6fb722"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2805,11 +2825,15 @@ dependencies = [
 
 [[package]]
 name = "istmo-menu"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d8c1f649a5433cb6ef6fa9bd82ce1570d77d88d626a51ad768ea396738f4386"
 
 [[package]]
 name = "istmo-notifications"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "feb036f6cca45804460eba0047ce48b295adbc45f5870f3ec0032012208dbc35"
 dependencies = [
  "block2 0.6.2",
  "flume 0.11.1",
@@ -2840,7 +2864,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-opener"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "36c65ee47ab734e1ac207a262fa7bb310a11d81132dea0c1d91444d5315483f4"
 dependencies = [
  "flume 0.11.1",
  "istmo-build",
@@ -2850,7 +2876,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-plugins"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d61ac36af8b67be8dff85e546bc1d7121b2771116811cd9c22eff423f3f0e26c"
 dependencies = [
  "block2 0.6.2",
  "flume 0.11.1",
@@ -2870,14 +2898,18 @@ dependencies = [
 
 [[package]]
 name = "istmo-plugins-schema"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86114f024e99e116e5e6c6e509c0dbb9d765a80ea4459f0bbbf772434580002c"
 dependencies = [
  "istmo-build",
 ]
 
 [[package]]
 name = "istmo-tray"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f73ca7fa1361a3e42ff2590f67c5138938be1c06a095b781670306b5daa1179c"
 dependencies = [
  "block2 0.6.2",
  "dispatch2",
@@ -2900,7 +2932,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-window"
-version = "0.1.1-alpha.7"
+version = "0.1.1-alpha.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "39a287630ad674ba19f4f7aba0556471ac4399895de8185f5966b30ec2e07613"
 dependencies = [
  "raw-window-handle",
 ]
@@ -5358,7 +5392,9 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 
 [[package]]
 name = "sismo"
-version = "0.1.1"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0a1ac521fdc1044f0d401560dab0dd8279515a324b8ba91ba07e214719cf5f7c"
 dependencies = [
  "istmo-core",
  "libc",
@@ -5373,7 +5409,9 @@ dependencies = [
 
 [[package]]
 name = "sismo-format"
-version = "0.1.1"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c525b5374b15ad2fd334a328050991b4a2a69e5205f11361fc7d44616aab03f"
 dependencies = [
  "crc32fast",
  "lz4_flex",
@@ -5382,7 +5420,9 @@ dependencies = [
 
 [[package]]
 name = "sismo-macros"
-version = "0.1.1"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86b7e18b1cbbe28be254848290c8668092377631666109c35bd93612dd5d718e"
 dependencies = [
  "proc-macro2",
  "quote",

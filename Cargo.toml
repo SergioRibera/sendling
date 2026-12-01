@@ -99,26 +99,26 @@ path = "src/main.rs"
 # `game-activity`: the Android host is `IstmoGameActivity`, a
 # `ComponentActivity`, so plugins whose backend needs the activity
 # (sign-in, share, file picker, …) work out of the box.
-istmo = { version = "0.1.1-alpha.7", default-features = false, features = ["game-activity"] }
+istmo = { version = "0.1.1-alpha.8", default-features = false, features = ["game-activity"] }
 log   = "0.4"
 
 # Plugin crates. Their build scripts hand their manifest to `build.rs`,
 # so `istmo::runtime!()` wires the clients and the native projects get
 # the backends without further setup.
 # Open at login: registers with the OS and tells a login start apart.
-istmo-autostart   = "0.1.1-alpha.7"
-istmo-data-store  = "0.1.1-alpha.7"
+istmo-autostart   = "0.1.1-alpha.8"
+istmo-data-store  = "0.1.1-alpha.8"
 # Drops on Wayland, where winit delivers none (the compositor talks to
 # its own wl_data_device).
-istmo-dnd         = "0.1.1-alpha.7"
-istmo-file-picker = "0.1.1-alpha.7"
+istmo-dnd         = "0.1.1-alpha.8"
+istmo-file-picker = "0.1.1-alpha.8"
 # Incoming requests and finished transfers, with the window closed too.
-istmo-notifications = "0.1.1-alpha.7"
-istmo-opener      = "0.1.1-alpha.7"
+istmo-notifications = "0.1.1-alpha.8"
+istmo-opener      = "0.1.1-alpha.8"
 # Sendling keeps receiving with the window closed: used as a plain crate,
 # without its `istmo` plugin feature (StatusNotifierItem over
 # D-Bus on Linux, the notification area, the menu bar).
-istmo-tray        = "0.1.1-alpha.7"
+istmo-tray        = "0.1.1-alpha.8"
 
 # The desktop UI and the protocol stack; the mobile shells come later.
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dependencies]
@@ -133,7 +133,7 @@ tokio                          = { workspace = true, features = ["fs", "macros",
 tracing.workspace              = true
 tracing-subscriber.workspace   = true
 # The native window handle istmo-dnd binds its Wayland data device to.
-istmo-window                   = "0.1.1-alpha.7"
+istmo-window                   = "0.1.1-alpha.8"
 # The computer name for the default device name (already in the tree
 # through x11rb; Windows and Unix in one call).
 gethostname                    = "1.1"
@@ -141,7 +141,7 @@ gethostname                    = "1.1"
 fs4.workspace                  = true
 # Crash reports, when the user turns them on: an in-memory history of
 # logs and spans written to disk only on a panic or a fatal signal.
-sismo                          = { version = "0.1", default-features = false, features = ["crash", "istmo", "tracing"] }
+sismo                          = { version = "0.1.2", default-features = false, features = ["crash", "istmo", "tracing"] }
 
 # Headless renders of every screen (src/ui/snapshots.rs).
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]
@@ -158,7 +158,7 @@ rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
 [build-dependencies]
 # `istmo_build::emit()` reads `istmo.toml`, collects every plugin's
 # manifest and contract, and generates the Kotlin / Swift glue.
-istmo-build = "0.1.1-alpha.7"
+istmo-build = "0.1.1-alpha.8"
 
 # The app keeps its own table: `#[istmo::mobile_app]` needs `unsafe_code`,
 # which the workspace forbids for every protocol crate.
@@ -188,28 +188,3 @@ too_many_lines = "allow"
 # Thin LTO keeps most of fat LTO's gains while the link stays parallel.
 [profile.release]
 lto = "thin"
-
-# istmo-tray, istmo-autostart and istmo-notifications are not on crates.io
-# yet: every istmo crate comes from the local checkout until the next release.
-[patch.crates-io]
-istmo                = { path = "../istmo/istmo" }
-istmo-android        = { path = "../istmo/istmo/crates/android" }
-istmo-autostart      = { path = "../istmo/istmo/plugins/autostart" }
-istmo-build          = { path = "../istmo/istmo/crates/build" }
-istmo-core           = { path = "../istmo/istmo/crates/core" }
-istmo-data-store     = { path = "../istmo/istmo/plugins/data-store" }
-istmo-dnd            = { path = "../istmo/istmo/plugins/dnd" }
-istmo-file-picker    = { path = "../istmo/istmo/plugins/file-picker" }
-istmo-ios            = { path = "../istmo/istmo/crates/ios" }
-istmo-macros         = { path = "../istmo/istmo/crates/macros" }
-istmo-menu           = { path = "../istmo/istmo/crates/menu" }
-istmo-notifications  = { path = "../istmo/istmo/plugins/notifications" }
-istmo-opener         = { path = "../istmo/istmo/plugins/opener" }
-istmo-plugins        = { path = "../istmo/istmo/crates/plugins" }
-istmo-plugins-schema = { path = "../istmo/istmo/crates/plugins-schema" }
-istmo-tray           = { path = "../istmo/istmo/plugins/tray" }
-istmo-window         = { path = "../istmo/istmo/crates/window" }
-# Crash dumps on fatal signals (sismo `crash`) are not released yet.
-sismo                = { path = "../sismo/crates/sismo" }
-sismo-format         = { path = "../sismo/crates/sismo-format" }
-sismo-macros         = { path = "../sismo/crates/sismo-macros" }
