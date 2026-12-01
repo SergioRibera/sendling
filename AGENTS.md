@@ -111,8 +111,16 @@ protocol lives in `crates/`, development tools in `tools/`.
   first and quits), theme preference and network state (sampled on a
   desktop thread; a link change re-advertises). The file picker has no
   folder mode, so folders go through rfd directly (same version and
-  features). Notifications and window control have no istmo backend
-  yet: an incoming request raises the window instead of notifying.
+  features). Window control has no istmo backend yet.
+- **Notifications are istmo-notifications** (`src/notify.rs`): a request
+  (who, what, the PIN, Accept/Decline as background actions), what
+  arrived (Show in folder / Open link; a Wi-Fi network by name only),
+  and a share sheet nearby while hidden ("Be visible" = 10 minutes).
+  A request the backend cannot show (no notification server, macOS
+  outside an app bundle) raises the window instead. Linux notifications
+  carry `[app] id` as their desktop entry; Windows registers the toast
+  activator in `main` before the runtime. A sender that cancels or
+  leaves before the answer ends the request (and its notification).
 - **`endpoint_name` is read as bytes**: Quick Share for Windows puts its
   endpoint info there, which is not UTF-8, and a `string` field made
   prost reject the whole `ConnectionRequest`. The name shown comes from

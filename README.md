@@ -25,8 +25,8 @@ written in Rust and checked against real devices.
 
 > **Status: alpha.** The protocol works end to end against Android and
 > Quick Share for Windows, from the desktop app and from a development
-> CLI, on the same network or over Bluetooth with none. Notifications
-> are next. Expect rough edges.
+> CLI, on the same network or over Bluetooth with none. Expect rough
+> edges.
 
 <table>
   <tr>
@@ -83,12 +83,13 @@ not tested yet). Sendling sees it over mDNS and recognises its Bluetooth
 announcement.
 
 The desktop app lives in the tray (it keeps receiving with the window
-closed), can open at login straight to the tray, shares the Wi-Fi network
-the computer is on (Linux, Windows and macOS; reading it is tested on
-Linux) and joins a received one in one click. It only ever keeps the name
+closed, and a request shows up as a notification with its PIN and
+Accept / Decline), can open at login straight to the tray, shares the
+Wi-Fi network the computer is on (Linux, Windows and macOS; reading it
+is tested on Linux) and joins a received one in one click. It only ever keeps the name
 of a received network: the password is shown once, to copy or connect.
 
-Not yet: notifications; hosting a hotspot on the computer (today the
+Not yet: hosting a hotspot on the computer (today the
 phone hosts it), Wi-Fi Direct.
 
 **Only "Everyone" visibility, by design.** Quick Share's "Contacts" and
@@ -105,6 +106,7 @@ set the phone to "Everyone" (or open its share sheet) to share with it.
 | Transfers with no shared network (Bluetooth Classic + hotspot) | ✅ tested (BlueZ, NetworkManager) | builds (WinRT, Native Wifi), untested | not yet |
 | Desktop app tray | ✅ tested | builds, untested | builds, untested |
 | Open at login | builds, untested | builds, untested | builds, untested |
+| Notifications | ✅ tested | builds, untested | builds, needs the app bundle |
 | BLE discovery | ✅ tested (BlueZ) | builds (WinRT), untested | builds (CoreBluetooth), untested |
 | Waking phones over BLE | ✅ tested | builds, untested | not possible¹ |
 
