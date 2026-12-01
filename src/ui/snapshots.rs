@@ -306,7 +306,10 @@ fn screens() {
     choose.devices = vec![
         device("ABCD", "Tablet de Sergio", DeviceType::Tablet, true),
         device("EFGH", "POCO X6", DeviceType::Phone, true),
-        device("IJKL", "Pixel 8 Pro", DeviceType::Phone, false),
+        Device {
+            bluetooth: Some([0xBC, 0x7F, 0xA4, 0x00, 0x00, 0x01]),
+            ..device("IJKL", "Pixel 8 Pro", DeviceType::Phone, false)
+        },
         device("MNOP", "Work laptop", DeviceType::Laptop, true),
     ];
     let mut wifi_draft = base();
