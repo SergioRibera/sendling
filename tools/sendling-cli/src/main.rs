@@ -63,6 +63,14 @@ enum Command {
         /// a sender keeps a pending share alive).
         #[arg(long, default_value_t = 0)]
         answer_delay: u64,
+        /// Also accept over Bluetooth Classic (RFCOMM), announcing this
+        /// adapter's address; large shares then ask for the sender's hotspot.
+        #[arg(long)]
+        bluetooth: bool,
+        /// Do not publish on the LAN (mDNS): phones have to come over
+        /// Bluetooth. For testing transfers without a shared network.
+        #[arg(long, requires = "bluetooth")]
+        no_lan: bool,
     },
     /// List Quick Share devices advertising on the LAN.
     Discover {
@@ -145,11 +153,15 @@ async fn main() -> std::process::ExitCode {
             yes,
             port,
             answer_delay,
+            bluetooth,
+            no_lan,
         } => {
             let options = ReceiveOptions {
                 out,
                 yes,
                 answer_delay: Duration::from_secs(answer_delay),
+                bluetooth,
+                no_lan,
             };
             receive_loop(&cli.name, port, &options).await
         }
@@ -211,6 +223,8 @@ struct ReceiveOptions {
     out: PathBuf,
     yes: bool,
     answer_delay: Duration,
+    bluetooth: bool,
+    no_lan: bool,
 }
 
 async fn receive_loop(name: &str, port: u16, options: &ReceiveOptions) -> Result<(), CliError> {
@@ -219,24 +233,64 @@ async fn receive_loop(name: &str, port: u16, options: &ReceiveOptions) -> Result
     let listener = LanListener::bind(port).map_err(CliError::Listen)?;
     let port = listener.port();
     let local = local_endpoint(name)?;
+    let rfcomm = if options.bluetooth {
+        Some(Rfcomm::start().await?)
+    } else {
+        None
+    };
     let info = WifiLanServiceInfo::new(ServiceId::NEARBY_SHARING, local.id, local.info.clone())?;
-    let _advertiser = Advertiser::start(ServiceId::NEARBY_SHARING, &info, port)?;
+    let _advertiser = if options.no_lan {
+        None
+    } else {
+        Some(Advertiser::start(ServiceId::NEARBY_SHARING, &info, port)?)
+    };
     let _nearby = ble::watch_nearby().await;
-    let _ble_endpoint = ble::announce_endpoint(local.id, &local.info).await;
+    let _ble_endpoint =
+        ble::announce_endpoint(local.id, &local.info, rfcomm.as_ref().map(Rfcomm::address)).await;
     println!(
-        "Visible as {name:?} (endpoint {}), port {port}. Ctrl-C to stop.",
-        local.id
+        "Visible as {name:?} (endpoint {}), port {port}{}. Ctrl-C to stop.",
+        local.id,
+        if rfcomm.is_some() {
+            ", and over Bluetooth"
+        } else {
+            ""
+        }
     );
 
     let mut stdin = BufReader::new(tokio::io::stdin()).lines();
     loop {
-        let (socket, peer) = tokio::select! {
-            accepted = listener.accept() => accepted.map_err(CliError::Listen)?,
+        let bluetooth = async {
+            match &rfcomm {
+                Some(rfcomm) => rfcomm.accept().await,
+                None => std::future::pending().await,
+            }
+        };
+        let (pending, peer, over_bluetooth) = tokio::select! {
+            accepted = listener.accept() => {
+                let (socket, peer) = accepted.map_err(CliError::Listen)?;
+                tracing::info!(%peer, "incoming connection");
+                (accept(socket).await, peer.to_string(), false)
+            }
+            Some((stream, peer)) = bluetooth => {
+                let peer = peer.map(|b| format!("{b:02X}")).join(":");
+                tracing::info!(%peer, "incoming Bluetooth connection");
+                (accept(stream).await, peer, true)
+            }
             () = shutdown.wait() => return Ok(()),
         };
-        tracing::info!(%peer, "incoming connection");
         // One share at a time: the prompt reads stdin.
-        match handle_incoming(socket, options, &mut stdin).await {
+        let result = match pending {
+            Ok(pending) => {
+                let pending = if over_bluetooth {
+                    pending.upgrade_with(local.id, Arc::new(sendling_wifi::JoinOffers))
+                } else {
+                    pending
+                };
+                handle_incoming(pending, over_bluetooth, options, &mut stdin).await
+            }
+            Err(err) => Err(err.into()),
+        };
+        match result {
             Ok(()) => {}
             Err(err @ CliError::Connection(ConnectionError::ClosedWithoutRequest)) => {
                 tracing::debug!(%peer, "{err}");
@@ -247,11 +301,15 @@ async fn receive_loop(name: &str, port: u16, options: &ReceiveOptions) -> Result
 }
 
 async fn handle_incoming(
-    socket: TcpStream,
+    pending: PendingConnection,
+    over_bluetooth: bool,
     options: &ReceiveOptions,
     stdin: &mut tokio::io::Lines<BufReader<tokio::io::Stdin>>,
 ) -> Result<(), CliError> {
-    let share = receive(accept(socket).await?).await?;
+    let mut share = receive(pending).await?;
+    if over_bluetooth {
+        share.prefer_hotspot();
+    }
     let offer = share.offer();
     println!(
         "\n{} ({:?}) wants to send — PIN {}",

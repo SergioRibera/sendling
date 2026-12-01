@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use sendling_ble::{
-    BleAdvertiser, BleScanner, FastInit, FastInitType, Heard, NearbyAdvertisement, Sighting,
+    BleAdvertiser, BleScanner, BluetoothAddress, FastInit, FastInitType, Heard,
+    NearbyAdvertisement, Sighting,
 };
 use sendling_connections::{EndpointId, ServiceId};
 use sendling_share::Advertisement;
@@ -72,9 +73,17 @@ pub(crate) async fn watch_nearby() -> Option<Background> {
 /// Announce this endpoint over BLE next to its mDNS record:
 /// the full advertisement with the name when the adapter
 /// has extended advertising, else the short form without it.
-pub(crate) async fn announce_endpoint(id: EndpointId, info: &[u8]) -> Option<BleAdvertiser> {
+pub(crate) async fn announce_endpoint(
+    id: EndpointId,
+    info: &[u8],
+    bluetooth: Option<BluetoothAddress>,
+) -> Option<BleAdvertiser> {
     let hash = ServiceId::NEARBY_SHARING.hash();
-    if let Ok(regular) = NearbyAdvertisement::regular(hash, *id.as_bytes(), info.to_vec()) {
+    if let Ok(mut regular) = NearbyAdvertisement::regular(hash, *id.as_bytes(), info.to_vec()) {
+        // With the address, phones can connect over Bluetooth Classic.
+        if let Some(mac) = bluetooth {
+            regular = regular.with_bluetooth_mac(mac);
+        }
         match BleAdvertiser::endpoint(&regular).await {
             Ok(advertiser) => {
                 tracing::info!("announcing this endpoint over Bluetooth");
