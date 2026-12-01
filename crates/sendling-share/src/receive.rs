@@ -340,6 +340,32 @@ impl IncomingShare {
         self.decline(Decline::Rejected).await
     }
 
+    /// Resolves once the sender gives up while this side is still
+    /// deciding: it cancels ([`ShareError::Canceled`]) or goes away
+    /// ([`ShareError::Disconnected`]). The sender sends nothing else
+    /// before the answer, so whatever arrives meanwhile is dropped.
+    /// Cancel-safe: drop it when the answer comes first.
+    pub async fn sender_left(&mut self) -> ShareError {
+        loop {
+            match self.connection.next_event().await {
+                Some(ConnectionEvent::Bytes { data, .. }) => {
+                    let v1 = Frame::decode(data.as_slice())
+                        .ok()
+                        .and_then(|frame| frame.v1)
+                        .unwrap_or_default();
+                    if frames::kind(&v1) == Some(FrameType::Cancel) {
+                        return ShareError::Canceled;
+                    }
+                }
+                Some(ConnectionEvent::PayloadCanceled(_)) => return ShareError::Canceled,
+                Some(ConnectionEvent::FileChunk(_)) => {
+                    tracing::debug!("file data before the answer; ignoring");
+                }
+                Some(ConnectionEvent::Disconnected(_)) | None => return ShareError::Disconnected,
+            }
+        }
+    }
+
     /// Decline with `reason` and disconnect.
     ///
     /// # Errors

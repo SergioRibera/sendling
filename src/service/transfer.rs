@@ -296,16 +296,21 @@ impl Incoming {
         events.emit(Event::Incoming { id, request });
 
         let answer = tokio::time::timeout(ANSWER_TIMEOUT, async {
-            match control.recv().await {
-                Some(Control::Answer(answer)) => answer,
-                Some(Control::Cancel) | None => Answer::Decline(Decline::Rejected),
+            tokio::select! {
+                control = control.recv() => Some(match control {
+                    Some(Control::Answer(answer)) => answer,
+                    Some(Control::Cancel) | None => Answer::Decline(Decline::Rejected),
+                }),
+                // Canceled or gone before the answer: nobody is left to ask for.
+                _ = share.sender_left() => None,
             }
         })
         .await;
         let outcome = match answer {
             Err(_) => decline(share, Decline::TimedOut).await,
-            Ok(Answer::Decline(why)) => decline(share, why).await,
-            Ok(Answer::Accept(directory)) => {
+            Ok(None) => Outcome::CanceledByPeer,
+            Ok(Some(Answer::Decline(why))) => decline(share, why).await,
+            Ok(Some(Answer::Accept(directory))) => {
                 accept(share, &directory, events, id, &mut control).await
             }
         };
