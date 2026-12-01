@@ -172,14 +172,14 @@ fn bandwidth_upgrade(
     })
 }
 
-/// First frame on the new channel, in clear: who is joining. Encryption
-/// stays on (`supports_disabling_encryption` false).
-pub(crate) fn client_introduction(local: EndpointId) -> OfflineFrame {
+/// First frame on the new channel, in clear: who is joining, and whether
+/// it agrees to drop encryption there.
+pub(crate) fn client_introduction(local: EndpointId, disable_encryption: bool) -> OfflineFrame {
     use bandwidth_upgrade_negotiation_frame::{ClientIntroduction, EventType};
     bandwidth_upgrade(EventType::ClientIntroduction, |frame| {
         frame.client_introduction = Some(ClientIntroduction {
             endpoint_id: Some(local.to_wire_string()),
-            supports_disabling_encryption: Some(false),
+            supports_disabling_encryption: Some(disable_encryption),
             last_endpoint_id: None,
         });
     })

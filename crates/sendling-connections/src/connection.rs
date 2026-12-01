@@ -90,6 +90,7 @@ enum Command {
     /// frames for `next`.
     BeginSwitch {
         next: BoxedWriter,
+        encrypted: bool,
     },
     /// Close the old channel and write on `next`, held frames first.
     FinishSwitch,
@@ -316,6 +317,7 @@ impl ConnectionHandle {
 /// do data frames, until the old channel is drained.
 struct Switching {
     next: BoxedWriter,
+    encrypted: bool,
     held: VecDeque<Command>,
 }
 
@@ -345,21 +347,24 @@ async fn write_loop(mut writer: FrameWriter, mut commands: mpsc::Receiver<Comman
                             tracing::debug!("writing a control frame: {err}");
                         }
                     }
-                    Command::BeginSwitch { next } => {
+                    Command::BeginSwitch { next, encrypted } => {
                         tracing::debug!("upgrade: LAST_WRITE_TO_PRIOR_CHANNEL sent, holding data frames");
                         if let Err(err) = writer.write_frame(&frames::last_write_to_prior_channel()).await {
                             tracing::debug!("writing LAST_WRITE_TO_PRIOR_CHANNEL: {err}");
                         }
-                        switching = Some(Switching { next, held: VecDeque::new() });
+                        switching = Some(Switching { next, encrypted, held: VecDeque::new() });
                     }
                     Command::FinishSwitch => {
-                        let Some(Switching { next, held }) = switching.take() else { continue };
+                        let Some(Switching { next, encrypted, held }) = switching.take() else { continue };
                         // The old channel closes with a DISCONNECTION in clear.
                         if let Err(err) = writer.write_plain_frame(&frames::disconnection(false)).await {
                             tracing::debug!("closing the prior channel: {err}");
                         }
                         writer.shutdown().await;
                         drop(writer.replace_transport(next));
+                        if !encrypted {
+                            writer.disable_encryption();
+                        }
                         tracing::info!("connection moved to the new medium");
                         for command in held {
                             if let Command::Frame { frame, written } = command
@@ -422,6 +427,8 @@ struct Upgrade {
     next: Option<BoxedReader>,
     /// The peer's `LAST_WRITE_TO_PRIOR_CHANNEL` came before ours.
     peer_done_writing: bool,
+    /// Whether the joined channel keeps the encryption.
+    encrypted: bool,
 }
 
 type Joined = Result<NewChannel, UpgradeError>;
@@ -430,9 +437,20 @@ impl Upgrade {
     /// The join of the offered medium finished.
     async fn joined(&mut self, result: Joined, handle: &ConnectionHandle) {
         match result {
-            Ok(NewChannel { reader, writer, .. }) => {
+            Ok(NewChannel {
+                reader,
+                writer,
+                encrypted,
+                ..
+            }) => {
                 self.next = Some(reader);
-                handle.command(Command::BeginSwitch { next: writer }).await;
+                self.encrypted = encrypted;
+                handle
+                    .command(Command::BeginSwitch {
+                        next: writer,
+                        encrypted,
+                    })
+                    .await;
                 if self.peer_done_writing {
                     handle.control(frames::safe_to_close_prior_channel()).await;
                 }
@@ -604,6 +622,9 @@ async fn read_loop(
 async fn switch_reader(reader: &mut FrameReader, upgrade: &mut Upgrade, handle: &ConnectionHandle) {
     if let Some(next) = upgrade.next.take() {
         drop(reader.replace_transport(next));
+        if !upgrade.encrypted {
+            reader.disable_encryption();
+        }
         handle.command(Command::FinishSwitch).await;
     }
     *upgrade = Upgrade::default();

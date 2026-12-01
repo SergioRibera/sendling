@@ -174,6 +174,10 @@ pub(crate) struct NewChannel {
     pub(crate) reader: BoxedReader,
     pub(crate) writer: BoxedWriter,
     pub(crate) membership: Option<Membership>,
+    /// The new channel keeps the D2D encryption; `false` when the offer
+    /// disables it (Android always does on its hotspot: the link is
+    /// already WPA2).
+    pub(crate) encrypted: bool,
 }
 
 /// Gets this device onto the network an [`UpgradeOffer`] names (joins the
@@ -211,11 +215,15 @@ impl Responder {
             .ok_or_else(|| UpgradeError("an upgrade to a medium this side cannot use".into()))?;
         tracing::info!(?offer, "upgrading the connection");
         let membership = self.upgrader.join(&offer).await?;
+        // Android turns encryption off whenever its offer allows it, whatever
+        // the introduction says ("possible 3rd-party connection"): follow
+        // the offer.
+        let encrypted = !path.supports_disabling_encryption.unwrap_or_default();
         let socket = dial(offer.candidates()).await?;
         let (reader, writer) = transport::split(socket);
         let (mut reader, mut writer) = (FrameReader::new(reader), FrameWriter::new(writer));
         writer
-            .write_frame(&frames::client_introduction(self.local))
+            .write_frame(&frames::client_introduction(self.local, !encrypted))
             .await
             .map_err(|err| UpgradeError(format!("introducing on the new channel: {err}")))?;
         if path.supports_client_introduction_ack.unwrap_or_default() {
@@ -233,6 +241,7 @@ impl Responder {
             reader: reader.into_inner(),
             writer: writer.into_inner(),
             membership: Some(membership),
+            encrypted,
         })
     }
 }
@@ -274,6 +283,8 @@ pub(crate) async fn host(listener: tokio::net::TcpListener) -> Result<NewChannel
         reader: reader.into_inner(),
         writer: writer.into_inner(),
         membership: None,
+        // This side offered, without `supports_disabling_encryption`.
+        encrypted: true,
     })
 }
 

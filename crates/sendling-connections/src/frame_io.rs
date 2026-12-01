@@ -46,6 +46,11 @@ impl FrameReader {
 
     /// Read from `inner` from now on, with the same decryption state (a
     /// bandwidth upgrade keeps the keys and sequence numbers).
+    /// Read frames in clear from now on.
+    pub(crate) const fn disable_encryption(&mut self) {
+        self.opener = None;
+    }
+
     pub(crate) fn replace_transport(&mut self, inner: BoxedReader) -> BoxedReader {
         std::mem::replace(&mut self.inner, inner)
     }
@@ -125,6 +130,11 @@ impl FrameWriter {
     }
 
     /// Write to `inner` from now on, with the same encryption state.
+    /// Write frames in clear from now on.
+    pub(crate) const fn disable_encryption(&mut self) {
+        self.sealer = None;
+    }
+
     pub(crate) fn replace_transport(&mut self, inner: BoxedWriter) -> BoxedWriter {
         std::mem::replace(&mut self.inner, inner)
     }
