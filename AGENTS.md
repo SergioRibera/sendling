@@ -121,6 +121,20 @@ protocol lives in `crates/`, development tools in `tools/`.
   carry `[app] id` as their desktop entry; Windows registers the toast
   activator in `main` before the runtime. A sender that cancels or
   leaves before the answer ends the request (and its notification).
+- **Crash reports are opt-in, through sismo** (`src/crashes.rs`,
+  Settings → Privacy, off by default). Off, sismo is not installed and
+  nothing is recorded. On, it keeps an 8 MB history in memory (logs at
+  info and up, spans) and writes it only on a panic or a fatal signal /
+  Windows exception (`capture_crashes`, `<state dir>/sismo`). The next
+  start shows the report (a notification when it starts in the tray):
+  "Report on GitHub" opens a prefilled issue (version, OS, panic and
+  backtrace) plus the folder; the `.sismo` is attached by hand, nothing
+  is uploaded. The answered report is remembered (`memory` `crashes`).
+  Turning reports off deletes the saved ones. The session names the OS,
+  not the computer, and **logs at info and up never carry file names,
+  device names, addresses or SSIDs** (those go to debug), since info is
+  what a report records. sismo comes from `../sismo` (`[patch]`) until
+  `crash` is released.
 - **`endpoint_name` is read as bytes**: Quick Share for Windows puts its
   endpoint info there, which is not UTF-8, and a `string` field made
   prost reject the whole `ConnectionRequest`. The name shown comes from

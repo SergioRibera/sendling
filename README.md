@@ -92,6 +92,12 @@ of a received network: the password is shown once, to copy or connect.
 Not yet: hosting a hotspot on the computer (today the
 phone hosts it), Wi-Fi Direct.
 
+**Crash reports are off unless you turn them on** (Settings → Privacy).
+When on, Sendling keeps the last minutes of what it did in memory and
+writes them to disk only if it crashes; the next start offers to open a
+prefilled GitHub issue and the folder with the report. Nothing is sent on
+its own, and the report holds no file names, device names or addresses.
+
 **Only "Everyone" visibility, by design.** Quick Share's "Contacts" and
 "Your devices" modes exchange device certificates through a private Google
 service that only Google's own apps may use. Sendling does not sign in to
