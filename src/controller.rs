@@ -543,7 +543,7 @@ impl Controller {
 
     pub(crate) fn quit(&self) {
         if let Some(launcher) = self.launcher.peek().clone() {
-            drop(launcher.post_callback(|renderer: &mut RendererContext| renderer.exit()));
+            drop(launcher.post_callback(crate::shell::exit));
         }
     }
 }

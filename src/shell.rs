@@ -90,7 +90,7 @@ pub(crate) fn window(controller: Controller) -> WindowConfig {
                 });
             }
             if !on_close.station().peek().settings.keep_running {
-                renderer.exit();
+                exit(&mut renderer);
             }
             CloseDecision::Close
         })
@@ -348,6 +348,15 @@ impl Controller {
         };
         tokio::join!(hover, dropped);
     }
+}
+
+/// Quit the app. The window leaves istmo's registry first, while its
+/// Wayland connection is alive: istmo-dnd releases its hold on that
+/// connection on unregister, and releasing it after winit closed the
+/// display crashes the process on the way out.
+pub(crate) fn exit(renderer: &mut RendererContext) {
+    istmo_window::WindowRegistry::global().unregister(WINDOW);
+    renderer.exit();
 }
 
 /// Register the window with istmo, so istmo-dnd can take drops for it on
