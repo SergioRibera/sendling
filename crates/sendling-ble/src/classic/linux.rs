@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use bluer::rfcomm::{Profile, ProfileHandle};
+use bluer::rfcomm::{ConnectRequest, Profile};
 use bluer::{Adapter, Address, Session};
 use futures_util::StreamExt;
 use tokio::sync::{mpsc, oneshot};
@@ -22,6 +22,8 @@ pub(super) type Stream = bluer::rfcomm::Stream;
 
 /// How long dialing a peer may take: paging, SDP and the RFCOMM handshake.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+/// RFCOMM channel the service listens on; peers find it through SDP.
+const SERVER_CHANNEL: u16 = 22;
 
 type Pending = Arc<Mutex<HashMap<Address, oneshot::Sender<Stream>>>>;
 
@@ -67,6 +69,10 @@ impl Service {
             uuid: NEARBY_SHARING_RFCOMM_UUID,
             // BlueZ writes it as the SDP ServiceName peers check.
             name: Some(NEARBY_SHARING_SERVICE_NAME.to_owned()),
+            // No role: one registration serves both directions (BlueZ takes
+            // a UUID once). A UUID BlueZ does not know gets an SDP record and
+            // a listening socket only with a channel.
+            channel: Some(SERVER_CHANNEL),
             // No pairing: Quick Share listens on a plain socket.
             require_authentication: Some(false),
             require_authorization: Some(false),
@@ -134,7 +140,7 @@ impl Service {
 
 /// Hand each connection to whoever dialed it, or to the incoming queue.
 async fn dispatch(
-    mut handle: ProfileHandle,
+    mut handle: impl futures_util::Stream<Item = ConnectRequest> + Unpin,
     pending: Pending,
     incoming: mpsc::Sender<(Stream, BluetoothAddress)>,
 ) {
