@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use sendling_connections::{
-    ConnectionEvent, DisconnectReason, EndpointId, LocalEndpoint, Mediums, PayloadId, UpgradeError,
-    UpgradeOffer, Upgrader, accept, connect,
+    ConnectionEvent, DisconnectReason, EndpointId, LocalEndpoint, Mediums, Membership, PayloadId,
+    UpgradeError, UpgradeOffer, Upgrader, accept, connect,
 };
 use tokio::net::{TcpListener, TcpStream};
 
@@ -125,8 +125,8 @@ impl Upgrader for SameNetwork {
     fn join<'a>(
         &'a self,
         _offer: &'a UpgradeOffer,
-    ) -> Pin<Box<dyn Future<Output = Result<(), UpgradeError>> + Send + 'a>> {
-        Box::pin(async { Ok(()) })
+    ) -> Pin<Box<dyn Future<Output = Result<Membership, UpgradeError>> + Send + 'a>> {
+        Box::pin(async { Ok(Box::new(()) as Membership) })
     }
 }
 

@@ -183,7 +183,7 @@ pub async fn send(
     let total = share.total_size();
     let transfer = transfer(&handle, share, &ids, total, &mut on_progress);
     let canceled = tokio::select! {
-        sent = transfer => { sent?; false }
+        sent = transfer => { sent?; tracing::info!("every payload sent"); false }
         failed = watch_peer(&mut connection) => return Err(failed),
         () = &mut cancel => true,
     };

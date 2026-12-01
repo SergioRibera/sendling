@@ -26,12 +26,13 @@ use clap::{Parser, Subcommand};
 use sendling_ble::{BluetoothAddress, Rfcomm};
 use sendling_connections::mdns::{Advertiser, Discovery, DiscoveryEvent, MdnsError};
 use sendling_connections::{
-    ConnectionError, EndpointId, LanListener, LocalEndpoint, Mediums, PendingConnection, ServiceId,
-    ServiceInfoError, UpgradeError, UpgradeOffer, Upgrader, WifiLanServiceInfo, accept, connect,
+    ConnectionError, EndpointId, LanListener, LocalEndpoint, Mediums, Membership,
+    PendingConnection, ServiceId, ServiceInfoError, UpgradeError, UpgradeOffer, Upgrader,
+    WifiLanServiceInfo, accept, connect,
 };
 use sendling_share::{
     Advertisement, AdvertisementError, Decline, DeviceType, SendOutcome, Share, ShareError,
-    receive, send,
+    WifiNetwork, WifiSecurity, receive, send,
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::net::TcpStream;
@@ -587,31 +588,41 @@ async fn send_over_bluetooth(
     let mut local = local_endpoint(name)?;
     local.mediums = Mediums {
         bluetooth: true,
+        wifi_hotspot_client: true,
+        supports_5_ghz: true,
         ..Mediums::WIFI_LAN
     };
     let pending = connect(stream, &local)
         .await?
-        .upgrade_with(local.id, Arc::new(LanOnly));
+        .upgrade_with(local.id, Arc::new(JoinOffers));
     send_to(pending, &share).await
 }
 
-/// The CLI stays on its network: it takes Wi-Fi LAN offers (nothing to
-/// join) and declines hotspots, which need the desktop app.
-struct LanOnly;
+/// Moves to what the device offers: its LAN address as is, its hotspot by
+/// joining it until the transfer ends (the computer then goes back to its
+/// own network).
+struct JoinOffers;
 
-impl Upgrader for LanOnly {
+impl Upgrader for JoinOffers {
     fn join<'a>(
         &'a self,
         offer: &'a UpgradeOffer,
-    ) -> Pin<Box<dyn Future<Output = Result<(), UpgradeError>> + Send + 'a>> {
+    ) -> Pin<Box<dyn Future<Output = Result<Membership, UpgradeError>> + Send + 'a>> {
         Box::pin(async move {
             match offer {
-                UpgradeOffer::WifiLan { .. } => Ok(()),
-                UpgradeOffer::WifiHotspot { ssid, .. } => {
-                    println!(
-                        "The device offered its hotspot \"{ssid}\"; the CLI stays on Bluetooth."
-                    );
-                    Err(UpgradeError("the CLI does not join hotspots".into()))
+                UpgradeOffer::WifiLan { .. } => Ok(Box::new(()) as Membership),
+                UpgradeOffer::WifiHotspot { ssid, password, .. } => {
+                    println!("Joining the device's hotspot \"{ssid}\"…");
+                    let network = WifiNetwork {
+                        ssid: ssid.clone(),
+                        security: WifiSecurity::WpaPsk,
+                        password: password.clone(),
+                        hidden: false,
+                    };
+                    let joined = sendling_wifi::join_temporarily(network)
+                        .await
+                        .map_err(|err| UpgradeError(err.to_string()))?;
+                    Ok(Box::new(joined) as Membership)
                 }
             }
         })

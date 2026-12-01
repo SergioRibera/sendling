@@ -26,7 +26,7 @@ use crate::frame_io::{FrameReader, FrameWriter, frame_type, v1};
 use crate::handshake::PeerEndpoint;
 use crate::payload::{FILE_CHUNK_LEN, IncomingPayloads, chunk, header};
 use crate::transport::{BoxedReader, BoxedWriter};
-use crate::upgrade::{Responder, UpgradeError};
+use crate::upgrade::{Membership, NewChannel, Responder, UpgradeError};
 use crate::{ConnectionError, IncomingFileChunk, PayloadId, frames};
 
 const KEEP_ALIVE_INTERVAL: Duration =
@@ -346,6 +346,7 @@ async fn write_loop(mut writer: FrameWriter, mut commands: mpsc::Receiver<Comman
                         }
                     }
                     Command::BeginSwitch { next } => {
+                        tracing::debug!("upgrade: LAST_WRITE_TO_PRIOR_CHANNEL sent, holding data frames");
                         if let Err(err) = writer.write_frame(&frames::last_write_to_prior_channel()).await {
                             tracing::debug!("writing LAST_WRITE_TO_PRIOR_CHANNEL: {err}");
                         }
@@ -423,17 +424,15 @@ struct Upgrade {
     peer_done_writing: bool,
 }
 
-type Joined = Result<(BoxedReader, BoxedWriter), UpgradeError>;
+type Joined = Result<NewChannel, UpgradeError>;
 
 impl Upgrade {
     /// The join of the offered medium finished.
     async fn joined(&mut self, result: Joined, handle: &ConnectionHandle) {
         match result {
-            Ok((next_reader, next_writer)) => {
-                self.next = Some(next_reader);
-                handle
-                    .command(Command::BeginSwitch { next: next_writer })
-                    .await;
+            Ok(NewChannel { reader, writer, .. }) => {
+                self.next = Some(reader);
+                handle.command(Command::BeginSwitch { next: writer }).await;
                 if self.peer_done_writing {
                     handle.control(frames::safe_to_close_prior_channel()).await;
                 }
@@ -478,13 +477,20 @@ impl Upgrade {
                 }
             }
             (Some(EventType::LastWriteToPriorChannel), _) => {
+                tracing::debug!(
+                    switched = self.next.is_some(),
+                    "upgrade: peer sent LAST_WRITE_TO_PRIOR_CHANNEL"
+                );
                 if self.next.is_some() {
                     handle.control(frames::safe_to_close_prior_channel()).await;
                 } else {
                     self.peer_done_writing = true;
                 }
             }
-            (Some(EventType::SafeToClosePriorChannel), _) if self.next.is_some() => return true,
+            (Some(EventType::SafeToClosePriorChannel), _) if self.next.is_some() => {
+                tracing::debug!("upgrade: peer sent SAFE_TO_CLOSE_PRIOR_CHANNEL");
+                return true;
+            }
             (other, _) => tracing::debug!(?other, "ignoring a bandwidth upgrade frame"),
         }
         false
@@ -508,13 +514,23 @@ async fn read_loop(
         mut joined,
     }: Loop,
 ) {
+    let mut moved = false;
     let mut payloads = IncomingPayloads::default();
     let mut upgrade = Upgrade::default();
     let joined_tx = handle.joined.clone();
+    // Held until the connection ends: dropping one leaves its network.
+    #[expect(
+        clippy::collection_is_never_read,
+        reason = "kept for its drop, which leaves the joined networks"
+    )]
+    let mut memberships: Vec<Membership> = Vec::new();
     let reason = loop {
         let read = tokio::select! {
             read = timeout(KEEP_ALIVE_TIMEOUT, reader.read_frame()) => read,
-            Some(result) = joined.recv() => {
+            Some(mut result) = joined.recv() => {
+                if let Ok(channel) = result.as_mut() {
+                    memberships.extend(channel.membership.take());
+                }
                 upgrade.joined(result, &handle).await;
                 continue;
             }
@@ -529,6 +545,9 @@ async fn read_loop(
         };
         let kind = frame_type(&frame);
         let v1 = v1(frame);
+        if moved && !matches!(kind, Some(FrameType::KeepAlive)) {
+            tracing::debug!(?kind, "frame on the new medium");
+        }
         let event = match kind {
             Some(FrameType::KeepAlive) => {
                 let keep_alive = v1.keep_alive.unwrap_or_default();
@@ -562,6 +581,7 @@ async fn read_loop(
                     .await
                 {
                     switch_reader(&mut reader, &mut upgrade, &handle).await;
+                    moved = true;
                 }
                 None
             }

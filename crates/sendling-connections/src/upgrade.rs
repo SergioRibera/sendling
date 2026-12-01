@@ -165,6 +165,17 @@ impl UpgradeOffer {
 #[error("{0}")]
 pub struct UpgradeError(pub String);
 
+/// Whatever keeps this device on an upgraded medium (a temporary Wi-Fi
+/// join): the connection holds it until it closes, then drops it.
+pub type Membership = Box<dyn std::any::Any + Send>;
+
+/// A new channel, introduced and ready to take over.
+pub(crate) struct NewChannel {
+    pub(crate) reader: BoxedReader,
+    pub(crate) writer: BoxedWriter,
+    pub(crate) membership: Option<Membership>,
+}
+
 /// Gets this device onto the network an [`UpgradeOffer`] names (joins the
 /// hotspot); the connection dials the peer itself.
 pub trait Upgrader: Send + Sync + 'static {
@@ -174,7 +185,7 @@ pub trait Upgrader: Send + Sync + 'static {
     fn join<'a>(
         &'a self,
         offer: &'a UpgradeOffer,
-    ) -> Pin<Box<dyn Future<Output = Result<(), UpgradeError>> + Send + 'a>>;
+    ) -> Pin<Box<dyn Future<Output = Result<Membership, UpgradeError>> + Send + 'a>>;
 }
 
 /// What the responder needs: who it is and how to get onto a network.
@@ -195,14 +206,11 @@ impl std::fmt::Debug for Responder {
 impl Responder {
     /// Take the offer in `path` up to the point where the new channel is
     /// introduced: join, dial, `CLIENT_INTRODUCTION`, its ack.
-    pub(crate) async fn join(
-        &self,
-        path: &UpgradePathInfo,
-    ) -> Result<(BoxedReader, BoxedWriter), UpgradeError> {
+    pub(crate) async fn join(&self, path: &UpgradePathInfo) -> Result<NewChannel, UpgradeError> {
         let offer = UpgradeOffer::from_path(path)
             .ok_or_else(|| UpgradeError("an upgrade to a medium this side cannot use".into()))?;
         tracing::info!(?offer, "upgrading the connection");
-        self.upgrader.join(&offer).await?;
+        let membership = self.upgrader.join(&offer).await?;
         let socket = dial(offer.candidates()).await?;
         let (reader, writer) = transport::split(socket);
         let (mut reader, mut writer) = (FrameReader::new(reader), FrameWriter::new(writer));
@@ -216,11 +224,16 @@ impl Responder {
                 .map_err(|_| UpgradeError("no CLIENT_INTRODUCTION_ACK".into()))?
                 .map_err(|err| UpgradeError(format!("reading CLIENT_INTRODUCTION_ACK: {err}")))?
                 .0;
+            tracing::debug!(event = ?event(&ack), "upgrade: answer to the introduction");
             if event(&ack) != Some(EventType::ClientIntroductionAck) {
                 return Err(UpgradeError("expected CLIENT_INTRODUCTION_ACK".into()));
             }
         }
-        Ok((reader.into_inner(), writer.into_inner()))
+        Ok(NewChannel {
+            reader: reader.into_inner(),
+            writer: writer.into_inner(),
+            membership: Some(membership),
+        })
     }
 }
 
@@ -237,9 +250,7 @@ pub(crate) fn event(frame: &sendling_proto::connections::OfflineFrame) -> Option
 
 /// The initiator's half once the offer is out: wait for the peer on
 /// `listener`, read its `CLIENT_INTRODUCTION`, acknowledge it.
-pub(crate) async fn host(
-    listener: tokio::net::TcpListener,
-) -> Result<(BoxedReader, BoxedWriter), UpgradeError> {
+pub(crate) async fn host(listener: tokio::net::TcpListener) -> Result<NewChannel, UpgradeError> {
     let (socket, peer) = tokio::time::timeout(HOST_TIMEOUT, listener.accept())
         .await
         .map_err(|_| UpgradeError("the peer never dialed the new medium".into()))?
@@ -259,7 +270,11 @@ pub(crate) async fn host(
         .write_frame(&frames::client_introduction_ack())
         .await
         .map_err(|err| UpgradeError(format!("acknowledging the introduction: {err}")))?;
-    Ok((reader.into_inner(), writer.into_inner()))
+    Ok(NewChannel {
+        reader: reader.into_inner(),
+        writer: writer.into_inner(),
+        membership: None,
+    })
 }
 
 async fn dial(candidates: &[SocketAddr]) -> Result<TcpStream, UpgradeError> {
@@ -272,8 +287,12 @@ async fn dial(candidates: &[SocketAddr]) -> Result<TcpStream, UpgradeError> {
             tokio::time::sleep(DIAL_PAUSE).await;
         }
         for candidate in candidates {
+            tracing::debug!(%candidate, round, "dialing the new medium");
             match tokio::time::timeout(DIAL_TIMEOUT, TcpStream::connect(candidate)).await {
-                Ok(Ok(socket)) => return Ok(socket),
+                Ok(Ok(socket)) => {
+                    tracing::info!(%candidate, "reached the new medium");
+                    return Ok(socket);
+                }
                 Ok(Err(err)) => last = format!("{candidate}: {err}"),
                 Err(_) => last = format!("{candidate}: timed out"),
             }

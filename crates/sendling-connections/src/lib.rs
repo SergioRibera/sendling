@@ -33,5 +33,5 @@ pub use payload::{IncomingFileChunk, PayloadId};
 pub use service::ServiceId;
 pub use service_info::{Pcp, ServiceInfoError, WifiLanServiceInfo};
 pub use transport::Transport;
-pub use upgrade::{Mediums, UpgradeError, UpgradeOffer, Upgrader};
+pub use upgrade::{Mediums, Membership, UpgradeError, UpgradeOffer, Upgrader};
 pub use wifi_lan::LanListener;
