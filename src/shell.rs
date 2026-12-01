@@ -159,7 +159,7 @@ impl Controller {
     #[expect(clippy::future_not_send, reason = "joined into the startup task")]
     async fn follow_wifi(&self) {
         self.refresh_wifi().await;
-        if let Some(mut changes) = crate::wifi::watch() {
+        if let Some(mut changes) = sendling_wifi::watch() {
             while changes.recv().await.is_some() {
                 self.refresh_wifi().await;
             }

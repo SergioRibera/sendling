@@ -329,7 +329,7 @@ impl Controller {
     pub(crate) fn share_wifi(&self) {
         let this = self.clone();
         spawn(async move {
-            match crate::wifi::current().await {
+            match sendling_wifi::current().await {
                 Ok(network) => {
                     this.dispatch(Action::AddWifi(network));
                     // Through `navigate`, which starts discovery.
@@ -343,7 +343,7 @@ impl Controller {
     /// Re-read which Wi-Fi network the computer is on.
     #[expect(clippy::future_not_send, reason = "awaited on Freya's executor")]
     pub(crate) async fn refresh_wifi(&self) {
-        let ssid = crate::wifi::current_ssid().await;
+        let ssid = sendling_wifi::current_ssid().await;
         if self.station.peek().wifi_ssid != ssid {
             self.dispatch(Action::WifiSsid(ssid));
         }
@@ -357,8 +357,8 @@ impl Controller {
     pub(crate) async fn connect_wifi(
         &self,
         network: WifiNetwork,
-    ) -> Result<(), crate::wifi::WifiError> {
-        crate::wifi::connect(network).await?;
+    ) -> Result<(), sendling_wifi::WifiError> {
+        sendling_wifi::connect(network).await?;
         self.refresh_wifi().await;
         Ok(())
     }

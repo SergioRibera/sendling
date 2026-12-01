@@ -1,0 +1,37 @@
+[package]
+name                   = "sendling-wifi"
+description            = "The computer's own Wi-Fi for Sendling: the network it is on, with its password, and joining shared networks"
+version.workspace      = true
+edition.workspace      = true
+rust-version.workspace = true
+license.workspace      = true
+authors.workspace      = true
+repository.workspace   = true
+readme                 = "README.md"
+keywords               = ["wifi", "networkmanager", "wlan", "quick-share"]
+categories             = ["network-programming", "os"]
+
+[dependencies]
+sendling-share.workspace = true
+thiserror.workspace      = true
+tokio                    = { workspace = true, features = ["rt", "sync"] }
+tracing.workspace        = true
+
+# NetworkManager over D-Bus. Same version and features as istmo-tray and
+# istmo-plugins, so it is one crate in the build.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5.19", default-features = false, features = ["blocking-api", "async-io"] }
+
+# The Native Wifi API.
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_NetworkManagement_WiFi",
+] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+
+[lints]
+workspace = true

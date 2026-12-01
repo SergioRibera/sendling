@@ -4941,12 +4941,11 @@ dependencies = [
  "sendling-connections",
  "sendling-share",
  "sendling-tokens",
+ "sendling-wifi",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
  "tracing-subscriber",
- "windows",
- "zbus 5.19.0",
 ]
 
 [[package]]
@@ -4972,6 +4971,7 @@ dependencies = [
  "sendling-ble",
  "sendling-connections",
  "sendling-share",
+ "sendling-wifi",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -5038,6 +5038,18 @@ dependencies = [
  "sha2",
  "subtle",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "sendling-wifi"
+version = "0.1.0"
+dependencies = [
+ "sendling-share",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "windows",
+ "zbus 5.19.0",
 ]
 
 [[package]]

@@ -123,6 +123,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "sendling-wifi" = rec {
+      packageId = "sendling-wifi";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "sendling-wifi";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
   };
 
 
@@ -18126,6 +18136,11 @@ rec {
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
           }
           {
+            name = "sendling-wifi";
+            packageId = "sendling-wifi";
+            target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
+          }
+          {
             name = "thiserror";
             packageId = "thiserror 2.0.21";
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
@@ -18147,19 +18162,6 @@ rec {
             packageId = "tracing-subscriber";
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
             features = [ "env-filter" ];
-          }
-          {
-            name = "windows";
-            packageId = "windows";
-            target = { target, features }: (target."windows" or false);
-            features = [ "Win32_Foundation" "Win32_NetworkManagement_Ndis" "Win32_NetworkManagement_WiFi" ];
-          }
-          {
-            name = "zbus";
-            packageId = "zbus 5.19.0";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("linux" == target."os" or null);
-            features = [ "blocking-api" "async-io" ];
           }
         ];
         buildDependencies = [
@@ -18279,6 +18281,10 @@ rec {
           {
             name = "sendling-share";
             packageId = "sendling-share";
+          }
+          {
+            name = "sendling-wifi";
+            packageId = "sendling-wifi";
           }
           {
             name = "thiserror";
@@ -18526,6 +18532,58 @@ rec {
           {
             name = "thiserror";
             packageId = "thiserror 2.0.21";
+          }
+        ];
+
+      };
+      "sendling-wifi" = rec {
+        crateName = "sendling-wifi";
+        version = "0.1.0";
+        edition = "2024";
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-wifi; };
+        libName = "sendling_wifi";
+        authors = [
+          "Sergio Ribera <contact@sergioribera.rs>"
+        ];
+        dependencies = [
+          {
+            name = "sendling-share";
+            packageId = "sendling-share";
+          }
+          {
+            name = "thiserror";
+            packageId = "thiserror 2.0.21";
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            usesDefaultFeatures = false;
+            features = [ "rt" "sync" ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+          }
+          {
+            name = "windows";
+            packageId = "windows";
+            target = { target, features }: (target."windows" or false);
+            features = [ "Win32_Foundation" "Win32_NetworkManagement_Ndis" "Win32_NetworkManagement_WiFi" ];
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 5.19.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "blocking-api" "async-io" ];
+          }
+        ];
+        devDependencies = [
+          {
+            name = "tokio";
+            packageId = "tokio";
+            usesDefaultFeatures = false;
+            features = [ "macros" "rt-multi-thread" "time" ];
           }
         ];
 

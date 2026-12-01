@@ -11,23 +11,23 @@
 //! tokio's blocking pool.
 
 #[cfg(target_os = "linux")]
-#[path = "wifi/linux.rs"]
+#[path = "linux.rs"]
 mod platform;
 #[cfg(target_os = "macos")]
-#[path = "wifi/macos.rs"]
+#[path = "macos.rs"]
 mod platform;
 #[cfg(windows)]
-#[path = "wifi/windows.rs"]
+#[path = "windows.rs"]
 mod platform;
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-#[path = "wifi/unsupported.rs"]
+#[path = "unsupported.rs"]
 mod platform;
 
-pub(crate) use sendling_share::{WifiNetwork, WifiSecurity};
+pub use sendling_share::{WifiNetwork, WifiSecurity};
 
 /// Why the computer's Wi-Fi could not be read or joined.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub(crate) enum WifiError {
+pub enum WifiError {
     #[error("This computer is not on a Wi-Fi network.")]
     NotConnected,
     #[error("Networks that sign in with an account (WPA Enterprise) cannot be shared.")]
@@ -46,10 +46,10 @@ pub(crate) enum WifiError {
 
 /// The name of the Wi-Fi network the computer is on, if any. Cheap: no
 /// password is read.
-pub(crate) async fn current_ssid() -> Option<String> {
+pub async fn current_ssid() -> Option<String> {
     blocking(platform::current_ssid)
         .await
-        .inspect_err(|err| log::debug!("Wi-Fi: {err}"))
+        .inspect_err(|err| tracing::debug!("Wi-Fi: {err}"))
         .ok()
         .flatten()
 }
@@ -58,7 +58,7 @@ pub(crate) async fn current_ssid() -> Option<String> {
 ///
 /// # Errors
 /// Not on Wi-Fi, an enterprise network, or the system kept the password.
-pub(crate) async fn current() -> Result<WifiNetwork, WifiError> {
+pub async fn current() -> Result<WifiNetwork, WifiError> {
     blocking(platform::current).await
 }
 
@@ -68,7 +68,8 @@ pub(crate) async fn current() -> Result<WifiNetwork, WifiError> {
     clippy::missing_const_for_fn,
     reason = "const only where the backend has no watcher"
 )]
-pub(crate) fn watch() -> Option<tokio::sync::mpsc::UnboundedReceiver<()>> {
+#[must_use]
+pub fn watch() -> Option<tokio::sync::mpsc::UnboundedReceiver<()>> {
     platform::watch()
 }
 
@@ -76,8 +77,37 @@ pub(crate) fn watch() -> Option<tokio::sync::mpsc::UnboundedReceiver<()>> {
 ///
 /// # Errors
 /// The system refused or could not reach the network.
-pub(crate) async fn connect(network: WifiNetwork) -> Result<(), WifiError> {
+pub async fn connect(network: WifiNetwork) -> Result<(), WifiError> {
     blocking(move || platform::connect(&network)).await
+}
+
+/// A network joined only while it is held: dropping it leaves the network,
+/// and the system goes back to the one it was on. A phone's hotspot during
+/// a transfer.
+#[derive(Debug)]
+pub struct TemporaryJoin(Option<platform::Joined>);
+
+/// Join `network` for as long as the returned [`TemporaryJoin`] lives,
+/// without saving it (Linux; elsewhere it is joined like any network).
+///
+/// # Errors
+/// The system refused or could not reach the network.
+pub async fn join_temporarily(network: WifiNetwork) -> Result<TemporaryJoin, WifiError> {
+    blocking(move || platform::join_temporarily(&network))
+        .await
+        .map(|joined| TemporaryJoin(Some(joined)))
+}
+
+impl Drop for TemporaryJoin {
+    fn drop(&mut self) {
+        let Some(joined) = self.0.take() else { return };
+        // Waits for the Wi-Fi service on purpose: one short call, and a
+        // process about to exit must not stay on the borrowed network.
+        if let Err(err) = platform::leave(&joined) {
+            tracing::warn!("cannot leave the temporary network: {err}");
+        }
+        tracing::info!("left the temporary network");
+    }
 }
 
 async fn blocking<T: Send + 'static>(

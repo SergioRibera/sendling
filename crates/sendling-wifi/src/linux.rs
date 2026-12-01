@@ -74,17 +74,60 @@ pub(super) fn current() -> Result<WifiNetwork, WifiError> {
 pub(super) fn connect(network: &WifiNetwork) -> Result<(), WifiError> {
     let bus = bus()?;
     let device = wifi_device(&bus)?;
-    let settings = join_settings(network);
     let root = ObjectPath::try_from("/").map_err(dbus)?;
     let (_, active): (OwnedObjectPath, OwnedObjectPath) = proxy(&bus, ROOT, SERVICE)?
-        .call("AddAndActivateConnection", &(settings, &device, root))
+        .call(
+            "AddAndActivateConnection",
+            &(join_settings(network), &device, root),
+        )
         .map_err(dbus)?;
-    // Activation goes on after the call returns: wait for its outcome.
+    activated(&bus, &active)
+}
+
+/// A network joined only for a transfer.
+#[derive(Debug)]
+pub(super) struct Joined {
+    active: OwnedObjectPath,
+}
+
+/// Join `network` without saving it: `NetworkManager` keeps the profile in
+/// memory and deletes it once it is deactivated, then autoconnects the
+/// network the computer was on.
+pub(super) fn join_temporarily(network: &WifiNetwork) -> Result<Joined, WifiError> {
+    let bus = bus()?;
+    let device = wifi_device(&bus)?;
+    let root = ObjectPath::try_from("/").map_err(dbus)?;
+    let options = HashMap::from([("persist", Value::from("volatile"))]);
+    let (_, active, _): (
+        OwnedObjectPath,
+        OwnedObjectPath,
+        HashMap<String, OwnedValue>,
+    ) = proxy(&bus, ROOT, SERVICE)?
+        .call(
+            "AddAndActivateConnection2",
+            &(join_settings(network), &device, root, options),
+        )
+        .map_err(dbus)?;
+    activated(&bus, &active)?;
+    tracing::info!(ssid = %network.ssid, "joined temporarily");
+    Ok(Joined { active })
+}
+
+pub(super) fn leave(joined: &Joined) -> Result<(), WifiError> {
+    let bus = bus()?;
+    proxy(&bus, ROOT, SERVICE)?
+        .call::<_, _, ()>("DeactivateConnection", &(&joined.active,))
+        .map_err(dbus)
+}
+
+/// Activation goes on after the call returns: wait for its outcome.
+fn activated(bus: &Connection, active: &OwnedObjectPath) -> Result<(), WifiError> {
     let deadline = Instant::now() + JOIN_TIMEOUT;
     loop {
-        let state: u32 = proxy(&bus, active.as_str(), ACTIVE)?
+        let state: u32 = proxy(bus, active.as_str(), ACTIVE)?
             .get_property("State")
             .unwrap_or(DEACTIVATED);
+        tracing::debug!(state, "network activation");
         match state {
             ACTIVATED => return Ok(()),
             DEACTIVATED => {
@@ -111,11 +154,11 @@ pub(super) fn watch() -> Option<mpsc::UnboundedReceiver<()>> {
         .name("wifi-watch".into())
         .spawn(move || {
             if let Err(err) = follow(&tx) {
-                log::debug!("Wi-Fi changes unavailable: {err}");
+                tracing::debug!("Wi-Fi changes unavailable: {err}");
             }
         });
     spawned
-        .inspect_err(|err| log::warn!("cannot watch Wi-Fi changes: {err}"))
+        .inspect_err(|err| tracing::warn!("cannot watch Wi-Fi changes: {err}"))
         .ok()
         .map(|_| rx)
 }
