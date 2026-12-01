@@ -90,10 +90,12 @@ protocol lives in `crates/`, development tools in `tools/`.
   events all go through it). State lives outside the window, so closing
   the window to the tray destroys only the view: Wayland cannot hide a
   window, and reopening rebuilds it from the station.
-- **Tray is istmo-tray** (StatusNotifierItem over D-Bus on Linux, the
-  notification area, the menu bar): a click opens the window, and the
-  visibility radios follow the setting because the controller wakes the
-  tray on every visibility change, wherever it came from.
+- **Tray is istmo-tray as a plain crate** (typed `Tray` + `Menu` over a
+  `TrayAction` enum, without its `istmo` plugin feature;
+  StatusNotifierItem over D-Bus on Linux, the notification area, the
+  menu bar): a click opens the window, and the visibility radios follow
+  the setting because the controller wakes the tray on every visibility
+  change, wherever it came from (`edit` selects the radio).
 - **"Open at login" shows the OS's state**: the switch registers through
   istmo-autostart and then shows what the OS answers (an entry the user
   turned off in the system settings stays off), and the app reads the
@@ -103,10 +105,10 @@ protocol lives in `crates/`, development tools in `tools/`.
   `../istmo/istmo`) until istmo-tray and istmo-autostart are released:
   `nix build` and CI cannot reach it meanwhile.
 - **istmo plugins in use**: data-store (settings and memory), file-picker
-  (files), opener (links and `file:` folders), tray, autostart (open at
-  login), dnd (drops on Wayland,
-  where winit delivers none; the window is registered with istmo-window;
-  X11, Windows and macOS keep Freya's drop events), and the built-ins
+  (files), opener (links and `file:` folders), autostart (open at
+  login), dnd (drops on Wayland, where winit delivers none; the window
+  is registered with istmo-window; X11, Windows and macOS keep Freya's
+  drop events), and the built-ins
   single instance + documents (a second launch hands its files to the
   first and quits), theme preference and network state (sampled on a
   desktop thread; a link change re-advertises). The file picker has no
