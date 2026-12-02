@@ -241,7 +241,7 @@ version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -252,7 +252,7 @@ checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -1602,7 +1602,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2697,9 +2697,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-autostart"
-version = "0.1.1-alpha.8"
+version = "0.1.1-alpha.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed0a1d61f8a09b7a6080db8c2c768c30686dbcba838b33633c034e325b16197d"
+checksum = "bd5edceeee22ee955978853a4fbdfcb1090968e2425c7edf0bff1d8b1815df33"
 dependencies = [
  "ashpd",
  "flume 0.11.1",
@@ -2717,9 +2717,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-build"
-version = "0.1.1-alpha.8"
+version = "0.1.1-alpha.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c605a803fb11a12ecfb239ee96230874619155026ebacab81247951a253a830e"
+checksum = "40ed9df0d2ea22a9e019ba7b469a31a765bf38e5e8704598b0816bc768bb4433"
 dependencies = [
  "embed-resource",
  "globset",
@@ -2736,9 +2736,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-core"
-version = "0.1.1-alpha.8"
+version = "0.1.1-alpha.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "88341bd1cfe5ded4d16bf03a8607c7b8f010eceb718c6d5ae7c608ea4112d4b4"
+checksum = "eeb7f736c5805f8352c2623ed6ab9b040d6b4c54a0adf469e629016dfe87e1e6"
 dependencies = [
  "flume 0.11.1",
  "futures-core",
@@ -2814,9 +2814,9 @@ dependencies = [
 
 [[package]]
 name = "istmo-macros"
-version = "0.1.1-alpha.8"
+version = "0.1.1-alpha.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dbd237e01e5d4d631cee726ed01822b7380ed1e9dcdbd94e7f1677ce3f6fb722"
+checksum = "46e79afc620d9ac97d177f004cfd34a561ca163e6f0b50c37392c059de016e1d"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3585,7 +3585,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5010,7 +5010,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5494,7 +5494,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5690,7 +5690,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6061,7 +6061,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6433,7 +6433,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7076,7 +7076,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
 dependencies = [
  "cfg-if",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
