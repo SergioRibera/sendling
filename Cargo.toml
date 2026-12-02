@@ -5,7 +5,7 @@ members  = ["crates/*", "tools/*"]
 resolver = "3"
 
 [workspace.package]
-version      = "0.1.2"
+version      = "0.1.3"
 edition      = "2024"
 # aes 0.9 and wincode (the istmo wire codec) need 1.89.
 rust-version = "1.89"
@@ -16,13 +16,13 @@ repository   = "https://github.com/SergioRibera/sendling"
 publish      = false
 
 [workspace.dependencies]
-sendling-proto       = { path = "crates/sendling-proto", version = "0.1.2" }
-sendling-ble         = { path = "crates/sendling-ble", version = "0.1.2" }
-sendling-ukey2       = { path = "crates/sendling-ukey2", version = "0.1.2" }
-sendling-connections = { path = "crates/sendling-connections", version = "0.1.2" }
-sendling-share       = { path = "crates/sendling-share", version = "0.1.2" }
-sendling-tokens      = { path = "crates/sendling-tokens", version = "0.1.2" }
-sendling-wifi        = { path = "crates/sendling-wifi", version = "0.1.2" }
+sendling-proto       = { path = "crates/sendling-proto", version = "0.1.3" }
+sendling-ble         = { path = "crates/sendling-ble", version = "0.1.3" }
+sendling-ukey2       = { path = "crates/sendling-ukey2", version = "0.1.3" }
+sendling-connections = { path = "crates/sendling-connections", version = "0.1.3" }
+sendling-share       = { path = "crates/sendling-share", version = "0.1.3" }
+sendling-tokens      = { path = "crates/sendling-tokens", version = "0.1.3" }
+sendling-wifi        = { path = "crates/sendling-wifi", version = "0.1.3" }
 
 aes                = "0.9"
 base64             = "0.23"

@@ -5081,7 +5081,7 @@ checksum = "cd0b0ec5f1c1ca621c432a25813d8d60c88abe6d3e08a3eb9cf37d97a0fe3d73"
 
 [[package]]
 name = "sendling"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "freya",
  "freya-testing",
@@ -5113,7 +5113,7 @@ dependencies = [
 
 [[package]]
 name = "sendling-ble"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "bluer",
  "btleplug",
@@ -5128,7 +5128,7 @@ dependencies = [
 
 [[package]]
 name = "sendling-cli"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "clap",
  "sendling-ble",
@@ -5143,7 +5143,7 @@ dependencies = [
 
 [[package]]
 name = "sendling-connections"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64 0.23.1",
  "mdns-sd",
@@ -5159,7 +5159,7 @@ dependencies = [
 
 [[package]]
 name = "sendling-proto"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "prost",
  "prost-build",
@@ -5169,7 +5169,7 @@ dependencies = [
 
 [[package]]
 name = "sendling-share"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "fs4",
  "rand 0.10.4",
@@ -5182,14 +5182,14 @@ dependencies = [
 
 [[package]]
 name = "sendling-tokens"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "sendling-ukey2"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "aes",
  "cbc",
@@ -5205,7 +5205,7 @@ dependencies = [
 
 [[package]]
 name = "sendling-wifi"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "sendling-connections",
  "sendling-share",
