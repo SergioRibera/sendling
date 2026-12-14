@@ -23,6 +23,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       flake-utils,
       rust-overlay,
@@ -243,5 +244,18 @@
 
         formatter = pkgs.nixfmt;
       }
-    );
+    )
+    // {
+      # `programs.sendling.enable` in a NixOS configuration; see
+      # nix/module.nix for the firewall options.
+      nixosModules = rec {
+        sendling = import ./nix/module.nix self;
+        default = sendling;
+      };
+
+      # `pkgs.sendling`, for configurations that list their own packages.
+      overlays.default = final: _prev: {
+        sendling = self.packages.${final.stdenv.hostPlatform.system}.sendling;
+      };
+    };
 }
