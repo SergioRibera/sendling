@@ -95,11 +95,7 @@ impl Component for Sidebar {
                             &palette,
                         )
                         .on_press(move |_| {
-                            to_settings.navigate(if on_settings {
-                                Page::Home
-                            } else {
-                                Page::Settings
-                            });
+                            to_settings.toggle_settings();
                         }),
                     ),
             )

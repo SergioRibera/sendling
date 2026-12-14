@@ -356,6 +356,19 @@ impl Controller {
         self.sync_discovery(previous, page);
     }
 
+    /// Open Settings, or close it back to the page under it.
+    pub(crate) fn toggle_settings(&self) {
+        let page = {
+            let state = self.station.peek();
+            if state.page == Page::Settings {
+                state.page_under_settings()
+            } else {
+                Page::Settings
+            }
+        };
+        self.navigate(page);
+    }
+
     /// Discovery runs while the device list is on screen.
     fn sync_discovery(&self, previous: Page, page: Page) {
         let picking = |page: Page| page == Page::Send;

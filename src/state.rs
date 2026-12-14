@@ -298,6 +298,16 @@ impl AppState {
         })
     }
 
+    /// The page Settings closes to: the send flow while there is one.
+    #[must_use]
+    pub(crate) fn page_under_settings(&self) -> Page {
+        if self.outgoing.is_some() || self.draft.count() > 0 || self.draft.preparing > 0 {
+            Page::Send
+        } else {
+            Page::Home
+        }
+    }
+
     #[must_use]
     pub(crate) fn is_transferring(&self) -> bool {
         let moving = |phase: &Phase| matches!(phase, Phase::Moving { .. } | Phase::Waiting { .. });
@@ -816,17 +826,38 @@ mod tests {
     use crate::service::Device;
     use sendling_share::WifiSecurity;
 
+    fn phone() -> Device {
+        Device {
+            id: "ABCD".to_owned(),
+            name: "Phone".to_owned(),
+            kind: DeviceType::Phone,
+            addresses: Vec::new(),
+            bluetooth: None,
+        }
+    }
+
+    #[test]
+    fn settings_close_back_to_a_send_in_progress() {
+        let mut state = AppState::new(Settings::default(), Remembered::default());
+        assert_eq!(state.page_under_settings(), Page::Home);
+
+        state.reduce(Action::AddText("https://example.com".to_owned()));
+        state.reduce(Action::StartSend {
+            id: crate::service::Service::new_transfer_id(),
+            device: phone(),
+        });
+        state.reduce(Action::Navigate(Page::Settings));
+        assert_eq!(state.page_under_settings(), Page::Send);
+
+        state.reduce(Action::FinishSend { keep_draft: false });
+        assert_eq!(state.page_under_settings(), Page::Home);
+    }
+
     #[test]
     fn a_sent_wifi_network_is_named_in_recent() {
         let outgoing = Outgoing {
             id: crate::service::Service::new_transfer_id(),
-            device: Device {
-                id: "ABCD".to_owned(),
-                name: "Phone".to_owned(),
-                kind: DeviceType::Phone,
-                addresses: Vec::new(),
-                bluetooth: None,
-            },
+            device: phone(),
             draft: Draft {
                 wifi: Some(WifiNetwork {
                     ssid: "Casa 5G".to_owned(),

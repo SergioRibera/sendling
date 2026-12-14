@@ -55,12 +55,7 @@ pub(crate) fn app() -> impl IntoElement {
         let ctrl = event.modifiers.ctrl() || event.modifiers.meta();
         match &event.key {
             Key::Character(c) if ctrl && c == "," => {
-                let page = keys.station().peek().page;
-                keys.navigate(if page == Page::Settings {
-                    Page::Home
-                } else {
-                    Page::Settings
-                });
+                keys.toggle_settings();
             }
             Key::Character(c) if ctrl && c.eq_ignore_ascii_case("q") => {
                 if keys.station().peek().is_transferring() {
