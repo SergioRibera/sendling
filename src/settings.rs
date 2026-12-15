@@ -98,11 +98,7 @@ const fn pretty_name() -> Option<String> {
 }
 
 fn default_save_dir() -> PathBuf {
-    let home = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map_or_else(|| PathBuf::from("."), PathBuf::from);
-    let downloads = home.join("Downloads");
-    if downloads.is_dir() { downloads } else { home }
+    istmo::path::download_dir().to_path_buf()
 }
 
 impl Visibility {
