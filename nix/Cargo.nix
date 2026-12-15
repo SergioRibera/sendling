@@ -18935,19 +18935,6 @@ rec {
             packageId = "log";
           }
           {
-            name = "rfd";
-            packageId = "rfd";
-            usesDefaultFeatures = false;
-            target = { target, features }: (("windows" == target."os" or null) || ("macos" == target."os" or null));
-          }
-          {
-            name = "rfd";
-            packageId = "rfd";
-            usesDefaultFeatures = false;
-            target = { target, features }: ("linux" == target."os" or null);
-            features = [ "xdg-portal" ];
-          }
-          {
             name = "sendling-ble";
             packageId = "sendling-ble";
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));

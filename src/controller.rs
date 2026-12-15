@@ -10,7 +10,7 @@ use freya::prelude::*;
 use freya::radio::{ChannelSelection, DataReducer, RadioStation};
 
 use istmo_autostart::{AutostartClient, AutostartError, AutostartOptions, AutostartState};
-use istmo_file_picker::{FilePickerClient, PickConfig};
+use istmo_file_picker::{FilePickerClient, FolderPickConfig, PickConfig};
 use istmo_opener::{OpenerClient, SchemePolicy};
 
 use crate::memory::{Memory, WindowSize};
@@ -482,13 +482,14 @@ impl Controller {
         });
     }
 
-    /// istmo's file picker has no folder mode yet; rfd (which it uses on
-    /// desktop) picks folders directly.
     pub(crate) fn pick_folder_to_send(&self) {
         let this = self.clone();
         let start = self.station.peek().pick_dir.clone();
         spawn(async move {
-            if let Some(folder) = pick_folder("Choose a folder to send", start.as_deref()).await {
+            if let Some(folder) = this
+                .pick_folder("Choose a folder to send", start.as_deref())
+                .await
+            {
                 let folders = vec![folder];
                 this.remember_pick_dir(&folders);
                 this.add_paths(folders);
@@ -496,11 +497,44 @@ impl Controller {
         });
     }
 
+    /// A folder from istmo's picker, as a path.
+    fn pick_folder(
+        &self,
+        title: &str,
+        start: Option<&Path>,
+    ) -> impl Future<Output = Option<PathBuf>> + Send + use<> {
+        let picker = Arc::clone(&self.picker);
+        let config = FolderPickConfig {
+            dialog_title: Some(title.to_owned()),
+            start_directory_hint: start.map(|dir| dir.to_string_lossy().into_owned()),
+            ..FolderPickConfig::default()
+        };
+        let task = tokio::spawn(async move {
+            let folder = match picker.pick_folder(config).await {
+                Ok(folder) => folder?,
+                Err(err) => {
+                    log::warn!("folder picker failed: {err}");
+                    return None;
+                }
+            };
+            picker
+                .path(folder.handle)
+                .await
+                .ok()
+                .flatten()
+                .map(PathBuf::from)
+        });
+        async move { task.await.ok().flatten() }
+    }
+
     pub(crate) fn pick_save_dir(&self) {
         let this = self.clone();
         let current = self.settings().save_dir;
         spawn(async move {
-            if let Some(folder) = pick_folder("Save received files to", Some(&current)).await {
+            if let Some(folder) = this
+                .pick_folder("Save received files to", Some(&current))
+                .await
+            {
                 this.update_settings(|settings| settings.save_dir = folder);
                 this.measure_requests();
             }
@@ -655,17 +689,6 @@ impl Login {
         .map_err(|err| AutostartError::Backend(err.to_string()))?;
         answer.map_err(AutostartError::from)
     }
-}
-
-async fn pick_folder(title: &str, start: Option<&Path>) -> Option<PathBuf> {
-    let mut dialog = rfd::AsyncFileDialog::new().set_title(title);
-    if let Some(start) = start {
-        dialog = dialog.set_directory(start);
-    }
-    dialog
-        .pick_folder()
-        .await
-        .map(|folder| folder.path().to_owned())
 }
 
 /// `file://` URL with everything outside the unreserved set and `/`

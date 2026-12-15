@@ -102,15 +102,14 @@ protocol lives in `crates/`, development tools in `tools/`.
   OS status at start. A login start (the OS says so, else the
   `--autostart` marker from `istmo.toml`) opens to the tray.
 - **istmo plugins in use**: data-store (settings and memory), file-picker
-  (files), opener (links and `file:` folders), autostart (open at
+  (files and folders), opener (links and `file:` folders), autostart (open at
   login), dnd (drops on Wayland, where winit delivers none; the window
   is registered with istmo-window; X11, Windows and macOS keep Freya's
   drop events), and the built-ins
   single instance + documents (a second launch hands its files to the
   first and quits), theme preference and network state (sampled on a
-  desktop thread; a link change re-advertises). The file picker has no
-  folder mode, so folders go through rfd directly (same version and
-  features). Window control has no istmo backend yet.
+  desktop thread; a link change re-advertises). Window control has no
+  istmo backend yet.
 - **Notifications are istmo-notifications** (`src/notify.rs`): a request
   (who, what, the PIN, Accept/Decline as background actions), what
   arrived (Show in folder / Open link; a Wi-Fi network by name only),

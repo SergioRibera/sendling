@@ -5099,7 +5099,6 @@ dependencies = [
  "istmo-tray",
  "istmo-window",
  "log",
- "rfd",
  "sendling-ble",
  "sendling-connections",
  "sendling-share",
