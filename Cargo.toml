@@ -101,26 +101,26 @@ path = "src/main.rs"
 # `game-activity`: the Android host is `IstmoGameActivity`, a
 # `ComponentActivity`, so plugins whose backend needs the activity
 # (sign-in, share, file picker, …) work out of the box.
-istmo = { version = "0.1.1-alpha.8", default-features = false, features = ["game-activity"] }
+istmo = { version = "0.1.1-alpha.11", default-features = false, features = ["game-activity"] }
 log   = "0.4"
 
 # Plugin crates. Their build scripts hand their manifest to `build.rs`,
 # so `istmo::runtime!()` wires the clients and the native projects get
 # the backends without further setup.
 # Open at login: registers with the OS and tells a login start apart.
-istmo-autostart   = "0.1.1-alpha.8"
-istmo-data-store  = "0.1.1-alpha.8"
+istmo-autostart   = "0.1.1-alpha.11"
+istmo-data-store  = "0.1.1-alpha.11"
 # Drops on Wayland, where winit delivers none (the compositor talks to
 # its own wl_data_device).
-istmo-dnd         = "0.1.1-alpha.8"
-istmo-file-picker = "0.1.1-alpha.8"
+istmo-dnd         = "0.1.1-alpha.11"
+istmo-file-picker = "0.1.1-alpha.11"
 # Incoming requests and finished transfers, with the window closed too.
-istmo-notifications = "0.1.1-alpha.8"
-istmo-opener      = "0.1.1-alpha.8"
+istmo-notifications = "0.1.1-alpha.11"
+istmo-opener      = "0.1.1-alpha.11"
 # Sendling keeps receiving with the window closed: used as a plain crate,
 # without its `istmo` plugin feature (StatusNotifierItem over
 # D-Bus on Linux, the notification area, the menu bar).
-istmo-tray        = "0.1.1-alpha.8"
+istmo-tray        = "0.1.1-alpha.11"
 
 # The desktop UI and the protocol stack; the mobile shells come later.
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dependencies]
@@ -135,7 +135,7 @@ tokio                          = { workspace = true, features = ["fs", "macros",
 tracing.workspace              = true
 tracing-subscriber.workspace   = true
 # The native window handle istmo-dnd binds its Wayland data device to.
-istmo-window                   = "0.1.1-alpha.8"
+istmo-window                   = "0.1.1-alpha.11"
 # The computer name for the default device name (already in the tree
 # through x11rb; Windows and Unix in one call).
 gethostname                    = "1.1"
@@ -160,7 +160,7 @@ rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
 [build-dependencies]
 # `istmo_build::emit()` reads `istmo.toml`, collects every plugin's
 # manifest and contract, and generates the Kotlin / Swift glue.
-istmo-build = "0.1.1-alpha.8"
+istmo-build = "0.1.1-alpha.11"
 
 # The app keeps its own table: `#[istmo::mobile_app]` needs `unsafe_code`,
 # which the workspace forbids for every protocol crate.
