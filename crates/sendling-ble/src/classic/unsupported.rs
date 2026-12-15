@@ -16,6 +16,10 @@ pub(super) struct Stream(Infallible);
 #[derive(Debug)]
 pub(super) struct Service(Infallible);
 
+#[expect(
+    clippy::unused_async,
+    reason = "same signatures as the Linux and Windows backends"
+)]
 impl Service {
     pub(super) async fn start() -> Result<Self, BleError> {
         Err(BleError::Unsupported(
