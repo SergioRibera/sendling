@@ -192,7 +192,6 @@
 
         devShells.default = pkgs.mkShell {
           packages = [
-            pkgs.claude-code
             toolchain
             pkgs.just
             # bluer (BlueZ over D-Bus) links libdbus.
