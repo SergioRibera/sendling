@@ -86,7 +86,11 @@ let
           passthru.unwrapped = app;
         }
         ''
-          makeWrapper ${app}/bin/sendling $out/bin/sendling \
+          # Sendling starts with the session through the path it runs from:
+          # istmo-autostart finds the wrapper of a copy beside it, named as
+          # `wrapProgram` does, and not of a binary in another package.
+          install -Dm755 ${app}/bin/sendling $out/bin/.sendling-wrapped
+          makeWrapper $out/bin/.sendling-wrapped $out/bin/sendling \
             --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath dlopenLibs}
         ''
     else
