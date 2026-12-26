@@ -379,7 +379,11 @@ impl Component for RecentRow {
                                     .max_lines(1)
                                     .text_overflow(TextOverflow::Ellipsis),
                             )
-                            .child(caption(detail, &palette)),
+                            .child(
+                                caption(detail, &palette)
+                                    .max_lines(1)
+                                    .text_overflow(TextOverflow::Ellipsis),
+                            ),
                     )
                     .child(
                         rect()
