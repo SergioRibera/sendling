@@ -165,6 +165,10 @@ impl Controller {
 
     /// What other programs ask for, where the system has a way to ask.
     #[expect(clippy::future_not_send, reason = "joined into the startup task")]
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(clippy::unused_async, reason = "no system way to ask outside Linux yet")
+    )]
     async fn follow_requests(&self) {
         #[cfg(target_os = "linux")]
         self.follow_actions().await;
