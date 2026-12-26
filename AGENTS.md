@@ -140,9 +140,9 @@ protocol lives in `crates/`, development tools in `tools/`.
   window's draft and send, and land in Recent. A file comes as a
   descriptor and is read through `/proc/self/fd`, never by the path the
   client names. D-Bus starts the app with `--autostart` (tray only).
-  zbus is used directly, without its `tokio` feature: ashpd (the file
-  picker) shares that build and runs on async-io, and the `app-actions`
-  crate turns the feature on. Not in the AppImage, which installs no
+  At most 16 files per call or result: `dbus-daemon` disconnects who
+  sends more descriptors in one message. zbus is used directly, the
+  build ashpd (the file picker) already brings. Not in the AppImage, which installs no
   service file.
 - **`endpoint_name` is read as bytes**: Quick Share for Windows puts its
   endpoint info there, which is not UTF-8, and a `string` field made

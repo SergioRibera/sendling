@@ -39,14 +39,15 @@ const FIND_TIME: Duration = Duration::from_secs(20);
 const SETTLE_TIME: Duration = Duration::from_secs(1);
 /// Entries of one share land in Recent together.
 const SAME_SHARE: Duration = Duration::from_secs(1);
-/// The bus limits the descriptors of one message.
-const MOST_FILES: usize = 50;
+/// Files of one call or one result: `dbus-daemon` disconnects who sends a
+/// message with more descriptors.
+const MOST_FILES: usize = 16;
 
 #[derive(Debug)]
 enum Request {
     ListDevices,
-    SendFile {
-        file: OpenFile,
+    SendFiles {
+        files: Vec<OpenFile>,
         device: String,
     },
     SendText {
@@ -73,8 +74,8 @@ struct NoArguments {}
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SendFileArguments {
-    file: String,
+struct SendFilesArguments {
+    files: Vec<String>,
     device: String,
 }
 
@@ -116,10 +117,13 @@ impl Request {
                 parse::<NoArguments>(arguments)?;
                 Self::ListDevices
             }
-            "send-file" => {
-                let SendFileArguments { file, device } = parse(arguments)?;
-                Self::SendFile {
-                    file: OpenFile::find(&file, files)?,
+            "send-files" => {
+                let SendFilesArguments {
+                    files: names,
+                    device,
+                } = parse(arguments)?;
+                Self::SendFiles {
+                    files: OpenFile::all(&names, files)?,
                     device,
                 }
             }
@@ -154,12 +158,24 @@ fn parse<T: DeserializeOwned>(arguments: &str) -> Result<T, Error> {
 }
 
 impl OpenFile {
-    /// The entry of `files` that the argument names.
-    fn find(argument: &str, files: Vec<PassedFile>) -> Result<Self, Error> {
-        let (name, mime_type, descriptor) = files
-            .into_iter()
-            .find(|(name, _, _)| name == argument)
-            .ok_or_else(|| Error::InvalidArguments(format!("no file “{argument}”")))?;
+    /// The files the argument names, in its order.
+    fn all(names: &[String], mut files: Vec<PassedFile>) -> Result<Vec<Self>, Error> {
+        if names.is_empty() {
+            return Err(Error::InvalidArguments("there are no files".to_owned()));
+        }
+        names
+            .iter()
+            .map(|name| {
+                let index = files
+                    .iter()
+                    .position(|(passed, _, _)| passed == name)
+                    .ok_or_else(|| Error::InvalidArguments(format!("no file “{name}”")))?;
+                Self::new(files.swap_remove(index))
+            })
+            .collect()
+    }
+
+    fn new((name, mime_type, descriptor): PassedFile) -> Result<Self, Error> {
         let file = File::from(std::os::fd::OwnedFd::from(descriptor));
         let metadata = file.metadata().map_err(|err| failed(&err))?;
         if !metadata.is_file() {
@@ -246,15 +262,15 @@ impl Runner<'_> {
     async fn run(&self, job: Job) {
         let reply = match job.request {
             Request::ListDevices => self.list(&job.cancel).await,
-            Request::SendFile { file, device } => {
-                self.send(&device, Some(&file), Vec::new(), &job.progress, &job.cancel)
+            Request::SendFiles { files, device } => {
+                self.send(&device, &files, Vec::new(), &job.progress, &job.cancel)
                     .await
             }
             Request::SendText {
                 text,
                 device: Some(device),
             } => {
-                self.send(&device, None, vec![text], &job.progress, &job.cancel)
+                self.send(&device, &[], vec![text], &job.progress, &job.cancel)
                     .await
             }
             Request::SendText { text, device: None } => {
@@ -365,7 +381,7 @@ impl Runner<'_> {
     async fn send(
         &self,
         device: &str,
-        file: Option<&OpenFile>,
+        files: &[OpenFile],
         texts: Vec<String>,
         progress: &UnboundedSender<Progress>,
         cancel: &Notify,
@@ -380,7 +396,7 @@ impl Runner<'_> {
         report(-1.0, format!("Connecting to {name}"));
 
         let mut events = self.controller.watch();
-        let files = file.map(OpenFile::to_send).into_iter().collect();
+        let files = files.iter().map(OpenFile::to_send).collect();
         let id = self.controller.send_in_background(device, files, texts);
         let mut canceling = false;
         let outcome = loop {
@@ -490,11 +506,13 @@ async fn received(entries: Vec<RecentEntry>) -> Result<Reply, Error> {
     for entry in entries {
         match entry.kind {
             RecentKind::Received { files: paths } => {
-                left_out += paths.len().saturating_sub(MOST_FILES);
-                for path in paths.into_iter().take(MOST_FILES) {
-                    match open(&path).await {
-                        Some(file) => files.push(file),
-                        None => missing += 1,
+                for path in paths {
+                    if files.len() == MOST_FILES {
+                        left_out += 1;
+                    } else if let Some(file) = open(&path).await {
+                        files.push(file);
+                    } else {
+                        missing += 1;
                     }
                 }
             }
@@ -592,7 +610,11 @@ mod tests {
             ("send-text", r#"{"text":" "}"#),
             ("send-text", "[]"),
             ("set-visibility", r#"{"visibility":"friends"}"#),
-            ("send-file", r#"{"file":"/etc/passwd","device":"Phone"}"#),
+            (
+                "send-files",
+                r#"{"files":["/etc/passwd"],"device":"Phone"}"#,
+            ),
+            ("send-files", r#"{"files":[],"device":"Phone"}"#),
         ] {
             let parsed = Request::parse(action, arguments, Vec::new());
             assert!(
@@ -604,16 +626,17 @@ mod tests {
     }
 
     #[test]
-    fn a_passed_file_is_read_through_its_descriptor() {
+    fn passed_files_are_read_through_their_descriptors() {
         let request = Request::parse(
-            "send-file",
-            r#"{"file":"../a/notes.txt","device":"Phone"}"#,
+            "send-files",
+            r#"{"files":["../a/notes.txt","other"],"device":"Phone"}"#,
             vec![passed("other"), passed("../a/notes.txt")],
         );
-        let Ok(Request::SendFile { file, .. }) = request else {
-            panic!("not a file to send: {request:?}");
+        let Ok(Request::SendFiles { files, .. }) = request else {
+            panic!("not files to send: {request:?}");
         };
-        let to_send = file.to_send();
+        let [to_send, other] = [files[0].to_send(), files[1].to_send()];
+        assert_eq!(other.name, "other");
         assert_eq!(to_send.name, "notes.txt");
         let mut content = String::new();
         File::open(&to_send.path)
@@ -638,13 +661,17 @@ mod tests {
     #[tokio::test]
     async fn received_files_come_back_as_descriptors() {
         let here = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"));
-        let files = vec![here.clone(), here.with_file_name("moved-away.txt")];
+        let files = std::iter::once(here.with_file_name("moved-away.txt"))
+            .chain(std::iter::repeat_n(here.clone(), MOST_FILES + 3))
+            .collect();
         let reply = received(vec![entry("Phone", 0, RecentKind::Received { files })])
             .await
             .expect("something was received");
         let text = reply.text.expect("a summary");
-        assert!(text.contains("Cargo.toml") && text.contains("1 files are no longer"));
-        let [(name, _, descriptor)] = reply.files.expect("a file").try_into().expect("only one");
+        assert!(text.contains("1 files are no longer") && text.contains("3 more files"));
+        let mut files = reply.files.expect("files");
+        assert_eq!(files.len(), MOST_FILES);
+        let (name, _, descriptor) = files.remove(0);
         assert_eq!(name, "Cargo.toml");
         let size = File::from(std::os::fd::OwnedFd::from(descriptor))
             .metadata()

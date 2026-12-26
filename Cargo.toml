@@ -149,9 +149,8 @@ sismo                          = { version = "0.1.2", default-features = false, 
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]
 freya-testing = "0.6.0-alpha.2"
 
-# What other programs can ask Sendling to do (src/actions.rs). zbus without its
-# `tokio` feature: ashpd, behind the file picker, shares the build and runs
-# on async-io.
+# What other programs can ask Sendling to do (src/actions.rs). zbus is the
+# build that ashpd, behind the file picker, already brings.
 [target.'cfg(target_os = "linux")'.dependencies]
 futures-util.workspace = true
 serde                  = { version = "1.0", features = ["derive"] }

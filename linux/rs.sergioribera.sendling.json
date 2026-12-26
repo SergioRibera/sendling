@@ -27,24 +27,26 @@
       }
     },
     {
-      "id": "send-file",
-      "title": "Send File to Device",
-      "title[es]": "Enviar archivo a un dispositivo",
-      "description": "Sends one file to a nearby Quick Share device and ends when the device has it. Someone has to accept it on the device; the progress says the PIN that both sides show. A file that was sent cannot be taken back.",
+      "id": "send-files",
+      "title": "Send Files to Device",
+      "title[es]": "Enviar archivos a un dispositivo",
+      "description": "Sends up to 16 files together to a nearby Quick Share device and ends when the device has them. Someone has to accept them on the device, once for all; the progress says the PIN that both sides show. A file that was sent cannot be taken back.",
       "effect": "destroy",
       "input": {
         "type": "object",
         "properties": {
-          "file": {
-            "type": "string",
-            "format": "file"
+          "files": {
+            "type": "array",
+            "items": { "type": "string", "format": "file" },
+            "minItems": 1,
+            "maxItems": 16
           },
           "device": {
             "type": "string",
             "description": "The name of the device, or the id that list-devices returns. An id changes over time."
           }
         },
-        "required": ["file", "device"],
+        "required": ["files", "device"],
         "additionalProperties": false
       }
     },
@@ -92,7 +94,7 @@
       "id": "last-received",
       "title": "Get Last Received",
       "title[es]": "Obtener lo último recibido",
-      "description": "Returns what a nearby device sent last to this computer: the files, at most 50, and the texts. For a Wi-Fi network it says the name only.",
+      "description": "Returns what a nearby device sent last to this computer: the files, at most 16, and the texts. For a Wi-Fi network it says the name only.",
       "effect": "read"
     }
   ]
