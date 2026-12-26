@@ -4993,7 +4993,7 @@ rec {
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_Foundation" "Win32_System_Diagnostics_Debug" ];
           }
@@ -8515,9 +8515,14 @@ rec {
       };
       "istmo" = rec {
         crateName = "istmo";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "0jpca9dgxm3lr7jch944mddwmnapyb4mbck0mmnw1cc72pmdirlm";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
           "istmo contributors"
@@ -8557,9 +8562,14 @@ rec {
       };
       "istmo-android" = rec {
         crateName = "istmo-android";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "1p4w1ww395nfxb50c5nk3a8dpbpmrwqkvixhsw73n82cza76kiq0";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_android";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8615,10 +8625,15 @@ rec {
       };
       "istmo-autostart" = rec {
         crateName = "istmo-autostart";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_autostart";
-        sha256 = "1zh4pq1360n41cb9vm5sfj8wbydxi5284v4s5rq1v157m941mpr8";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_autostart";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8710,10 +8725,15 @@ rec {
       };
       "istmo-build" = rec {
         crateName = "istmo-build";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         crateBin = [];
-        sha256 = "18nwq4p4f4cmqc6qil9ysrjqgmzia3892frz0pgf3mynjgzwj018";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_build";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8786,9 +8806,14 @@ rec {
       };
       "istmo-core" = rec {
         crateName = "istmo-core";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "02y3qi79b7pypdidyiwc48ylgdc3y7dmf4jakkvfksdpibn3b2vw";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_core";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8845,10 +8870,15 @@ rec {
       };
       "istmo-data-store" = rec {
         crateName = "istmo-data-store";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_data_store";
-        sha256 = "0r2b275i5k48jx761mxkdzhpivkdgc9qrcjkdms1l1kzj1ircywh";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_data_store";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -8896,10 +8926,15 @@ rec {
       };
       "istmo-dnd" = rec {
         crateName = "istmo-dnd";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_dnd";
-        sha256 = "1i4054d52vyv60g8xklypajc362hmk35rdf4d2g32xk9b6a2gigl";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_dnd";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9008,10 +9043,15 @@ rec {
       };
       "istmo-file-picker" = rec {
         crateName = "istmo-file-picker";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_file_picker";
-        sha256 = "1vl7qkdf43zv4kcbxjf37cwa1jf75v7fmqprswnaxrf15nrmxg28";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_file_picker";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9056,9 +9096,14 @@ rec {
       };
       "istmo-ios" = rec {
         crateName = "istmo-ios";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "0bz1f0b9nhwavc9a60j2v8dvwfjcbcvjzyahcnlzc8yz8bnvl1q0";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_ios";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9098,9 +9143,14 @@ rec {
       };
       "istmo-macros" = rec {
         crateName = "istmo-macros";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "0523j7xjadf6ca1q7zw46qqmss44lhyj2rb4wxbwv9n0mlllj2ba";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         procMacro = true;
         libName = "istmo_macros";
         authors = [
@@ -9129,10 +9179,15 @@ rec {
       };
       "istmo-menu" = rec {
         crateName = "istmo-menu";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_menu";
-        sha256 = "05j62gscbci152c4hjix0g5yphb2b0v6dsvnygn25v0i4yjapax1";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_menu";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9144,10 +9199,15 @@ rec {
       };
       "istmo-notifications" = rec {
         crateName = "istmo-notifications";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_notifications";
-        sha256 = "1g16wrjni7nmrmzkamxqll51lmgc86jvsgqkkkwn18i92j7687qr";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_notifications";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9166,6 +9226,13 @@ rec {
             packageId = "flume 0.11.1";
             usesDefaultFeatures = false;
             features = [ "async" "select" ];
+          }
+          {
+            name = "futures-lite";
+            packageId = "futures-lite";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "std" ];
           }
           {
             name = "istmo-core";
@@ -9291,10 +9358,10 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus 5.19.0";
+            packageId = "zbus 6.5.0";
             usesDefaultFeatures = false;
             target = { target, features }: ("linux" == target."os" or null);
-            features = [ "blocking-api" "async-io" ];
+            features = [ "default-rt" "proxy" "service" ];
           }
         ];
         buildDependencies = [
@@ -9321,21 +9388,30 @@ rec {
           }
           {
             name = "zbus";
-            packageId = "zbus 5.19.0";
+            packageId = "zbus 6.5.0";
             usesDefaultFeatures = false;
             target = { target, features }: ("linux" == target."os" or null);
-            features = [ "blocking-api" "async-io" ];
+            features = [ "default-rt" "proxy" "service" ];
           }
         ];
         features = {
+          "push-apns" = [ "push" ];
+          "push-fcm" = [ "push" ];
+          "push-unifiedpush" = [ "push" ];
+          "push-web" = [ "push" ];
         };
       };
       "istmo-opener" = rec {
         crateName = "istmo-opener";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_opener";
-        sha256 = "0mq2wasqd4npf5f9v04mghrg5p814h59hcdjxl6xp236b6x74wr8";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_opener";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9343,10 +9419,21 @@ rec {
         ];
         dependencies = [
           {
+            name = "async-io";
+            packageId = "async-io";
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          {
             name = "flume";
             packageId = "flume 0.11.1";
             usesDefaultFeatures = false;
             features = [ "async" "select" ];
+          }
+          {
+            name = "futures-lite";
+            packageId = "futures-lite";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
           }
           {
             name = "istmo-core";
@@ -9356,8 +9443,51 @@ rec {
             name = "istmo-macros";
             packageId = "istmo-macros";
           }
+          {
+            name = "raw-window-handle";
+            packageId = "raw-window-handle";
+            usesDefaultFeatures = false;
+            target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null)));
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "std" ];
+          }
+          {
+            name = "wayland-backend";
+            packageId = "wayland-backend";
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "client_system" "dlopen" ];
+          }
+          {
+            name = "wayland-client";
+            packageId = "wayland-client";
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          {
+            name = "wayland-protocols";
+            packageId = "wayland-protocols";
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "client" "staging" ];
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 5.19.0";
+            usesDefaultFeatures = false;
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "async-io" ];
+          }
         ];
         buildDependencies = [
+          {
+            name = "istmo-build";
+            packageId = "istmo-build";
+          }
+        ];
+        devDependencies = [
           {
             name = "istmo-build";
             packageId = "istmo-build";
@@ -9367,9 +9497,14 @@ rec {
       };
       "istmo-plugins" = rec {
         crateName = "istmo-plugins";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "1rxqvd4qymhd73nj7yzrf7ijawmq5lfpy3j5855k38f6bgp6zc27";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_plugins";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9474,9 +9609,14 @@ rec {
       };
       "istmo-plugins-schema" = rec {
         crateName = "istmo-plugins-schema";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "178crpiwmgfcf5h2kq9vaz6mi33vp5mn7jgpnxm2ybxpg06ixv0l";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_plugins_schema";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9492,10 +9632,15 @@ rec {
       };
       "istmo-tray" = rec {
         crateName = "istmo-tray";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
         links = "istmo_tray";
-        sha256 = "04x134v7hxvjflzlwkmlahkk6b528v9siwfi5z5kjb963niih1ak";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_tray";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -9644,9 +9789,14 @@ rec {
       };
       "istmo-window" = rec {
         crateName = "istmo-window";
-        version = "0.1.1-alpha.11";
+        version = "0.1.1-alpha.14";
         edition = "2024";
-        sha256 = "1pxq5hppkalpiafjalw18xrsvzkjcvr20vbj67aagnik3zcn3lp8";
+        workspace_member = null;
+        src = pkgs.fetchgit {
+          url = "https://github.com/SergioRibera/istmo";
+          rev = "e62a8f315d1e9b34069b4ef4c1c6053af41f4952";
+          sha256 = "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi";
+        };
         libName = "istmo_window";
         authors = [
           "Sergio Ribera <sergioalejandroriberacosta@gmail.com>"
@@ -11545,7 +11695,7 @@ rec {
         dependencies = [
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.59.0";
             rename = "windows";
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_Foundation" "Win32_System_Console" "Win32_Storage_FileSystem" "Win32_Security" ];
@@ -18624,7 +18774,7 @@ rec {
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_Foundation" "Win32_Networking_WinSock" ];
           }
@@ -20948,7 +21098,7 @@ rec {
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_Storage_FileSystem" "Win32_Foundation" ];
           }
@@ -23759,7 +23909,7 @@ rec {
         dependencies = [
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.52.0";
             target = { target, features }: (target."windows" or false);
             features = [ "Win32_Foundation" "Win32_Storage_FileSystem" "Win32_System_Console" "Win32_System_SystemInformation" ];
           }
@@ -25593,7 +25743,7 @@ rec {
           "Win32_Web" = [ "Win32" ];
           "Win32_Web_InternetExplorer" = [ "Win32_Web" ];
         };
-        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_Graphics_OpenGL" "Win32_System" "Win32_System_Com" "Win32_System_LibraryLoader" "Win32_UI" "Win32_UI_Shell" "Win32_UI_WindowsAndMessaging" "default" ];
+        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Gdi" "Win32_Graphics_OpenGL" "Win32_Networking" "Win32_Networking_WinSock" "Win32_Storage" "Win32_Storage_FileSystem" "Win32_System" "Win32_System_Com" "Win32_System_Console" "Win32_System_Diagnostics" "Win32_System_Diagnostics_Debug" "Win32_System_LibraryLoader" "Win32_System_SystemInformation" "Win32_UI" "Win32_UI_Shell" "Win32_UI_WindowsAndMessaging" "default" ];
       };
       "windows-sys 0.59.0" = rec {
         crateName = "windows-sys";
@@ -25852,7 +26002,7 @@ rec {
           "Win32_Web" = [ "Win32" ];
           "Win32_Web_InternetExplorer" = [ "Win32_Web" ];
         };
-        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_NetworkManagement" "Win32_NetworkManagement_IpHelper" "Win32_Networking" "Win32_Networking_WinSock" "Win32_System" "Win32_System_Threading" "default" ];
+        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_NetworkManagement" "Win32_NetworkManagement_IpHelper" "Win32_Networking" "Win32_Networking_WinSock" "Win32_Security" "Win32_Storage" "Win32_Storage_FileSystem" "Win32_System" "Win32_System_Console" "Win32_System_Diagnostics" "Win32_System_Diagnostics_Debug" "Win32_System_Registry" "Win32_System_Threading" "Win32_System_Time" "default" ];
       };
       "windows-sys 0.60.2" = rec {
         crateName = "windows-sys";
@@ -26379,7 +26529,7 @@ rec {
           "Win32_Web" = [ "Win32" ];
           "Win32_Web_InternetExplorer" = [ "Win32_Web" ];
         };
-        resolvedDefaultFeatures = [ "Wdk" "Wdk_Foundation" "Wdk_Storage" "Wdk_Storage_FileSystem" "Wdk_System" "Wdk_System_IO" "Win32" "Win32_Devices" "Win32_Devices_HumanInterfaceDevice" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Dwm" "Win32_Graphics_Gdi" "Win32_Media" "Win32_NetworkManagement" "Win32_NetworkManagement_IpHelper" "Win32_NetworkManagement_Ndis" "Win32_Networking" "Win32_Networking_WinSock" "Win32_Security" "Win32_Security_Authorization" "Win32_Storage" "Win32_Storage_FileSystem" "Win32_System" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_Console" "Win32_System_DataExchange" "Win32_System_Diagnostics" "Win32_System_Diagnostics_Debug" "Win32_System_IO" "Win32_System_LibraryLoader" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_Pipes" "Win32_System_Registry" "Win32_System_SystemInformation" "Win32_System_SystemServices" "Win32_System_Threading" "Win32_System_Time" "Win32_System_WindowsProgramming" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Controls" "Win32_UI_HiDpi" "Win32_UI_Input" "Win32_UI_Input_Ime" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Input_Pointer" "Win32_UI_Input_Touch" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_TextServices" "Win32_UI_WindowsAndMessaging" "default" ];
+        resolvedDefaultFeatures = [ "Wdk" "Wdk_Foundation" "Wdk_Storage" "Wdk_Storage_FileSystem" "Wdk_System" "Wdk_System_IO" "Win32" "Win32_Devices" "Win32_Devices_HumanInterfaceDevice" "Win32_Foundation" "Win32_Globalization" "Win32_Graphics" "Win32_Graphics_Dwm" "Win32_Graphics_Gdi" "Win32_Media" "Win32_NetworkManagement" "Win32_NetworkManagement_IpHelper" "Win32_NetworkManagement_Ndis" "Win32_Networking" "Win32_Networking_WinSock" "Win32_Security" "Win32_Security_Authorization" "Win32_Storage" "Win32_Storage_FileSystem" "Win32_System" "Win32_System_Com" "Win32_System_Com_StructuredStorage" "Win32_System_Console" "Win32_System_DataExchange" "Win32_System_IO" "Win32_System_LibraryLoader" "Win32_System_Memory" "Win32_System_Ole" "Win32_System_Pipes" "Win32_System_SystemInformation" "Win32_System_SystemServices" "Win32_System_Threading" "Win32_System_WindowsProgramming" "Win32_UI" "Win32_UI_Accessibility" "Win32_UI_Controls" "Win32_UI_HiDpi" "Win32_UI_Input" "Win32_UI_Input_Ime" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Input_Pointer" "Win32_UI_Input_Touch" "Win32_UI_Shell" "Win32_UI_Shell_Common" "Win32_UI_TextServices" "Win32_UI_WindowsAndMessaging" "default" ];
       };
       "windows-targets 0.42.2" = rec {
         crateName = "windows-targets";
@@ -27716,7 +27866,7 @@ rec {
           }
           {
             name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            packageId = "windows-sys 0.59.0";
             features = [ "Win32_Foundation" "Win32_System_Time" "Win32_System_Registry" "Win32_Security" "Win32_Storage_FileSystem" "Win32_System_Diagnostics_Debug" ];
           }
         ];

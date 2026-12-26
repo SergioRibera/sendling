@@ -1,0 +1,19 @@
+{
+  "git+https://github.com/SergioRibera/istmo#0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-android@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-autostart@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-build@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-core@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-data-store@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-dnd@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-file-picker@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-ios@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-macros@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-menu@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-notifications@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-opener@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-plugins-schema@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-plugins@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-tray@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi",
+  "git+https://github.com/SergioRibera/istmo#istmo-window@0.1.1-alpha.14": "0269lcvbcfyw5kgx34abbxd368bb6zpdp4yd8lnxd09vkvqwibwi"
+}

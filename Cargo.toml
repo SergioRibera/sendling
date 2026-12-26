@@ -187,6 +187,27 @@ redundant_pub_crate = "allow"
 # scatters a screen over helpers that are used once.
 too_many_lines = "allow"
 
+# `LinuxOptions::with_connection` (src/desktop.rs) is not in a release of istmo
+# yet. All its crates, since they share istmo-core.
+[patch.crates-io]
+istmo                = { git = "https://github.com/SergioRibera/istmo" }
+istmo-android        = { git = "https://github.com/SergioRibera/istmo" }
+istmo-autostart      = { git = "https://github.com/SergioRibera/istmo" }
+istmo-build          = { git = "https://github.com/SergioRibera/istmo" }
+istmo-core           = { git = "https://github.com/SergioRibera/istmo" }
+istmo-data-store     = { git = "https://github.com/SergioRibera/istmo" }
+istmo-dnd            = { git = "https://github.com/SergioRibera/istmo" }
+istmo-file-picker    = { git = "https://github.com/SergioRibera/istmo" }
+istmo-ios            = { git = "https://github.com/SergioRibera/istmo" }
+istmo-macros         = { git = "https://github.com/SergioRibera/istmo" }
+istmo-menu           = { git = "https://github.com/SergioRibera/istmo" }
+istmo-notifications  = { git = "https://github.com/SergioRibera/istmo" }
+istmo-opener         = { git = "https://github.com/SergioRibera/istmo" }
+istmo-plugins        = { git = "https://github.com/SergioRibera/istmo" }
+istmo-plugins-schema = { git = "https://github.com/SergioRibera/istmo" }
+istmo-tray           = { git = "https://github.com/SergioRibera/istmo" }
+istmo-window         = { git = "https://github.com/SergioRibera/istmo" }
+
 # Thin LTO keeps most of fat LTO's gains while the link stays parallel.
 [profile.release]
 lto = "thin"

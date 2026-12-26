@@ -232,21 +232,18 @@ struct Offer {
 /// From [`offer`] to the startup task.
 static OFFER: std::sync::Mutex<Option<Offer>> = std::sync::Mutex::new(None);
 
-/// Offer the actions on the session bus.
-///
-/// Before the notifications start: with a notification portal, they take the
-/// app id on the bus too when it is free, and only its owner gets the calls.
-pub(crate) fn offer() {
+/// Serve the actions on a connection to the session bus, for the
+/// notifications to use too: they take the app id on it, which has one owner.
+pub(crate) fn offer() -> Option<zbus::Connection> {
     let (jobs, inbox) = mpsc::unbounded_channel();
-    match zbus::block_on(provider::serve(jobs)) {
-        Ok(connection) => {
-            *OFFER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Offer {
-                inbox,
-                _connection: connection,
-            });
-        }
-        Err(err) => log::warn!("actions for other programs unavailable: {err}"),
-    }
+    let connection = zbus::block_on(provider::serve(jobs))
+        .inspect_err(|err| log::warn!("actions for other programs unavailable: {err}"))
+        .ok()?;
+    *OFFER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Offer {
+        inbox,
+        _connection: connection.clone(),
+    });
+    Some(connection)
 }
 
 impl Controller {

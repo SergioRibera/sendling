@@ -73,8 +73,8 @@ struct Provider {
     running: Mutex<HashMap<String, Arc<Notify>>>,
 }
 
-/// Take the app id on the session bus and pass every action to `jobs`, for
-/// as long as the connection lives.
+/// Pass every action to `jobs`, for as long as the connection lives. Whoever
+/// takes the app id on it makes the actions reachable.
 pub(super) async fn serve(jobs: UnboundedSender<Job>) -> zbus::Result<Connection> {
     let provider = Provider {
         jobs,
@@ -82,7 +82,6 @@ pub(super) async fn serve(jobs: UnboundedSender<Job>) -> zbus::Result<Connection
     };
     zbus::connection::Builder::session()
         .serve_at(PATH, provider)
-        .name(crate::desktop::APP_ID)
         .build()
         .await
 }
