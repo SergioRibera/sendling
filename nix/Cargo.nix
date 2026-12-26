@@ -18860,7 +18860,7 @@ rec {
       };
       "sendling" = rec {
         crateName = "sendling";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         crateBin = [
           {
@@ -19028,7 +19028,7 @@ rec {
       };
       "sendling-ble" = rec {
         crateName = "sendling-ble";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-ble; };
         libName = "sendling_ble";
@@ -19098,7 +19098,7 @@ rec {
       };
       "sendling-cli" = rec {
         crateName = "sendling-cli";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         crateBin = [
           {
@@ -19157,7 +19157,7 @@ rec {
       };
       "sendling-connections" = rec {
         crateName = "sendling-connections";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-connections; };
         libName = "sendling_connections";
@@ -19225,7 +19225,7 @@ rec {
       };
       "sendling-proto" = rec {
         crateName = "sendling-proto";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-proto; };
         libName = "sendling_proto";
@@ -19256,7 +19256,7 @@ rec {
       };
       "sendling-share" = rec {
         crateName = "sendling-share";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-share; };
         libName = "sendling_share";
@@ -19313,7 +19313,7 @@ rec {
       };
       "sendling-tokens" = rec {
         crateName = "sendling-tokens";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-tokens; };
         libName = "sendling_tokens";
@@ -19330,7 +19330,7 @@ rec {
       };
       "sendling-ukey2" = rec {
         crateName = "sendling-ukey2";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-ukey2; };
         libName = "sendling_ukey2";
@@ -19385,7 +19385,7 @@ rec {
       };
       "sendling-wifi" = rec {
         crateName = "sendling-wifi";
-        version = "0.1.4";
+        version = "0.1.5";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ../crates/sendling-wifi; };
         libName = "sendling_wifi";
