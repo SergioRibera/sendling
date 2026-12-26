@@ -736,13 +736,14 @@ fn thumbnails(files: &[PathBuf], palette: &Palette) -> Option<Rect> {
         return None;
     }
     let rest = pictures.len().saturating_sub(THUMBNAILS);
+    let muted = palette.muted;
     Some(
-        rect()
         // Wraps in a narrow window.
-            .horizontal()
+        rect()
             .width(Size::fill())
-            .spacing(space::S3)
+            .horizontal()
             .content(Content::wrap_spacing(space::S3))
+            .spacing(space::S3)
             .children(
                 pictures
                     .into_iter()
@@ -761,7 +762,15 @@ fn thumbnails(files: &[PathBuf], palette: &Palette) -> Option<Rect> {
                                     .width(Size::fill())
                                     .height(Size::fill())
                                     .aspect_ratio(AspectRatio::Max)
-                                    .image_cover(ImageCover::Center),
+                                    .image_cover(ImageCover::Center)
+                                    // A picture that no longer opens: its kind, not the error.
+                                    .error_renderer(move |_: String| {
+                                        rect()
+                                            .expanded()
+                                            .center()
+                                            .child(Glyph::image().view(28., muted))
+                                            .into_element()
+                                    }),
                             )
                             .into_element()
                     }),
