@@ -31,8 +31,13 @@ use crate::state::{
     AppState, Draft, Incoming, NetworkStatus, Outgoing, Page, Phase, RecentEntry, RecentKind, Toast,
 };
 
-const WIDTH: f32 = 960.;
-const HEIGHT: f32 = 640.;
+/// Window sizes every screen is rendered at: the default one (no suffix),
+/// the smallest the window allows and a large monitor.
+const SIZES: [(&str, f32, f32); 3] = [
+    ("", 960., 640.),
+    ("-min", 600., 560.),
+    ("-wide", 1440., 900.),
+];
 
 /// The istmo runtime and tokio, once per test process.
 struct Shared {
@@ -61,7 +66,24 @@ fn render(name: &str, state: AppState) {
 }
 
 /// [`render`] after `interact` ran on the mounted screen.
-fn render_with(name: &str, state: AppState, interact: impl FnOnce(&mut TestingRunner)) {
+fn render_with(name: &str, state: AppState, interact: impl Fn(&mut TestingRunner)) {
+    let states = std::iter::repeat_n(state, SIZES.len());
+    for ((suffix, width, height), state) in SIZES.into_iter().zip(states) {
+        render_at(
+            &format!("{name}{suffix}"),
+            (width, height),
+            state,
+            &interact,
+        );
+    }
+}
+
+fn render_at(
+    name: &str,
+    size: (f32, f32),
+    state: AppState,
+    interact: &impl Fn(&mut TestingRunner),
+) {
     let shared = shared();
     let _tokio = shared.tokio.enter();
     let store = shared
@@ -78,7 +100,7 @@ fn render_with(name: &str, state: AppState, interact: impl FnOnce(&mut TestingRu
 
     let (mut test, ()) = TestingRunner::new(
         super::app,
-        (WIDTH, HEIGHT).into(),
+        size.into(),
         move |runner| {
             let station = runner.provide_root_context(|| RadioStation::create(state));
             runner.provide_root_context(|| {
@@ -269,6 +291,14 @@ fn screens() {
         test.click_cursor((128., 183.));
     });
 
+    // The rail's icon, in a window narrow enough for the rail.
+    render_at(
+        "home-visibility-open-rail",
+        (600., 560.),
+        home.clone(),
+        &|test: &mut TestingRunner| test.click_cursor((32., 90.)),
+    );
+
     render_with("home-visibility-closed-outside", home.clone(), |test| {
         test.click_cursor((128., 183.));
         test.sync_and_update();
@@ -454,6 +484,33 @@ fn screens() {
         elapsed: Duration::from_secs(1),
     })];
     render("receive-wifi-done", wifi_done);
+
+    // Worst-case names: every label has to truncate or wrap, never overflow.
+    let mut long = base();
+    long.settings.device_name = "Sergio Alejandro's ThinkPad X1 Carbon Gen 12".to_owned();
+    long.settings.save_dir =
+        PathBuf::from("/home/sergio/Documents/Received from phones and tablets nearby");
+    long.wifi_ssid = Some("Departamento 4B · Red de invitados 5 GHz".to_owned());
+    long.recent = recent()
+        .into_iter()
+        .map(|entry| RecentEntry {
+            peer: "Galaxy Tab S9 Ultra de María Fernanda".to_owned(),
+            ..entry
+        })
+        .collect();
+    render("home-long-names", long.clone());
+    long.page = Page::Send;
+    long.draft = draft();
+    long.devices = vec![
+        device(
+            "ABCD",
+            "Galaxy Tab S9 Ultra de María Fernanda",
+            DeviceType::Tablet,
+            true,
+        ),
+        device("EFGH", "Pixel 9 Pro Fold", DeviceType::Phone, true),
+    ];
+    render("send-long-names", long);
 
     let mut settings_page = base();
     settings_page.page = Page::Settings;
