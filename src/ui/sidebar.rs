@@ -21,6 +21,10 @@ const LOGO_REVERSED: &[u8] = include_bytes!(concat!(
 ));
 
 pub(crate) const WIDTH: f32 = 258.;
+/// The icon rail that replaces the sidebar in a narrow window.
+const RAIL_WIDTH: f32 = 64.;
+/// Window width under which the sidebar becomes the rail.
+const COMPACT_BELOW: f32 = 760.;
 
 #[derive(PartialEq)]
 pub(crate) struct Sidebar;
@@ -41,6 +45,10 @@ impl Component for Sidebar {
         let logo: &'static [u8] = if palette.dark { LOGO_REVERSED } else { LOGO };
         let to_settings = controller.clone();
         let open_folder = controller;
+
+        if Platform::get().current_window().root_size.read().width < COMPACT_BELOW {
+            return Rail.into_element();
+        }
 
         rect()
             .width(Size::px(WIDTH))
@@ -67,8 +75,8 @@ impl Component for Sidebar {
                     ),
             )
             .child(DeviceName)
-            .child(VisibilityPicker)
-            .child(Connection)
+            .child(VisibilityPicker { compact: false })
+            .child(Connection { compact: false })
             .child(rect().height(Size::flex(1.)))
             .child(
                 rect()
@@ -99,6 +107,7 @@ impl Component for Sidebar {
                         }),
                     ),
             )
+            .into_element()
     }
 }
 
@@ -125,11 +134,94 @@ fn nav_row(
         .a11y_focusable(true)
         .child(glyph.view(16., palette.text))
         .child(
-            rect()
-                .width(Size::flex(1.))
-                .child(text(label, font::size::SM, palette.text)),
+            rect().width(Size::flex(1.)).child(
+                text(label, font::size::SM, palette.text)
+                    .max_lines(1)
+                    .text_overflow(TextOverflow::Ellipsis),
+            ),
         )
         .maybe_child(shortcut.map(|shortcut| caption(shortcut, palette)))
+}
+
+/// The sidebar as a column of icons, for a narrow window: who can see this
+/// computer, the connection, the save folder and Settings. The device name
+/// stays in Settings.
+#[derive(PartialEq)]
+struct Rail;
+
+impl Component for Rail {
+    fn render(&self) -> impl IntoElement {
+        let palette = use_palette();
+        let controller = use_consume::<Controller>();
+        let settings = use_radio::<AppState, Channel>(Channel::Settings);
+        let page = use_radio::<AppState, Channel>(Channel::Page);
+        let on_settings = page.read().page == Page::Settings;
+        let save_dir = settings.read().settings.save_dir.clone();
+        let logo: &'static [u8] = if palette.dark { LOGO_REVERSED } else { LOGO };
+        let to_settings = controller.clone();
+        let open_folder = controller;
+
+        rect()
+            .width(Size::px(RAIL_WIDTH))
+            .height(Size::fill())
+            .background(palette.surface)
+            .content(Content::flex())
+            .cross_align(Alignment::Center)
+            .border(Border::right(palette.border, 1.))
+            .padding((space::S6, space::S2))
+            .spacing(space::S6)
+            .child(
+                SvgViewer::new(("sendling-logo", Bytes::from_static(logo)))
+                    .width(Size::px(22.))
+                    .height(Size::px(22.)),
+            )
+            .child(VisibilityPicker { compact: true })
+            .child(Connection { compact: true })
+            .child(rect().height(Size::flex(1.)))
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .cross_align(Alignment::Center)
+                    .spacing(space::S1)
+                    .child(divider(&palette))
+                    .child(rect().height(Size::px(space::S2)))
+                    .child(
+                        rail_btn(Glyph::folder(), "Open the save folder", false, &palette)
+                            .on_press(move |_| open_folder.show_in_folder(&save_dir)),
+                    )
+                    .child(
+                        rail_btn(
+                            Glyph::sliders_horizontal(),
+                            "Settings",
+                            on_settings,
+                            &palette,
+                        )
+                        .on_press(move |_| to_settings.toggle_settings()),
+                    ),
+            )
+    }
+}
+
+/// A square button on the rail, marked like [`nav_row`] while active.
+fn rail_btn(
+    glyph: Glyph,
+    hint: &'static str,
+    active: bool,
+    palette: &super::theme::Palette,
+) -> Rect {
+    rect()
+        .center()
+        .width(Size::px(40.))
+        .height(Size::px(40.))
+        .corner_radius(radius::MD - 2.)
+        .maybe(active, |r| {
+            r.background(palette.bg)
+                .border(Border::new().fill(palette.border).width(1.))
+        })
+        .a11y_role(AccessibilityRole::Button)
+        .a11y_alt(hint)
+        .a11y_focusable(true)
+        .child(glyph.view(18., palette.text))
 }
 
 /// The name nearby phones see, edited inline.
@@ -172,9 +264,14 @@ impl Component for DeviceName {
                 .horizontal()
                 .content(Content::flex())
                 .cross_align(Alignment::Center)
-                .child(rect().width(Size::flex(1.)).child(
-                    text(name, font::size::MD, palette.text).font_weight(FontWeight::SEMI_BOLD),
-                ))
+                .child(
+                    rect().width(Size::flex(1.)).child(
+                        text(name, font::size::MD, palette.text)
+                            .font_weight(FontWeight::SEMI_BOLD)
+                            .max_lines(1)
+                            .text_overflow(TextOverflow::Ellipsis),
+                    ),
+                )
                 .child(IconBtn::new(Glyph::pencil(), "Rename", move |()| {
                     draft.set(current.clone());
                     editing.set(true);
@@ -190,9 +287,12 @@ impl Component for DeviceName {
     }
 }
 
-/// Everyone / for 10 minutes / no one, as a select.
+/// Everyone / for 10 minutes / no one, as a select; on the rail, its icon
+/// opens the list beside it.
 #[derive(PartialEq)]
-struct VisibilityPicker;
+struct VisibilityPicker {
+    compact: bool,
+}
 
 const VISIBILITIES: [(Visibility, &str, &str); 3] = [
     (
@@ -281,7 +381,11 @@ impl Component for VisibilityPicker {
         });
         let menu = open.read().then(|| {
             rect()
-                .position(Position::new_absolute().top(44.).left(0.))
+                .position(if self.compact {
+                    Position::new_absolute().top(0.).left(48.)
+                } else {
+                    Position::new_absolute().top(44.).left(0.)
+                })
                 .layer(Layer::Overlay)
                 .width(Size::px(2.0f32.mul_add(-(space::S4 + 4.), WIDTH)))
                 .padding(space::S1)
@@ -316,6 +420,44 @@ impl Component for VisibilityPicker {
                 ))
         });
 
+        let toggle = move |_| {
+            let now = *open.read();
+            if !now {
+                cursor.set(
+                    VISIBILITIES
+                        .iter()
+                        .position(|(option, ..)| *option == visibility)
+                        .unwrap_or(0),
+                );
+            }
+            open.set(!now);
+        };
+        let border = Border::new()
+            .fill(palette.border_strong.with_a(110))
+            .width(1.);
+
+        if self.compact {
+            return rect()
+                .on_global_key_down(on_key)
+                .child(
+                    rect()
+                        .center()
+                        .width(Size::px(40.))
+                        .height(Size::px(40.))
+                        .corner_radius(radius::MD - 2.)
+                        .background(palette.bg)
+                        .border(border)
+                        .a11y_role(AccessibilityRole::ComboBox)
+                        .a11y_alt(format!("Visible to {label}"))
+                        .a11y_focusable(true)
+                        .on_press(toggle)
+                        .child(glyph.view(18., tone)),
+                )
+                .maybe_child(backdrop)
+                .maybe_child(menu)
+                .into_element();
+        }
+
         rect()
             .width(Size::fill())
             .spacing(space::S1 + 2.)
@@ -334,43 +476,33 @@ impl Component for VisibilityPicker {
                             .padding((space::S2, space::S3))
                             .corner_radius(radius::MD - 2.)
                             .background(palette.bg)
-                            .border(
-                                Border::new()
-                                    .fill(palette.border_strong.with_a(110))
-                                    .width(1.),
-                            )
+                            .border(border)
                             .a11y_role(AccessibilityRole::ComboBox)
                             .a11y_focusable(true)
-                            .on_press(move |_| {
-                                let now = *open.read();
-                                if !now {
-                                    cursor.set(
-                                        VISIBILITIES
-                                            .iter()
-                                            .position(|(option, ..)| *option == visibility)
-                                            .unwrap_or(0),
-                                    );
-                                }
-                                open.set(!now);
-                            })
+                            .on_press(toggle)
                             .child(glyph.view(18., tone))
-                            .child(rect().width(Size::flex(1.)).child(text(
-                                label,
-                                font::size::SM,
-                                palette.text,
-                            )))
+                            .child(
+                                rect().width(Size::flex(1.)).child(
+                                    text(label, font::size::SM, palette.text)
+                                        .max_lines(1)
+                                        .text_overflow(TextOverflow::Ellipsis),
+                                ),
+                            )
                             .child(Glyph::chevron_down().view(16., palette.muted)),
                     )
                     .maybe_child(backdrop)
                     .maybe_child(menu),
             )
             .child(caption(hint, &palette))
+            .into_element()
     }
 }
 
-/// Wi-Fi LAN and Bluetooth status.
+/// Wi-Fi LAN and Bluetooth status; on the rail, their icons alone.
 #[derive(PartialEq)]
-struct Connection;
+struct Connection {
+    compact: bool,
+}
 
 impl Component for Connection {
     fn render(&self) -> impl IntoElement {
@@ -417,6 +549,22 @@ impl Component for Connection {
                 palette.muted,
             ),
         };
+        if self.compact {
+            let icon = |glyph: Glyph, label: String, tone: Color| {
+                rect()
+                    .center()
+                    .width(Size::px(40.))
+                    .height(Size::px(28.))
+                    .a11y_role(AccessibilityRole::Label)
+                    .a11y_alt(label)
+                    .child(glyph.view(16., tone))
+            };
+            return rect()
+                .cross_align(Alignment::Center)
+                .child(icon(wifi_glyph, wifi, wifi_tone))
+                .child(icon(bt_glyph, bluetooth, bt_tone))
+                .into_element();
+        }
         let line = |glyph: Glyph, label: String, tone: Color| {
             rect()
                 .width(Size::fill())
@@ -437,5 +585,6 @@ impl Component for Connection {
             .child(caption("Connection", &palette))
             .child(line(wifi_glyph, wifi, wifi_tone))
             .child(line(bt_glyph, bluetooth, bt_tone))
+            .into_element()
     }
 }

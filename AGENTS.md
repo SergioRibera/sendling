@@ -90,6 +90,12 @@ protocol lives in `crates/`, development tools in `tools/`.
   events all go through it). State lives outside the window, so closing
   the window to the tray destroys only the view: Wayland cannot hide a
   window, and reopening rebuilds it from the station.
+- **The window works from 600 px wide to a large monitor**: under 760 px
+  the sidebar becomes an icon rail (visibility, connection, folder,
+  Settings; the device name stays in Settings), pages grow to 880 px and
+  then sit centered, and button rows wrap instead of squeezing. Freya has
+  no breakpoints, so the rail reads the window's `root_size`. The
+  snapshot test renders every screen at 600×560, 960×640 and 1440×900.
 - **Tray is istmo-tray as a plain crate** (typed `Tray` + `Menu` over a
   `TrayAction` enum, without its `istmo` plugin feature;
   StatusNotifierItem over D-Bus on Linux, the notification area, the

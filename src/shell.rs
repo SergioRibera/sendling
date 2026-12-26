@@ -61,7 +61,7 @@ pub(crate) fn window(controller: Controller) -> WindowConfig {
         .with_title("Sendling")
         .with_app_id(crate::desktop::APP_ID)
         .with_size(width, height)
-        .with_min_size(820., 560.)
+        .with_min_size(600., 560.)
         .with_icon(LaunchConfig::window_icon(ICON))
         .with_root_context(station)
         .with_root_context(controller)
