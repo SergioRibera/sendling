@@ -12,6 +12,7 @@ use std::collections::HashSet;
 use std::fs::File;
 use std::os::fd::AsRawFd as _;
 use std::path::{Path, PathBuf};
+use std::sync::PoisonError;
 use std::time::Duration;
 
 use futures_util::StreamExt as _;
@@ -20,7 +21,7 @@ use sendling_share::{Decline, FileToSend};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::json;
-use tokio::sync::mpsc::{self, UnboundedSender};
+use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use tokio::sync::{Mutex, Notify};
 use tokio::time::Instant;
 use zbus::OwnedFd;
@@ -220,18 +221,41 @@ fn said(text: impl Into<String>) -> Reply {
     }
 }
 
+/// The actions on the session bus. The ones that arrive wait in `inbox` until
+/// the app can run them.
+struct Offer {
+    inbox: UnboundedReceiver<Job>,
+    /// Dropping it leaves the bus.
+    _connection: zbus::Connection,
+}
+
+/// From [`offer`] to the startup task.
+static OFFER: std::sync::Mutex<Option<Offer>> = std::sync::Mutex::new(None);
+
+/// Offer the actions on the session bus.
+///
+/// Before the notifications start: with a notification portal, they take the
+/// app id on the bus too when it is free, and only its owner gets the calls.
+pub(crate) fn offer() {
+    let (jobs, inbox) = mpsc::unbounded_channel();
+    match zbus::block_on(provider::serve(jobs)) {
+        Ok(connection) => {
+            *OFFER.lock().unwrap_or_else(PoisonError::into_inner) = Some(Offer {
+                inbox,
+                _connection: connection,
+            });
+        }
+        Err(err) => log::warn!("actions for other programs unavailable: {err}"),
+    }
+}
+
 impl Controller {
-    /// Offer the actions on the session bus and run the ones that arrive.
+    /// Run the actions that arrive, for the life of the app.
     #[expect(clippy::future_not_send, reason = "joined into the startup task")]
     pub(crate) async fn follow_actions(&self) {
-        let (jobs, mut inbox) = mpsc::unbounded_channel();
-        // Kept for the life of the app: dropping it leaves the bus.
-        let _connection = match provider::serve(jobs).await {
-            Ok(connection) => connection,
-            Err(err) => {
-                log::warn!("actions for other programs unavailable: {err}");
-                return;
-            }
+        let offer = OFFER.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let Some(mut offer) = offer else {
+            return;
         };
         let runner = Runner {
             controller: self,
@@ -240,7 +264,7 @@ impl Controller {
         let mut running = FuturesUnordered::new();
         loop {
             tokio::select! {
-                Some(job) = inbox.recv() => running.push(runner.run(job)),
+                Some(job) = offer.inbox.recv() => running.push(runner.run(job)),
                 Some(()) = running.next() => {}
                 else => break,
             }

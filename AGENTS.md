@@ -148,7 +148,11 @@ protocol lives in `crates/`, development tools in `tools/`.
   client names. D-Bus starts the app with `--autostart` (tray only).
   At most 16 files per call or result: `dbus-daemon` disconnects who
   sends more descriptors in one message. zbus is used directly, the
-  build ashpd (the file picker) already brings. Not in the AppImage, which installs no
+  build ashpd (the file picker) already brings. The actions start before the
+  notifications (`desktop::start`): with a notification portal,
+  istmo-notifications takes the app id on the bus too when it is free, and a
+  name has one owner. It then uses plain portal actions, so a click on a
+  notification only counts while Sendling runs. Not in the AppImage, which installs no
   service file.
 - **`endpoint_name` is read as bytes**: Quick Share for Windows puts its
   endpoint info there, which is not UTF-8, and a `string` field made

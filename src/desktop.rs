@@ -71,6 +71,8 @@ pub fn start() -> Result<Option<Desktop>, Box<dyn std::error::Error>> {
     // Local hosts answer in-process; their calls never reach `outbound`.
     runtime.register_host(DataStoreHost::new(DesktopDataStoreFactory));
     runtime.register_host(AutostartHost::new(DesktopAutostart::new(autostart)));
+    #[cfg(target_os = "linux")]
+    crate::actions::offer();
     let notifications = notifications();
     runtime.register_host(NotificationsHost::new(notifications.clone()));
     // Now, not on the first call: a click that started the app is
