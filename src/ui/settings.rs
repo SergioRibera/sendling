@@ -4,7 +4,9 @@ use freya::prelude::*;
 use freya::radio::use_radio;
 
 use super::theme::{font, space, use_palette};
-use super::widgets::{Btn, Glyph, Segmented, Toggle, caption, divider, radio_row, text, title};
+use super::widgets::{
+    Btn, Glyph, Segmented, Toggle, caption, centered, divider, radio_row, text, title,
+};
 use crate::controller::Controller;
 use crate::service::Visibility;
 use crate::settings::ThemeMode;
@@ -305,6 +307,8 @@ impl Component for SettingsPage {
             );
         let _ = c;
 
-        ScrollView::new().height(Size::fill()).child(content)
+        ScrollView::new()
+            .height(Size::fill())
+            .child(centered(content, Size::auto()))
     }
 }

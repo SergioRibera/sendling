@@ -9,7 +9,9 @@ use sendling_share::{Decline, WifiNetwork};
 use super::format;
 use super::send::{device_glyph, progress_rows, progress_summary, transfer_header};
 use super::theme::{Palette, font, radius, space, use_palette};
-use super::widgets::{Btn, Glyph, body, caption, card, divider, plain_tile, sheet, text, tile};
+use super::widgets::{
+    Btn, Glyph, body, button_row, caption, card, centered, divider, plain_tile, sheet, text, tile,
+};
 use crate::controller::Controller;
 use crate::service::{IncomingFile, IncomingRequest, Outcome};
 use crate::state::{Action, AppState, Channel, Incoming, Phase, device_label};
@@ -311,7 +313,7 @@ impl Component for Receiving {
         let state = use_radio::<AppState, Channel>(Channel::Incoming);
         let state = state.read();
         let transfers = state.receiving().cloned();
-        ScrollView::new().height(Size::fill()).child(
+        ScrollView::new().height(Size::fill()).child(centered(
             rect()
                 .width(Size::fill())
                 .padding(space::S8)
@@ -327,7 +329,8 @@ impl Component for Receiving {
                         .into_iter()
                         .chain(std::iter::once(rect().key(index * 2).child(block).into()))
                 })),
-        )
+            Size::auto(),
+        ))
     }
 }
 
@@ -585,10 +588,7 @@ fn received_view(
                     }),
             )
             .child(
-                rect()
-                    .horizontal()
-                    .content(Content::flex())
-                    .spacing(space::S2)
+                button_row()
                     .child(
                         Btn::new("Show in folder")
                             .icon(Glyph::folder())
@@ -666,10 +666,7 @@ fn received_view(
                     ),
             )
             .child(
-                rect()
-                    .horizontal()
-                    .content(Content::flex())
-                    .spacing(space::S2)
+                button_row()
                     .maybe_child(link.then(|| {
                         Btn::new("Open link")
                             .icon(Glyph::external_link())
@@ -741,8 +738,11 @@ fn thumbnails(files: &[PathBuf], palette: &Palette) -> Option<Rect> {
     let rest = pictures.len().saturating_sub(THUMBNAILS);
     Some(
         rect()
+        // Wraps in a narrow window.
             .horizontal()
+            .width(Size::fill())
             .spacing(space::S3)
+            .content(Content::wrap_spacing(space::S3))
             .children(
                 pictures
                     .into_iter()
@@ -874,10 +874,7 @@ impl Component for WifiCard {
                     .maybe_child(has_password.then(|| field("Password", shown, &palette))),
             )
             .child(
-                rect()
-                    .horizontal()
-                    .content(Content::flex())
-                    .spacing(space::S2)
+                button_row()
                     .child(
                         Btn::new(connect_label)
                             .icon(if joined {

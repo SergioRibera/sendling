@@ -10,8 +10,8 @@ use sendling_share::{Decline, DeviceType};
 use super::format;
 use super::theme::{Palette, font, radius, space, use_palette};
 use super::widgets::{
-    Btn, Glyph, IconBtn, body, caption, card, notice, plain_tile, progress_bar, spinner, text,
-    tile, title,
+    Btn, Glyph, IconBtn, body, caption, card, centered, notice, plain_tile, progress_bar, spinner,
+    text, tile, title,
 };
 use crate::controller::Controller;
 use crate::service::{Device, ItemKind, Outcome, PreparedItem, Radio};
@@ -64,19 +64,22 @@ impl Component for Send {
 
 /// Header, footer and the space between, shared by every Send screen.
 fn page(header: impl IntoElement, content: impl IntoElement, footer: impl IntoElement) -> Rect {
-    rect()
-        .expanded()
-        .content(Content::flex())
-        .padding(space::S8)
-        .spacing(space::S6)
-        .child(header)
-        .child(
-            rect()
-                .width(Size::fill())
-                .height(Size::flex(1.))
-                .child(content),
-        )
-        .child(footer)
+    centered(
+        rect()
+            .expanded()
+            .content(Content::flex())
+            .padding(space::S8)
+            .spacing(space::S6)
+            .child(header)
+            .child(
+                rect()
+                    .width(Size::fill())
+                    .height(Size::flex(1.))
+                    .child(content),
+            )
+            .child(footer),
+        Size::fill(),
+    )
 }
 
 fn footer(hint: impl Into<String>, palette: &Palette, action: impl IntoElement) -> Rect {
@@ -854,47 +857,51 @@ impl Component for Finished {
         };
         let delivered = matches!(outcome, Outcome::Delivered);
 
-        rect()
-            .expanded()
-            .padding(space::S8)
-            .child(
-                card(&palette)
-                    .child(
-                        rect()
-                            .width(Size::fill())
-                            .horizontal()
-                            .content(Content::flex())
-                            .spacing(space::S4)
-                            .child(tile(glyph, tone, &palette, 40.))
-                            .child(
-                                rect()
-                                    .width(Size::flex(1.))
-                                    .spacing(space::S1)
-                                    .child(
-                                        text(heading, font::size::MD, palette.text)
-                                            .font_weight(FontWeight::SEMI_BOLD),
-                                    )
-                                    .child(text(detail, font::size::SM, palette.muted)),
-                            ),
-                    )
-                    .child(
-                        rect()
-                            .width(Size::fill())
-                            .horizontal()
-                            .content(Content::flex())
-                            .main_align(Alignment::End)
-                            .spacing(space::S2)
-                            .child(
-                                Btn::new(retry_label).on_press(move |()| again.finish_send(true)),
-                            )
-                            .child(
-                                Btn::new("Done")
-                                    .primary()
-                                    .on_press(move |()| done.finish_send(false)),
-                            ),
-                    ),
-            )
-            .maybe_child((!delivered).then(|| rect().height(Size::px(0.))))
-            .into_element()
+        centered(
+            rect()
+                .expanded()
+                .padding(space::S8)
+                .child(
+                    card(&palette)
+                        .child(
+                            rect()
+                                .width(Size::fill())
+                                .horizontal()
+                                .content(Content::flex())
+                                .spacing(space::S4)
+                                .child(tile(glyph, tone, &palette, 40.))
+                                .child(
+                                    rect()
+                                        .width(Size::flex(1.))
+                                        .spacing(space::S1)
+                                        .child(
+                                            text(heading, font::size::MD, palette.text)
+                                                .font_weight(FontWeight::SEMI_BOLD),
+                                        )
+                                        .child(text(detail, font::size::SM, palette.muted)),
+                                ),
+                        )
+                        .child(
+                            rect()
+                                .width(Size::fill())
+                                .horizontal()
+                                .content(Content::flex())
+                                .main_align(Alignment::End)
+                                .spacing(space::S2)
+                                .child(
+                                    Btn::new(retry_label)
+                                        .on_press(move |()| again.finish_send(true)),
+                                )
+                                .child(
+                                    Btn::new("Done")
+                                        .primary()
+                                        .on_press(move |()| done.finish_send(false)),
+                                ),
+                        ),
+                )
+                .maybe_child((!delivered).then(|| rect().height(Size::px(0.)))),
+            Size::fill(),
+        )
+        .into_element()
     }
 }

@@ -7,7 +7,7 @@ use istmo::plugins::LinkKind;
 
 use super::format;
 use super::theme::{Palette, font, radius, space, use_palette};
-use super::widgets::{Btn, Glyph, IconBtn, caption, plain_tile, text, tile};
+use super::widgets::{Btn, Glyph, IconBtn, caption, centered, plain_tile, text, tile};
 use crate::controller::Controller;
 use crate::service::Radio;
 use crate::state::{Action, AppState, Channel, RecentEntry, RecentKind};
@@ -66,10 +66,12 @@ impl Component for Home {
                 &palette,
             ))
             .child(rect().height(Size::px(space::S3)))
+            // Wraps onto a second row in a narrow window.
             .child(
                 rect()
+                    .max_width(Size::fill())
                     .horizontal()
-                    .content(Content::flex())
+                    .content(Content::wrap_spacing(space::S2))
                     .spacing(space::S2)
                     .child(
                         Btn::new("Choose files")
@@ -91,13 +93,16 @@ impl Component for Home {
             )
             .child(WifiHint);
 
-        rect()
-            .expanded()
-            .padding(space::S8)
-            .spacing(space::S6)
-            .child(BluetoothNotice)
-            .child(drop_zone)
-            .child(Recent)
+        centered(
+            rect()
+                .expanded()
+                .padding(space::S8)
+                .spacing(space::S6)
+                .child(BluetoothNotice)
+                .child(drop_zone)
+                .child(Recent),
+            Size::fill(),
+        )
     }
 }
 

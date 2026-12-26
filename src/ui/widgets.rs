@@ -217,7 +217,8 @@ impl Component for Btn {
             .maybe_child(self.icon.clone().map(|icon| icon.view(16., foreground)))
             .child(
                 text(self.label.clone(), font::size::SM, foreground)
-                    .font_weight(FontWeight::MEDIUM),
+                    .font_weight(FontWeight::MEDIUM)
+                    .max_lines(1),
             )
     }
 }
@@ -463,6 +464,28 @@ pub(crate) fn progress_bar(fraction: f64, height: f32, palette: &Palette) -> Rec
                 .corner_radius(radius::FULL)
                 .background(palette.accent),
         )
+}
+
+/// The widest a page's column grows, padding included: rows and lines stay
+/// readable on a large monitor, and the page sits in the middle.
+pub(crate) const PAGE_WIDTH: f32 = 880.;
+
+/// `column` capped at [`PAGE_WIDTH`] and centered across the window.
+pub(crate) fn centered(column: Rect, height: Size) -> Rect {
+    rect()
+        .width(Size::fill())
+        .height(height)
+        .cross_align(Alignment::Center)
+        .child(column.max_width(Size::px(PAGE_WIDTH)))
+}
+
+/// A row of buttons that wraps onto more rows in a narrow window.
+pub(crate) fn button_row() -> Rect {
+    rect()
+        .width(Size::fill())
+        .horizontal()
+        .content(Content::wrap_spacing(space::S2))
+        .spacing(space::S2)
 }
 
 /// A bordered card.
