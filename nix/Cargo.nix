@@ -18887,6 +18887,11 @@ rec {
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
           }
           {
+            name = "futures-util";
+            packageId = "futures-util";
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          {
             name = "gethostname";
             packageId = "gethostname";
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
@@ -18960,6 +18965,17 @@ rec {
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
           }
           {
+            name = "serde";
+            packageId = "serde";
+            target = { target, features }: ("linux" == target."os" or null);
+            features = [ "derive" ];
+          }
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+            target = { target, features }: ("linux" == target."os" or null);
+          }
+          {
             name = "sismo";
             packageId = "sismo";
             usesDefaultFeatures = false;
@@ -18988,6 +19004,11 @@ rec {
             packageId = "tracing-subscriber";
             target = { target, features }: (!(("android" == target."os" or null) || ("ios" == target."os" or null) || ("tvos" == target."os" or null) || ("watchos" == target."os" or null) || ("visionos" == target."os" or null)));
             features = [ "env-filter" ];
+          }
+          {
+            name = "zbus";
+            packageId = "zbus 6.5.0";
+            target = { target, features }: ("linux" == target."os" or null);
           }
         ];
         buildDependencies = [
@@ -21489,6 +21510,14 @@ rec {
             optional = true;
           }
           {
+            name = "tracing";
+            packageId = "tracing";
+            optional = true;
+            usesDefaultFeatures = false;
+            target = { target, features }: (target."tokio_unstable" or false);
+            features = [ "std" ];
+          }
+          {
             name = "windows-sys";
             packageId = "windows-sys 0.61.2";
             optional = true;
@@ -21534,7 +21563,7 @@ rec {
           "tracing" = [ "dep:tracing" ];
           "windows-sys" = [ "dep:windows-sys" ];
         };
-        resolvedDefaultFeatures = [ "bytes" "default" "fs" "io-std" "io-util" "libc" "macros" "mio" "net" "rt" "rt-multi-thread" "signal" "signal-hook-registry" "socket2" "sync" "time" "tokio-macros" "windows-sys" ];
+        resolvedDefaultFeatures = [ "bytes" "default" "fs" "io-std" "io-util" "libc" "macros" "mio" "net" "process" "rt" "rt-multi-thread" "signal" "signal-hook-registry" "socket2" "sync" "time" "tokio-macros" "tracing" "windows-sys" ];
       };
       "tokio-macros" = rec {
         crateName = "tokio-macros";
@@ -28474,6 +28503,24 @@ rec {
             target = { target, features }: (!("wasi" == target."os" or null));
           }
           {
+            name = "tokio";
+            packageId = "tokio";
+            optional = true;
+            features = [ "rt" "net" "time" "sync" ];
+          }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            optional = true;
+            target = { target, features }: ("macos" == target."os" or null);
+            features = [ "process" ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+            optional = true;
+          }
+          {
             name = "uds_windows";
             packageId = "uds_windows";
             optional = true;
@@ -28535,6 +28582,15 @@ rec {
             name = "socket2";
             packageId = "socket2";
           }
+          {
+            name = "tokio";
+            packageId = "tokio";
+            features = [ "macros" "rt-multi-thread" "fs" "io-util" "net" "sync" "time" "test-util" ];
+          }
+          {
+            name = "tracing";
+            packageId = "tracing";
+          }
         ];
         features = {
           "arrayvec" = [ "dep:arrayvec" ];
@@ -28561,7 +28617,7 @@ rec {
           "url" = [ "dep:url" ];
           "uuid" = [ "dep:uuid" ];
         };
-        resolvedDefaultFeatures = [ "comms" "default-rt" "object-manager" "proxy" "service" ];
+        resolvedDefaultFeatures = [ "comms" "default" "default-rt" "object-manager" "proxy" "service" "tracing" ];
       };
       "zbus-lockstep" = rec {
         crateName = "zbus-lockstep";
@@ -29130,6 +29186,13 @@ rec {
             target = { target, features }: (!(("wasi" == target."os" or null) && ("p1" == target."env" or null)));
           }
           {
+            name = "tracing";
+            packageId = "tracing";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" ];
+          }
+          {
             name = "windows-sys";
             packageId = "windows-sys 0.61.2";
             optional = true;
@@ -29172,7 +29235,7 @@ rec {
           "unblock" = [ "dep:futures-io" "dep:futures-core" ];
           "unix" = [ "runtime" "dep:socket2" "rustix?/net" ];
         };
-        resolvedDefaultFeatures = [ "broadcast" "event" "helper" "lock" "process" "runtime" "tcp" "unblock" "unix" ];
+        resolvedDefaultFeatures = [ "broadcast" "event" "helper" "lock" "process" "runtime" "tcp" "tracing" "unblock" "unix" ];
       };
       "zune-core" = rec {
         crateName = "zune-core";

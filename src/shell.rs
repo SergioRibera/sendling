@@ -158,8 +158,16 @@ impl Controller {
             self.follow_tray(),
             self.follow_notifications(),
             self.follow_wifi(),
+            self.follow_requests(),
             self.sync_open_at_login()
         );
+    }
+
+    /// What other programs ask for, where the system has a way to ask.
+    #[expect(clippy::future_not_send, reason = "joined into the startup task")]
+    async fn follow_requests(&self) {
+        #[cfg(target_os = "linux")]
+        self.follow_actions().await;
     }
 
     /// The Wi-Fi network the computer is on: on every change where the

@@ -89,6 +89,14 @@ Wi-Fi network the computer is on (Linux, Windows and macOS; reading it
 is tested on Linux) and joins a received one in one click. It only ever keeps the name
 of a received network: the password is shown once, to copy or connect.
 
+On Linux, **other programs can use it** through
+[App Actions](https://github.com/app-actions/app-actions), a draft protocol
+over D-Bus: a launcher, a script or an assistant can list the devices
+nearby, send a file or a text to one, choose who can find this computer and
+get what arrived last. They go through the App Actions broker, which asks
+you before anything is sent; without a broker installed nothing changes.
+The deb, the rpm and the NixOS module register it, the AppImage does not.
+
 Not yet: hosting a hotspot on the computer (today the
 phone hosts it), Wi-Fi Direct.
 

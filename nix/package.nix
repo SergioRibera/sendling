@@ -17,6 +17,8 @@ let
       ../build.rs
       ../istmo.toml
       ../src
+      # The actions the app answers with on Linux (src/actions.rs).
+      ../linux/rs.sergioribera.sendling.json
       # `[app.icon]` in istmo.toml: build.rs embeds the window icon; the
       # tray and the window use it too.
       ../design/logo/kit/export/app-icon.png

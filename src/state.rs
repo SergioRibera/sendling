@@ -205,6 +205,8 @@ pub(crate) struct AppState {
     pub(crate) page: Page,
     pub(crate) draft: Draft,
     pub(crate) outgoing: Option<Outgoing>,
+    /// Sends another program asked for: not on screen, gone when they end.
+    pub(crate) background: Vec<Outgoing>,
     pub(crate) incoming: Vec<Incoming>,
     pub(crate) recent: Vec<RecentEntry>,
     /// Someone nearby is sharing while this computer is hidden.
@@ -263,6 +265,7 @@ impl AppState {
                 preparing: 0,
             },
             outgoing: None,
+            background: Vec::new(),
             incoming: Vec::new(),
             recent: remembered.recent,
             nearby_sharing: false,
@@ -311,7 +314,10 @@ impl AppState {
     #[must_use]
     pub(crate) fn is_transferring(&self) -> bool {
         let moving = |phase: &Phase| matches!(phase, Phase::Moving { .. } | Phase::Waiting { .. });
-        self.outgoing.as_ref().is_some_and(|out| moving(&out.phase))
+        self.outgoing
+            .iter()
+            .chain(&self.background)
+            .any(|out| moving(&out.phase))
             || self.incoming.iter().any(|incoming| moving(&incoming.phase))
     }
 }
@@ -339,6 +345,13 @@ pub(crate) enum Action {
     StartSend {
         id: TransferId,
         device: Device,
+    },
+    /// A send another program asked for, beside the one on screen.
+    #[cfg(target_os = "linux")]
+    StartBackgroundSend {
+        id: TransferId,
+        device: Device,
+        draft: Draft,
     },
     /// Close the result of the outgoing transfer.
     FinishSend {
@@ -438,21 +451,15 @@ impl DataReducer for AppState {
                 Channel::Toast
             }
             Action::StartSend { id, device } => {
-                self.known_devices.retain(|known| *known != device.id);
-                self.known_devices.insert(0, device.id.clone());
-                self.known_devices.truncate(DEVICES_LIMIT);
-                self.devices_rev += 1;
-                let now = Instant::now();
-                self.outgoing = Some(Outgoing {
-                    id,
-                    device,
-                    draft: self.draft.clone(),
-                    phase: Phase::Asking,
-                    started: now,
-                    last_fraction: 0.0,
-                });
+                self.outgoing = Some(self.outgoing_to(id, device, self.draft.clone()));
                 self.page = Page::Send;
                 return ChannelSelection::Select(Channel::Flow);
+            }
+            #[cfg(target_os = "linux")]
+            Action::StartBackgroundSend { id, device, draft } => {
+                let outgoing = self.outgoing_to(id, device, draft);
+                self.background.push(outgoing);
+                Channel::Quiet
             }
             Action::FinishSend { keep_draft } => {
                 self.outgoing = None;
@@ -633,6 +640,23 @@ impl AppState {
         ChannelSelection::Select(channel)
     }
 
+    /// A send to `device` that starts now, which the device list puts first
+    /// next time.
+    fn outgoing_to(&mut self, id: TransferId, device: Device, draft: Draft) -> Outgoing {
+        self.known_devices.retain(|known| *known != device.id);
+        self.known_devices.insert(0, device.id.clone());
+        self.known_devices.truncate(DEVICES_LIMIT);
+        self.devices_rev += 1;
+        Outgoing {
+            id,
+            device,
+            draft,
+            phase: Phase::Asking,
+            started: Instant::now(),
+            last_fraction: 0.0,
+        }
+    }
+
     fn update_transfer(
         &mut self,
         id: TransferId,
@@ -650,6 +674,20 @@ impl AppState {
                 return ChannelSelection::Select(Channel::OutgoingDone);
             }
             return ChannelSelection::Select(Channel::Outgoing);
+        }
+        if let Some(index) = self.background.iter().position(|out| out.id == id) {
+            let outgoing = &mut self.background[index];
+            let Some(outcome) = advance(&mut outgoing.phase, outgoing.started, update) else {
+                return ChannelSelection::Silence;
+            };
+            let outgoing = self.background.remove(index);
+            if outcome != Outcome::Delivered {
+                return ChannelSelection::Silence;
+            }
+            for entry in sent_entries(&outgoing) {
+                self.push_recent(entry);
+            }
+            return ChannelSelection::Select(Channel::Recent);
         }
         let Some(incoming) = self.incoming.iter_mut().find(|i| i.id == id) else {
             return ChannelSelection::Silence;
@@ -851,6 +889,38 @@ mod tests {
 
         state.reduce(Action::FinishSend { keep_draft: false });
         assert_eq!(state.page_under_settings(), Page::Home);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_background_send_leaves_the_window_alone() {
+        let mut state = AppState::new(Settings::default(), Remembered::default());
+        state.reduce(Action::AddText("mine".to_owned()));
+        let before = (state.draft.clone(), state.page);
+        let mut run = |outcome: Outcome| {
+            let id = crate::service::Service::new_transfer_id();
+            state.reduce(Action::StartBackgroundSend {
+                id,
+                device: phone(),
+                draft: Draft {
+                    texts: vec!["theirs".to_owned()],
+                    ..Draft::default()
+                },
+            });
+            let update = |update| Action::Engine(Event::Transfer { id, update });
+            state.reduce(update(TransferUpdate::Waiting {
+                pin: "1234".to_owned(),
+            }));
+            assert!(state.is_transferring());
+            state.reduce(update(TransferUpdate::Done(outcome)));
+            assert!(!state.is_transferring() && state.background.is_empty());
+            state.recent.len()
+        };
+        assert_eq!(run(Outcome::Canceled), 0);
+        assert_eq!(run(Outcome::Delivered), 1);
+        assert_eq!(state.recent[0].title, "theirs");
+        assert_eq!((state.draft.clone(), state.page), before);
+        assert!(state.outgoing.is_none());
     }
 
     #[test]

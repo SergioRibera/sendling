@@ -1,0 +1,99 @@
+{
+  "version": 0,
+  "actions": [
+    {
+      "id": "list-devices",
+      "title": "List Nearby Devices",
+      "title[es]": "Ver dispositivos cercanos",
+      "description": "Looks for Quick Share devices for about 8 seconds and returns the id, name and kind of each one that can receive. A phone appears while it is visible to this computer: awake, with Quick Share set to receive from everyone.",
+      "effect": "read",
+      "output": {
+        "type": "object",
+        "properties": {
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "kind": { "type": "string" }
+              },
+              "required": ["id", "name", "kind"]
+            }
+          }
+        },
+        "required": ["devices"]
+      }
+    },
+    {
+      "id": "send-file",
+      "title": "Send File to Device",
+      "title[es]": "Enviar archivo a un dispositivo",
+      "description": "Sends one file to a nearby Quick Share device and ends when the device has it. Someone has to accept it on the device; the progress says the PIN that both sides show. A file that was sent cannot be taken back.",
+      "effect": "destroy",
+      "input": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "file"
+          },
+          "device": {
+            "type": "string",
+            "description": "The name of the device, or the id that list-devices returns. An id changes over time."
+          }
+        },
+        "required": ["file", "device"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "send-text",
+      "title": "Send Text",
+      "title[es]": "Enviar texto",
+      "description": "Sends a text or a link to a nearby Quick Share device and ends when the device has it. Someone has to accept it on the device. Without a device, it opens the window of Sendling with the text, for the person to choose one. A text that was sent cannot be taken back.",
+      "effect": "destroy",
+      "input": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "device": {
+            "type": "string",
+            "description": "The name of the device, or the id that list-devices returns. An id changes over time."
+          }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "set-visibility",
+      "title": "Set Who Can Find This Computer",
+      "title[es]": "Elegir quién encuentra esta computadora",
+      "description": "Chooses whether nearby devices can find this computer to send it something: everyone, everyone for 10 minutes, or no one. The person still accepts each request.",
+      "effect": "change",
+      "input": {
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "type": "string",
+            "enum": ["everyone", "ten-minutes", "no-one"]
+          }
+        },
+        "required": ["visibility"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "last-received",
+      "title": "Get Last Received",
+      "title[es]": "Obtener lo último recibido",
+      "description": "Returns what a nearby device sent last to this computer: the files, at most 50, and the texts. For a Wi-Fi network it says the name only.",
+      "effect": "read"
+    }
+  ]
+}

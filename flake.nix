@@ -87,8 +87,15 @@
                 "Network"
                 "FileTransfer"
               ];
+              # Other programs find its actions through this (src/actions.rs).
+              extra.Implements = [ "io.github.app_actions.Provider1" ];
             }
           ];
+          # What it can do for other programs, and how D-Bus starts it for them.
+          extraFiles = {
+            "/usr/share/app-actions/${manifest.id}.json" = ./linux + "/${manifest.id}.json";
+            "/usr/share/dbus-1/services/${manifest.id}.service" = ./linux + "/${manifest.id}.service";
+          };
         };
 
         # `tar.gz` → `tar_gz` keeps attr names CLI-friendly (`.#bundle-tar_gz`).

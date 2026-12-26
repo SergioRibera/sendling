@@ -26,6 +26,8 @@ let
       "Network"
       "FileTransfer"
     ];
+    # Other programs find its actions through this (src/actions.rs).
+    implements = [ "io.github.app_actions.Provider1" ];
   };
 
   desktopPackage = pkgs.symlinkJoin {
@@ -37,6 +39,12 @@ let
     postBuild = ''
       install -Dm644 ${../. + "/${manifest.icon.desktop}"} \
         $out/share/icons/hicolor/1024x1024/apps/${manifest.id}.png
+      install -Dm644 ${../linux + "/${manifest.id}.json"} \
+        $out/share/app-actions/${manifest.id}.json
+      install -Dm644 ${../linux + "/${manifest.id}.service"} \
+        $out/share/dbus-1/services/${manifest.id}.service
+      substituteInPlace $out/share/dbus-1/services/${manifest.id}.service \
+        --replace-fail /opt/sendling/bin/sendling ${lib.getExe cfg.package}
     '';
   };
 in
@@ -78,6 +86,9 @@ in
 
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [ desktopPackage ];
+    environment.pathsToLink = [ "/share/app-actions" ];
+    # D-Bus starts Sendling, in the tray, when another program needs it.
+    services.dbus.packages = [ desktopPackage ];
 
     networking.firewall = lib.mkIf cfg.openFirewall {
       allowedUDPPorts = [ 5353 ];

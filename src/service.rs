@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use sendling_ble::{BluetoothAddress, Rfcomm};
 use sendling_connections::EndpointId;
-use sendling_share::{Decline, DeviceType, Progress, WifiNetwork};
+use sendling_share::{Decline, DeviceType, FileToSend, Progress, WifiNetwork};
 use tokio::sync::mpsc::{self, UnboundedReceiver, UnboundedSender};
 
 pub use transfer::{ItemKind, PreparedItem};
@@ -213,6 +213,8 @@ pub enum Command {
         name: String,
         device: Device,
         paths: Vec<PathBuf>,
+        /// Files already described, sent after those of `paths`.
+        files: Vec<FileToSend>,
         texts: Vec<String>,
         wifi: Vec<WifiNetwork>,
     },
@@ -402,6 +404,7 @@ impl Engine {
                 name,
                 device,
                 paths,
+                files,
                 texts,
                 wifi,
             } => {
@@ -412,6 +415,7 @@ impl Engine {
                     name,
                     device,
                     paths,
+                    files,
                     texts,
                     wifi,
                     rfcomm: self.rfcomm().await,

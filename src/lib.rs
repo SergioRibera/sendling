@@ -17,6 +17,9 @@ pub mod app;
 )))]
 pub mod desktop;
 
+#[cfg(target_os = "linux")]
+mod actions;
+
 // The desktop UI and the protocol engine behind it.
 #[cfg(not(any(
     target_os = "android",

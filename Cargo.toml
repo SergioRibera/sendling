@@ -149,6 +149,15 @@ sismo                          = { version = "0.1.2", default-features = false, 
 [target.'cfg(not(any(target_os = "android", target_os = "ios", target_os = "tvos", target_os = "watchos", target_os = "visionos")))'.dev-dependencies]
 freya-testing = "0.6.0-alpha.2"
 
+# What other programs can ask Sendling to do (src/actions.rs). zbus without its
+# `tokio` feature: ashpd, behind the file picker, shares the build and runs
+# on async-io.
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-util.workspace = true
+serde                  = { version = "1.0", features = ["derive"] }
+serde_json.workspace   = true
+zbus                   = "6.5"
+
 [build-dependencies]
 # `istmo_build::emit()` reads `istmo.toml`, collects every plugin's
 # manifest and contract, and generates the Kotlin / Swift glue.

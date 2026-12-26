@@ -20,6 +20,11 @@ use crate::service::{
 };
 use crate::settings::{Settings, SettingsStore};
 use crate::state::{Action, AppState, Channel, Incoming, Page, Phase};
+#[cfg(target_os = "linux")]
+use crate::{
+    service::{ItemKind, PreparedItem},
+    state::Draft,
+};
 use sendling_share::{Decline, WifiNetwork};
 
 pub(crate) type Station = RadioStation<AppState, Channel>;
@@ -42,6 +47,9 @@ pub(crate) struct Controller {
     /// Wakes the tray when the visibility changed.
     visibility: Arc<tokio::sync::Notify>,
     notifier: Notifier,
+    /// Who else hears the engine's events, once they are in the state.
+    #[cfg(target_os = "linux")]
+    watchers: Arc<std::sync::Mutex<Vec<tokio::sync::mpsc::UnboundedSender<Event>>>>,
 }
 
 impl PartialEq for Controller {
@@ -76,6 +84,8 @@ impl Controller {
             launcher: State::create_global(None),
             visibility: Arc::new(tokio::sync::Notify::new()),
             notifier: Notifier::default(),
+            #[cfg(target_os = "linux")]
+            watchers: Arc::default(),
         }
     }
 
@@ -269,7 +279,11 @@ impl Controller {
             _ => {}
         }
         let incoming = matches!(event, Event::Incoming { .. });
+        #[cfg(target_os = "linux")]
+        let told = event.clone();
         self.dispatch(Action::Engine(event));
+        #[cfg(target_os = "linux")]
+        self.tell_watchers(&told);
         if incoming {
             self.measure_requests();
         }
@@ -557,6 +571,7 @@ impl Controller {
             name: self.settings().device_name,
             device,
             paths: draft.sendable().map(|item| item.path.clone()).collect(),
+            files: Vec::new(),
             texts: draft.texts,
             wifi: draft.wifi.into_iter().collect(),
         });
@@ -708,6 +723,83 @@ fn file_url(path: &Path) -> String {
         }
     }
     url
+}
+
+/// For the actions of `crate::actions`, which work beside the window and
+/// leave its draft and its send alone.
+#[cfg(target_os = "linux")]
+impl Controller {
+    /// The engine's events from now on, each one after the state has it.
+    pub(crate) fn watch(&self) -> tokio::sync::mpsc::UnboundedReceiver<Event> {
+        let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+        self.watchers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(sender);
+        receiver
+    }
+
+    fn tell_watchers(&self, event: &Event) {
+        self.watchers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|watcher| watcher.send(event.clone()).is_ok());
+    }
+
+    /// Look for devices from scratch: the ones in reach are found again.
+    pub(crate) fn start_looking(&self) {
+        self.service.send(Command::StartDiscovery {
+            wake: self.settings().wake_over_bluetooth,
+        });
+    }
+
+    /// Stop looking, unless the device list is on screen.
+    pub(crate) fn stop_looking(&self) {
+        if self.station.peek().page != Page::Send {
+            self.service.send(Command::StopDiscovery);
+        }
+    }
+
+    /// Send without the window: Recent keeps it, and its events tell the
+    /// rest.
+    pub(crate) fn send_in_background(
+        &self,
+        device: Device,
+        files: Vec<sendling_share::FileToSend>,
+        texts: Vec<String>,
+    ) -> TransferId {
+        let id = Service::new_transfer_id();
+        let items = files
+            .iter()
+            .map(|file| PreparedItem {
+                path: file.path.clone(),
+                name: file.name.clone(),
+                kind: ItemKind::File,
+                size: file.size,
+                mime_type: file.mime_type.clone(),
+                error: None,
+            })
+            .collect();
+        self.dispatch(Action::StartBackgroundSend {
+            id,
+            device: device.clone(),
+            draft: Draft {
+                items,
+                texts: texts.clone(),
+                ..Draft::default()
+            },
+        });
+        self.service.send(Command::Send {
+            id,
+            name: self.settings().device_name,
+            device,
+            paths: Vec::new(),
+            files,
+            texts,
+            wifi: Vec::new(),
+        });
+        id
+    }
 }
 
 #[cfg(test)]

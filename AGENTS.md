@@ -132,6 +132,18 @@ protocol lives in `crates/`, development tools in `tools/`.
   not the computer, and **logs at info and up never carry file names,
   device names, addresses or SSIDs** (those go to debug), since info is
   what a report records.
+- **Other programs drive Sendling through App Actions, on Linux only**
+  (`src/actions.rs`, `linux/`): the app owns its id on the session bus and
+  answers `io.github.app_actions.Provider1`, to the broker alone, which
+  asks the person first. Actions run in the startup task and go through
+  `Controller`; their sends are `background` in the state, beside the
+  window's draft and send, and land in Recent. A file comes as a
+  descriptor and is read through `/proc/self/fd`, never by the path the
+  client names. D-Bus starts the app with `--autostart` (tray only).
+  zbus is used directly, without its `tokio` feature: ashpd (the file
+  picker) shares that build and runs on async-io, and the `app-actions`
+  crate turns the feature on. Not in the AppImage, which installs no
+  service file.
 - **`endpoint_name` is read as bytes**: Quick Share for Windows puts its
   endpoint info there, which is not UTF-8, and a `string` field made
   prost reject the whole `ConnectionRequest`. The name shown comes from

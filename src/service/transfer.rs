@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use sendling_ble::Rfcomm;
 use sendling_connections::{EndpointId, LocalEndpoint, Mediums, PendingConnection, connect};
 use sendling_share::{
-    Decline, IncomingShare, Progress, SendOutcome, Share, ShareError, WifiNetwork,
+    Decline, FileToSend, IncomingShare, Progress, SendOutcome, Share, ShareError, WifiNetwork,
 };
 use tokio::net::TcpStream;
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -150,6 +150,7 @@ pub(super) struct Outgoing {
     pub(super) name: String,
     pub(super) device: Device,
     pub(super) paths: Vec<PathBuf>,
+    pub(super) files: Vec<FileToSend>,
     pub(super) texts: Vec<String>,
     pub(super) wifi: Vec<WifiNetwork>,
     /// For devices heard only over Bluetooth.
@@ -180,6 +181,7 @@ impl Outgoing {
                 return Outcome::Failed(error_chain(&err));
             }
         }
+        share.files.extend(self.files.iter().cloned());
         let local = match advertise::local_endpoint(self.endpoint, &self.name) {
             Ok(local) => local,
             Err(err) => return Outcome::Failed(err),

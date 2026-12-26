@@ -5087,6 +5087,7 @@ dependencies = [
  "freya",
  "freya-testing",
  "fs4",
+ "futures-util",
  "gethostname",
  "istmo",
  "istmo-autostart",
@@ -5104,11 +5105,14 @@ dependencies = [
  "sendling-share",
  "sendling-tokens",
  "sendling-wifi",
+ "serde",
+ "serde_json",
  "sismo",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
  "tracing-subscriber",
+ "zbus 6.5.0",
 ]
 
 [[package]]
@@ -5884,6 +5888,7 @@ dependencies = [
  "signal-hook-registry",
  "socket2",
  "tokio-macros",
+ "tracing",
  "windows-sys 0.61.2",
 ]
 
@@ -7301,6 +7306,8 @@ dependencies = [
  "serde",
  "serde_repr",
  "socket2",
+ "tokio",
+ "tracing",
  "uds_windows",
  "uuid",
  "windows-sys 0.61.2",
@@ -7509,6 +7516,7 @@ dependencies = [
  "futures-io",
  "rustix 1.1.6",
  "socket2",
+ "tracing",
  "windows-sys 0.61.2",
 ]
 
