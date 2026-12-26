@@ -45,6 +45,10 @@ written in Rust and checked against real devices.
     <td><img alt="On a wired connection: no Wi-Fi to share" src="docs/screenshots/home-wired.png"></td>
     <td><img alt="Settings" src="docs/screenshots/settings.png"></td>
   </tr>
+  <tr>
+    <td><img alt="A narrow window: the sidebar folds into icons" src="docs/screenshots/home-narrow.png"></td>
+    <td><img alt="An incoming request in a narrow window" src="docs/screenshots/receive-request-narrow.png"></td>
+  </tr>
 </table>
 
 ## What works
